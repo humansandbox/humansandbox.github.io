@@ -51,7 +51,7 @@
                 Across eight measured runs, skipping the ceremony cost <b>about one eighteenth</b> of the tokens and reached
                 tests of the same strength.
             </p>
-            <div class="byline">human sandbox &middot; October 2026, updated 28 November 2026 &middot; Data: AT COST BENCH snapshot of 2026-08-18 (8 runs); Sonnet 5.5 re-run of 2026-11-28</div>
+            <div class="byline">human sandbox &middot; October 2026 &middot; Data: AT COST BENCH snapshot of 2026-08-18 (8 runs)</div>
 
             <div class="reduction-banner">
                 <div><div class="metric-label">Effective tokens, Direct vs RGR</div><div class="metric-value">&minus;94.3%</div></div>
@@ -129,13 +129,6 @@
                 the time. The smallest gap was &times;10.8; the largest was &times;26.3. The largest absolute cost, SEQ 23, is also the
                 largest task: RGR needed 127 round-trips and almost sixteen minutes, Direct needed two round-trips and about two minutes.
             </p>
-            <p>
-                Effective tokens are not dollars. Output tokens are priced five times higher than input tokens, and the two arms
-                spend them differently: Direct writes the implementation and its tests in one response, so most of its tokens are
-                output; RGR sends the code written so far back to the model on every round-trip, so most of its tokens are input.
-                Priced in dollars, the eight runs come to <b>&times;7.1</b> rather than &times;17.7. The gap is smaller, but it still
-                never flips.
-            </p>
 
             <h2>Where the RGR tokens go</h2>
             <p>
@@ -167,74 +160,6 @@
                 and they tied in two &#8212; the same picture.
             </p>
 
-            <h2>Update: the same tasks on Sonnet 5.5</h2>
-            <p>
-                On 28 November 2026 we re-ran four of the eight tasks (SEQ 14, 23, 26 and 27) on claude-sonnet-5-5, using copies of
-                the tasks numbered 100 higher (SEQ 114, 123, 126 and 127). Dollar ratios use Sonnet 5.5 prices ($2 per million input
-                tokens, $10 per million output). Input and output are priced 1:5 on both models, so the ratio does not depend on
-                which model's prices are used.
-            </p>
-            <div class="figure">
-                <table class="compare">
-                    <thead>
-                        <tr>
-                            <th>Run</th>
-                            <th class="num">RGR tokens (4.6 / 5.5)</th>
-                            <th class="num">Direct tokens (4.6 / 5.5)</th>
-                            <th class="num">Token ratio (4.6 / 5.5)</th>
-                            <th class="num">Dollar ratio (4.6 / 5.5)</th>
-                            <th class="num">RGR members abandoned (4.6 / 5.5)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr><td>SEQ 14 / 114</td><td class="num">37,905 / 227,680</td><td class="num">3,349 / 2,510</td><td class="num">&times;11.3 / &times;90.7</td><td class="num">&times;4.1 / &times;38.1</td><td class="num">0 of 3 / 0 of 3</td></tr>
-                        <tr><td>SEQ 23 / 123</td><td class="num">372,270 / 984,263</td><td class="num">23,875 / 55,972</td><td class="num">&times;15.6 / &times;17.6</td><td class="num">&times;8.0 / &times;11.8</td><td class="num">0 of 6 / 3 of 6</td></tr>
-                        <tr><td>SEQ 26 / 126</td><td class="num">173,569 / 698,526</td><td class="num">7,853 / 5,424</td><td class="num">&times;22.1 / &times;128.8</td><td class="num">&times;7.2 / &times;44.6</td><td class="num">1 of 4 / 1 of 4</td></tr>
-                        <tr><td>SEQ 27 / 127</td><td class="num">194,107 / 160,553</td><td class="num">7,377 / 26,702</td><td class="num">&times;26.3 / &times;6.0</td><td class="num">&times;9.8 / &times;4.5</td><td class="num">1 of 5 / 0 of 5</td></tr>
-                        <tr><th>Total</th><th class="num">777,851 / 2,071,022</th><th class="num">42,454 / 90,608</th><th class="num">&times;18.3 / &times;22.9</th><th class="num">&times;7.8 / &times;14.8</th><th class="num">2 / 4</th></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="caption">
-                Effective tokens before the mutation-feedback stage. Sonnet 4.6 figures are from the 2026-08-18 snapshot above; Sonnet 5.5
-                figures are from one run per task. Mutation scores before the feedback stage (RGR / Direct) on 5.5: SEQ 114 87.5 / 93.1%,
-                SEQ 123 92.7 / 94.5% (RGR over its three finished members only), SEQ 126 98.6 / 97.4%, SEQ 127 100 / 97.8%.
-            </div>
-            <p>
-                On the newer model the dollar ratio nearly doubled, from &times;7.8 to &times;14.8. Mutation scores again split evenly:
-                RGR scored higher on two of the four tasks, Direct on the other two.
-            </p>
-            <div class="pull">
-                A newer model did not make the red&#8594;green ceremony cheaper. It made it more expensive.
-            </div>
-            <p>
-                The same batch ran nine tasks in all. Across them, the RGR arm failed to finish 18 of 52 members: seven hit the
-                40-cycle cap, seven exceeded the per-cycle token budget, one returned code that did not parse, and three broke the
-                protocol (for example, two or more tests in one cycle). On SEQ 134, a task of seven character-classification methods,
-                all seven RGR members stopped; the arm spent $7.58 and left no code. Direct finished the same task for $2.18.
-            </p>
-            <p>
-                Parse failures and protocol breaks look like output accidents, so we allowed up to two retries for such responses and
-                re-ran the RGR arm on the three tasks where they had occurred. Stops for those two reasons fell from four to zero,
-                but the number of abandoned members stayed at nine: the members that got past the accident hit the cycle cap or the
-                budget instead.
-            </p>
-            <p>
-                The stopped members show why. In the two SEQ 112 members that hit the 40-cycle cap, the production code was dozens of
-                branches such as <code>if (purchaseYen == 1000) return 6;</code>, one per test input. Passing one test at a time with the
-                minimal implementation turned the code into a table of the test values, and it never generalized before the cycles ran
-                out. On Sonnet 4.6 the implementation often went beyond the minimum, which produced vacuous reds; Sonnet 5.5 appears to
-                keep it minimal and then never move on to a general implementation.
-            </p>
-            <p>
-                The mutation-feedback stage &#8212; showing the agent its surviving mutants and asking for tests that kill them &#8212;
-                stayed cheap on 5.5. For Direct across the nine tasks, it cost 1.2&#8211;1.5 cents on the three tasks with one or two
-                survivors, 3.1&#8211;5.9 cents on the five tasks with 9&#8211;16 survivors, and 58.9 cents on SEQ 134, which had 93
-                survivors. There it raised the mutation score from 91.2% to 98.1%, for less than a tenth of what RGR spent on the same
-                task without finishing it. Mutants left after this stage were declared equivalent by the model and have not yet been
-                verified; on the three tasks with one or two survivors, none were killed and all were declared equivalent.
-            </p>
-
             <h2>What this does and does not show</h2>
             <ul>
                 <li>It measures the <b>cost of the red&#8594;green loop when the implementer is an LLM agent</b> and the verification bar is
@@ -245,8 +170,6 @@
                     not included), and the two arms' mutation scores cover different sets of methods.</li>
                 <li>The RGR arm ran under a variant that is already favorable to it (no nano-cycle). A stricter reading of the
                     discipline would add cycles, not remove them.</li>
-                <li>The Sonnet 5.5 re-run is one run per task, and runs vary: re-running one task changed its abandoned RGR members
-                    from three to four.</li>
                 <li>The quality bar here is coverage plus mutation score. Other properties &#8212; design, readability, how the code
                     ages &#8212; are not measured.</li>
             </ul>
@@ -271,7 +194,7 @@
         </article>
     </main>
 
-    <footer>human sandbox &#8212; AT COST BENCH, article edition. Figures are taken from the bundled snapshot of 2026-08-18, except the Sonnet 5.5 update of 2026-11-28.</footer>
+    <footer>human sandbox &#8212; AT COST BENCH, article edition. Figures are taken from the bundled snapshot of 2026-08-18.</footer>
 
     <script>
         document.getElementById('hamburger').addEventListener('click', function () {
