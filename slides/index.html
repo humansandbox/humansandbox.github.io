@@ -23,7 +23,7 @@
         .toolbar button:disabled { opacity: 0.35; cursor: default; }
         .toolbar .count { font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: center; color: #7ddf8f; }
         #stage { position: relative; display: flex; justify-content: center; align-items: center; padding: 10px; min-height: 240px; user-select: none; }
-        #stage canvas { display: block; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: pointer; }
+        #stage canvas { display: block; max-width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: pointer; }
         #stage .msg { color: #6c757d; font-size: 0.9rem; }
         /* 全画面。Fullscreen API が使えない端末（iPhone の Safari など）では、画面いっぱいに広げる表示で代える */
         #viewer:fullscreen, #viewer.pseudo-full { background: #000; display: flex; flex-direction: column; }
@@ -163,7 +163,7 @@
             const vp = pg.getViewport({ scale: scale * dpr });
             const c = document.createElement("canvas");
             c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-            c.style.width = Math.floor(vp.width / dpr) + "px"; c.style.height = Math.floor(vp.height / dpr) + "px";
+            c.style.width = Math.floor(vp.width / dpr) + "px";  // 高さは縦横比から決まる（max-width で縮んでも崩れない）
             if (task) task.cancel();
             task = pg.render({ canvasContext: c.getContext("2d"), viewport: vp });
             try { await task.promise; } catch (e) { if (e?.name === "RenderingCancelledException") return; throw e; }
@@ -183,10 +183,12 @@
         const isFull = () => document.fullscreenElement === viewer || viewer.classList.contains("pseudo-full");
         const onFullChange = () => { $("v-full").textContent = isFull() ? "Exit full screen" : "Full screen"; render(); };
         const touch = window.matchMedia("(pointer: coarse)").matches;
+        const enterPseudo = () => { viewer.classList.add("pseudo-full"); document.body.classList.add("no-scroll"); onFullChange(); };
+        const exitPseudo = () => { viewer.classList.remove("pseudo-full"); document.body.classList.remove("no-scroll"); onFullChange(); };
+        let autoFull = false;  // 横に倒したことで全画面にしたとき true。縦に戻したら元に戻す
         async function toggleFull() {
-            if (viewer.classList.contains("pseudo-full")) {
-                viewer.classList.remove("pseudo-full"); document.body.classList.remove("no-scroll"); onFullChange(); return;
-            }
+            autoFull = false;
+            if (viewer.classList.contains("pseudo-full")) { exitPseudo(); return; }
             if (document.fullscreenElement) { document.exitFullscreen(); return; }
             if (document.fullscreenEnabled) {
                 try {
@@ -195,10 +197,25 @@
                     return;
                 } catch (e) { /* 断られたら、画面いっぱいの表示に切り替える */ }
             }
-            viewer.classList.add("pseudo-full"); document.body.classList.add("no-scroll"); onFullChange();
+            enterPseudo();
         }
         $("v-full").addEventListener("click", toggleFull);
         document.addEventListener("fullscreenchange", onFullChange);
+
+        // スマホを横に倒したら、ビューワが画面に出ていれば画面いっぱいにする。縦に戻したら元に戻す。
+        // 回転は操作ではないので Fullscreen API は使えず、画面いっぱいの表示（pseudo-full）にする。
+        const phoneLandscape = window.matchMedia("(orientation: landscape) and (max-height: 500px)");
+        let viewerShown = false;
+        new IntersectionObserver((es) => { viewerShown = es[0].isIntersecting; }, { threshold: 0.3 }).observe(viewer);
+        phoneLandscape.addEventListener("change", () => {
+            if (!touch) return;
+            if (phoneLandscape.matches) {
+                if (!isFull() && viewerShown) { autoFull = true; enterPseudo(); }
+            } else if (autoFull) {
+                autoFull = false;
+                if (viewer.classList.contains("pseudo-full")) { exitPseudo(); viewer.scrollIntoView({ block: "start" }); }
+            }
+        });
 
         stage.addEventListener("click", (e) => {
             if (e.target.tagName !== "CANVAS") return;
@@ -221,8 +238,16 @@
             else if (e.key === "f" || e.key === "F") toggleFull();
             else if (e.key === "Escape" && viewer.classList.contains("pseudo-full")) toggleFull();
         });
-        let rt = null;
-        window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+        // 回転や窓の大きさの変化で描き直す。iPhone は回転の直後の resize で古い大きさを返すことがあるので、
+        // 描く場所（stage）の大きさが実際に変わったのを ResizeObserver で拾う
+        let rt = null, lastW = 0, lastH = 0;
+        const later = () => { clearTimeout(rt); rt = setTimeout(render, 120); };
+        new ResizeObserver(() => {
+            const w = stage.clientWidth, h = isFull() ? stage.clientHeight : 0;
+            if (w !== lastW || h !== lastH) { lastW = w; lastH = h; later(); }
+        }).observe(stage);
+        window.addEventListener("resize", later);
+        window.addEventListener("orientationchange", later);
         window.addEventListener("hashchange", () => { const h = fromHash(); go(h.id, h.p); });
 
         const h0 = fromHash();
