@@ -32,6 +32,11 @@
         #viewer:fullscreen #stage, #viewer.pseudo-full #stage { flex: 1; min-height: 0; padding: 0; }
         #viewer:fullscreen #stage canvas, #viewer.pseudo-full #stage canvas { box-shadow: none; }
         #viewer:fullscreen .hint, #viewer.pseudo-full .hint { display: none; }
+        /* スマホの全画面で画面が縦のとき：ビューワごと 90° 回し、長い辺をスライドの横幅に使う。
+           アプリ内ブラウザや画面の向きのロックで画面が横に回らなくても、端末を横に倒せば横長で読める。
+           左上を軸に時計回りに 90° 回すと左へはみ出すので、left: 100vw で画面に戻す */
+        #viewer.pseudo-full.rotated { inset: auto; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw;
+            transform-origin: top left; transform: rotate(90deg); padding: 0; }
         body.no-scroll { overflow: hidden; }
         .hint { font-size: 0.8rem; color: #6c757d; padding: 4px 10px 8px; }
     </style>
@@ -78,7 +83,7 @@
                 <a id="v-pdf" href="#" download>PDF</a>
             </div>
             <div id="stage"><span class="msg">Loading&#8230;</span></div>
-            <div class="hint">Swipe, tap the left or right half of the slide, or use the &#8592; / &#8594; keys to turn the page. The Full screen button (or the F key) fills the screen; on a phone, turn it sideways for a larger slide.</div>
+            <div class="hint">Swipe, tap the left or right half of the slide, or use the &#8592; / &#8594; keys to turn the page. The Full screen button (or the F key) fills the screen; on a phone held upright, it shows the slide sideways, so turn the phone to read it.</div>
         </div>
     </main>
 
@@ -183,8 +188,12 @@
         const isFull = () => document.fullscreenElement === viewer || viewer.classList.contains("pseudo-full");
         const onFullChange = () => { $("v-full").textContent = isFull() ? "Exit full screen" : "Full screen"; render(); };
         const touch = window.matchMedia("(pointer: coarse)").matches;
-        const enterPseudo = () => { viewer.classList.add("pseudo-full"); document.body.classList.add("no-scroll"); onFullChange(); };
-        const exitPseudo = () => { viewer.classList.remove("pseudo-full"); document.body.classList.remove("no-scroll"); onFullChange(); };
+        // スマホで画面いっぱいの表示にしていて、画面が縦のときは、ビューワを 90° 回す（CSS の .rotated）
+        const updateRotation = () => viewer.classList.toggle("rotated",
+            touch && viewer.classList.contains("pseudo-full") && window.innerHeight > window.innerWidth);
+        const isRotated = () => viewer.classList.contains("rotated");
+        const enterPseudo = () => { viewer.classList.add("pseudo-full"); document.body.classList.add("no-scroll"); updateRotation(); onFullChange(); };
+        const exitPseudo = () => { viewer.classList.remove("pseudo-full", "rotated"); document.body.classList.remove("no-scroll"); onFullChange(); };
         let autoFull = false;  // 横に倒したことで全画面にしたとき true。縦に戻したら元に戻す
         async function toggleFull() {
             autoFull = false;
@@ -217,17 +226,21 @@
             }
         });
 
+        // スライドの左半分・右半分のタップ。90° 回しているときは、画面の上半分がスライドの左半分にあたる
         stage.addEventListener("click", (e) => {
             if (e.target.tagName !== "CANVAS") return;
             const r = e.target.getBoundingClientRect();
-            step(e.clientX - r.left < r.width / 2 ? -1 : 1);
+            const left = isRotated() ? e.clientY - r.top < r.height / 2 : e.clientX - r.left < r.width / 2;
+            step(left ? -1 : 1);
         });
-        let sx = null;
-        stage.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+        // スワイプ。90° 回しているときは、画面の縦の動きがスライドの横の動きにあたる
+        let sx = null, sy = null;
+        stage.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
         stage.addEventListener("touchend", (e) => {
             if (sx === null) return;
-            const dx = e.changedTouches[0].clientX - sx; sx = null;
-            if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+            const t = e.changedTouches[0];
+            const d = isRotated() ? t.clientY - sy : t.clientX - sx; sx = sy = null;
+            if (Math.abs(d) > 40) step(d < 0 ? 1 : -1);
         });
         document.addEventListener("keydown", (e) => {
             if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -241,7 +254,7 @@
         // 回転や窓の大きさの変化で描き直す。iPhone は回転の直後の resize で古い大きさを返すことがあるので、
         // 描く場所（stage）の大きさが実際に変わったのを ResizeObserver で拾う
         let rt = null, lastW = 0, lastH = 0;
-        const later = () => { clearTimeout(rt); rt = setTimeout(render, 120); };
+        const later = () => { updateRotation(); clearTimeout(rt); rt = setTimeout(render, 120); };
         new ResizeObserver(() => {
             const w = stage.clientWidth, h = isFull() ? stage.clientHeight : 0;
             if (w !== lastW || h !== lastH) { lastW = w; lastH = h; later(); }
