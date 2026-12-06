@@ -43,10 +43,18 @@ window.SLIDES = [
  {
   "id": "theocracy",
   "title": "THEOCRACY 体制図",
-  "note": "",
+  "note": "仮想国家アゴネシアの架空の IT 企業 THEOCRACY.Inc の体制図。全編フィクション",
   "pdf": "pdf/THEOCRACY_体制図.pdf",
+  "pages": 6,
+  "bytes": 565149
+ },
+ {
+  "id": "strictdev-intro",
+  "title": "StrictDev 紹介",
+  "note": "",
+  "pdf": "pdf/StrictDev紹介.pdf",
   "pages": 28,
-  "bytes": 2865200
+  "bytes": 2536199
  },
  {
   "id": "grid-cubes",
