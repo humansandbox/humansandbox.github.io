@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slides — human sandbox</title>
+    <meta name="description" content="human sandbox — slide decks printed to PDF, readable in the page.">
+    <link rel="stylesheet" href="../css/site.css">
+    <style>
+        .deck-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+        .deck-list li { border: 1px solid #dee2e6; padding: 10px 12px; cursor: pointer; background: #fff; }
+        .deck-list li:hover { background: #f8f9fa; }
+        .deck-list li.active { border-color: #212529; box-shadow: inset 4px 0 0 #2f9e44; }
+        .deck-list .t { font-weight: 700; color: #1c7ed6; }
+        .deck-list .m { font-size: 0.8rem; color: #6c757d; }
+        .deck-list .n { font-size: 0.82rem; margin-top: 2px; }
+        .deck-list .m a { color: #6c757d; }
+
+        #viewer { background: #f1f3f5; border: 1px solid #dee2e6; }
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; background: #212529; color: #fff; }
+        .toolbar .title { font-weight: 600; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+        .toolbar button, .toolbar a { border: 1px solid #6c757d; background: #343a40; color: #fff; padding: 3px 12px; font-size: 0.88rem; cursor: pointer; text-decoration: none; font-family: inherit; }
+        .toolbar button:disabled { opacity: 0.35; cursor: default; }
+        .toolbar .count { font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: center; color: #7ddf8f; }
+        #stage { position: relative; display: flex; justify-content: center; align-items: center; padding: 10px; min-height: 240px; user-select: none; }
+        #stage canvas { display: block; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: pointer; }
+        #stage .msg { color: #6c757d; font-size: 0.9rem; }
+        #viewer:fullscreen { background: #000; display: flex; flex-direction: column; }
+        #viewer:fullscreen #stage { flex: 1; padding: 0; }
+        #viewer:fullscreen #stage canvas { box-shadow: none; }
+        .hint { font-size: 0.8rem; color: #6c757d; padding: 4px 10px 8px; }
+    </style>
+</head>
+<body>
+    <div class="hamburger" id="hamburger">&#9776;</div>
+    <nav class="sidebar" id="sidebar">
+        <ul>
+            <li><a href="../index.html" class="logo">human sandbox</a></li>
+            <li><a href="#" class="section-label">Main</a>
+                <ul>
+                    <li><a href="../index.html">Home / Site Map</a></li>
+                    <li><a href="../at_cost_bench.html"><span class="dot-green">&#9679;</span>AT COST BENCH</a></li>
+                    <li><a href="../at_cost_bench_article.html"><span class="dot-green">&#9679;</span>AT COST BENCH &#8212; Article</a></li>
+                    <li><a href="../at_cost_bench_results.html"><span class="dot-green">&#9679;</span>AT COST BENCH &#8212; Results<span class="ext">JA</span></a></li>
+                    <li><a href="../test_quadrants.html"><span class="dot-green">&#9679;</span>Test Quadrants<span class="ext">JA</span></a></li>
+                    <li><a href="https://brickjpn.blob.core.windows.net/strictdev/COST_OF_TDD_RGR.html">COST OF TDD/RGR paper<span class="ext">JA &#8599;</span></a></li>
+                    <li><a href="https://brickjpn.blob.core.windows.net/strictdev/GRAND_INQ_COMMUNITY.html">GRAND INQ Community<span class="ext">JA &#8599;</span></a></li>
+                </ul>
+            </li>
+            <li><a href="../fightthecode/" class="top-link"><span class="dot-green">&#9679;</span>Fight the Code</a></li>
+            <li><a href="./" class="top-link"><span class="dot-green">&#9679;</span>Slides<span class="ext">JA</span></a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="header-section">
+            <span class="header-title">Slides</span>
+            <div class="header-sub">Slide decks printed to PDF from PowerPoint, readable in the page. The decks are in Japanese.</div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title"><span class="accent-bar"></span>Decks</div>
+            <ul class="deck-list" id="decks"></ul>
+        </div>
+
+        <div id="viewer">
+            <div class="toolbar">
+                <span class="title" id="v-title"></span>
+                <button id="v-prev" title="Previous (&#8592;)">&#9664; Prev</button>
+                <span class="count" id="v-count"></span>
+                <button id="v-next" title="Next (&#8594;)">Next &#9654;</button>
+                <button id="v-full" title="Full screen (F)">Full screen</button>
+                <a id="v-pdf" href="#" download>PDF</a>
+            </div>
+            <div id="stage"><span class="msg">Loading&#8230;</span></div>
+            <div class="hint">&#8592; / &#8594; keys, a click on the left or right half of the slide, or a swipe turns the page. F toggles full screen.</div>
+        </div>
+    </main>
+
+    <footer>
+        human sandbox &#8212; static site. PDFs are rendered with <a href="https://github.com/mozilla/pdf.js">PDF.js</a> (Apache-2.0), bundled under slides/pdfjs/.
+    </footer>
+
+    <script>
+        document.getElementById('hamburger').addEventListener('click', function () {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+    </script>
+    <script src="slides.js"></script>
+    <script type="module">
+        import * as pdfjsLib from "./pdfjs/pdf.min.js";
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "./pdfjs/pdf.worker.min.js";
+
+        const decks = window.SLIDES || [];
+        const $ = (id) => document.getElementById(id);
+        const viewer = $("viewer"), stage = $("stage");
+        let deck = null, doc = null, page = 1, task = null, seq = 0;
+
+        const size = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+        const msg = (t) => { const s = document.createElement("span"); s.className = "msg"; s.textContent = t; stage.replaceChildren(s); };
+
+        // 一覧
+        for (const d of decks) {
+            const li = document.createElement("li");
+            li.dataset.id = d.id;
+            const t = document.createElement("div"); t.className = "t"; t.textContent = d.title;
+            const m = document.createElement("div"); m.className = "m";
+            const a = document.createElement("a"); a.href = encodeURI(d.pdf); a.download = ""; a.textContent = "PDF " + size(d.bytes);
+            a.addEventListener("click", (e) => e.stopPropagation());
+            m.append(d.pages + " slides · ", a);
+            li.append(t, m);
+            if (d.note) { const n = document.createElement("div"); n.className = "n"; n.textContent = d.note; li.append(n); }
+            li.addEventListener("click", () => { go(d.id, 1); viewer.scrollIntoView({ behavior: "smooth", block: "start" }); });
+            $("decks").append(li);
+        }
+
+        function fromHash() {
+            const h = new URLSearchParams(location.hash.slice(1));
+            return { id: h.get("deck"), p: parseInt(h.get("p"), 10) || 1 };
+        }
+
+        async function go(id, p) {
+            const d = decks.find((x) => x.id === id) || decks[0];
+            if (!d) { msg("No decks are published yet."); return; }
+            const my = ++seq;
+            if (d !== deck) {
+                deck = d;
+                if (doc) { doc.loadingTask.destroy(); doc = null; }
+                $("v-title").textContent = d.title;
+                $("v-pdf").href = encodeURI(d.pdf);
+                for (const li of $("decks").children) li.classList.toggle("active", li.dataset.id === d.id);
+                msg("Loading…");
+                try {
+                    const loaded = await pdfjsLib.getDocument({
+                        url: encodeURI(d.pdf),
+                        cMapUrl: "./pdfjs/cmaps/", cMapPacked: true,
+                        standardFontDataUrl: "./pdfjs/standard_fonts/", wasmUrl: "./pdfjs/wasm/",
+                    }).promise;
+                    if (my !== seq) { loaded.loadingTask.destroy(); return; }
+                    doc = loaded;
+                } catch (e) { if (my === seq) msg("Could not load the PDF: " + e.message); return; }
+            }
+            page = Math.min(Math.max(1, p), doc.numPages);
+            history.replaceState(null, "", "#deck=" + encodeURIComponent(deck.id) + "&p=" + page);
+            await render();
+        }
+
+        async function render() {
+            if (!doc) return;
+            const my = seq, n = page;
+            const pg = await doc.getPage(n);
+            const base = pg.getViewport({ scale: 1 });
+            const full = document.fullscreenElement === viewer;
+            const w = stage.clientWidth - (full ? 0 : 20);
+            const h = full ? stage.clientHeight : Infinity;
+            const scale = Math.min(w / base.width, h / base.height);
+            const dpr = window.devicePixelRatio || 1;
+            const vp = pg.getViewport({ scale: scale * dpr });
+            const c = document.createElement("canvas");
+            c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+            c.style.width = Math.floor(vp.width / dpr) + "px"; c.style.height = Math.floor(vp.height / dpr) + "px";
+            if (task) task.cancel();
+            task = pg.render({ canvasContext: c.getContext("2d"), viewport: vp });
+            try { await task.promise; } catch (e) { if (e?.name === "RenderingCancelledException") return; throw e; }
+            if (my !== seq || n !== page) return;
+            c.setAttribute("role", "img");
+            c.setAttribute("aria-label", deck.title + " — slide " + n + " of " + doc.numPages);
+            stage.replaceChildren(c);
+            $("v-count").textContent = n + " / " + doc.numPages;
+            $("v-prev").disabled = n <= 1;
+            $("v-next").disabled = n >= doc.numPages;
+        }
+
+        const step = (k) => { if (doc) go(deck.id, page + k); };
+        $("v-prev").addEventListener("click", () => step(-1));
+        $("v-next").addEventListener("click", () => step(1));
+        if (!document.fullscreenEnabled) $("v-full").hidden = true;
+        const toggleFull = () => document.fullscreenElement ? document.exitFullscreen() : viewer.requestFullscreen();
+        $("v-full").addEventListener("click", toggleFull);
+        document.addEventListener("fullscreenchange", () => { $("v-full").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; render(); });
+
+        stage.addEventListener("click", (e) => {
+            if (e.target.tagName !== "CANVAS") return;
+            const r = e.target.getBoundingClientRect();
+            step(e.clientX - r.left < r.width / 2 ? -1 : 1);
+        });
+        let sx = null;
+        stage.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+        stage.addEventListener("touchend", (e) => {
+            if (sx === null) return;
+            const dx = e.changedTouches[0].clientX - sx; sx = null;
+            if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+            if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); step(1); }
+            else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); step(-1); }
+            else if (e.key === "Home" && doc) { e.preventDefault(); go(deck.id, 1); }
+            else if (e.key === "End" && doc) { e.preventDefault(); go(deck.id, doc.numPages); }
+            else if ((e.key === "f" || e.key === "F") && document.fullscreenEnabled) toggleFull();
+        });
+        let rt = null;
+        window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+        window.addEventListener("hashchange", () => { const h = fromHash(); go(h.id, h.p); });
+
+        const h0 = fromHash();
+        go(h0.id, h0.p);
+    </script>
+</body>
+</html>
