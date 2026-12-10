@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Transportation — 運搬</title>
 <style>
-/* 線だけで描いた 3 つの台と、そのあいだを行き来する 1 台のトラック。資材は色の付いた四角いキューブ。
+/* 線だけで描いた 3 つの台と、そのあいだを行き来する 1 台の青い車。材料は色の付いた四角いキューブ。
+   左の台の材料置き場から棒人間がキューブを拾ってモジュールを作り、車が 1 つずつ右へ運んで、右の台でタワーに組む。
    動きはコマ送り（1 コマごとに絵を置き換えるだけで、あいだは補わない）。
-   見せたいのは、台から台へ運ぶたびに起こる「捨て去り」と「誤ピック」が、右の大きなモジュールに残ること */
+   見せたいのは、左の台で起こる「捨て去り」と「誤ピック」が、そのまま右のタワーに残ること */
 :root{color-scheme:light;--bg:#f4f4f2;--ink:#222;--line:#d6d6d2;--warn:#c8321e}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
-main{max-width:1080px;margin:0 auto;padding:14px 20px 32px}
+main{max-width:1140px;margin:0 auto;padding:14px 20px 32px}
 .home{font-size:13px;color:#666}
 h1{margin:6px 0 2px;font-size:26px;font-weight:700}
 h1 small{font-size:14px;font-weight:400;color:#777;margin-left:10px}
@@ -33,19 +34,18 @@ canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid var
 .legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;padding:0;list-style:none;font-size:14px;color:#444}
 .legend i{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px}
 .legend .hole{border:1.5px dashed #888}
-.legend .wrong{background:#9a5fc9;border:3px solid #111}
-.legend .drop{background:#ddd;border:1.5px solid #888;position:relative}
-.legend .drop::after{content:"×";position:absolute;inset:-7px 0 0 1px;font-style:normal;font-size:16px;color:#333}
+.legend .wrong{background:#46a868;border:3px solid #111}
+.legend .drop{background:#e0564a;opacity:.45;border:1px solid #555;transform:rotate(-14deg)}
 </style>
 </head>
 <body>
 <main>
   <a class="home" href="../">&larr; human sandbox</a>
   <h1>運搬<small>Transportation</small></h1>
-  <p class="lead">1台のトラックが、台から台へ資材を運びます。右の台ほど、資材を積み上げて大きなモジュールにします。時間がないと、運ぶたびに「捨て去り」や「誤ピック」が起こります。</p>
+  <p class="lead">左の台の材料置き場からキューブを拾って、モジュールを作ります。できたモジュールは、車が1つずつ右へ運び、右の台でタワーに組みます。時間がないと、モジュールを作るときに「捨て去り」や「誤ピック」が起こります。</p>
   <p id="cap" aria-live="polite"></p>
   <p id="count"></p>
-  <canvas id="cv" width="1040" height="360" role="img" aria-label="線で描いた3つの台と、そのあいだを行き来するトラック。色の付いたキューブを左から右へ運び、小・中・大のモジュールに積み上げる"></canvas>
+  <canvas id="cv" width="1100" height="460" role="img" aria-label="線で描いた3つの台と、そのあいだを行き来する青い車。左の台で棒人間が材料置き場のキューブからモジュールを作り、車が右へ運んで、右の台でタワーに組む"></canvas>
   <div class="bar">
     <button type="button" id="play">▶ 再生</button>
     <button type="button" id="prev">◀ 1コマ</button>
@@ -57,117 +57,104 @@ canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid var
     <button type="button" id="again">別のパターン</button>
   </div>
   <input id="seek" type="range" min="0" max="1" value="0" aria-label="コマの位置">
-  <div class="meta"><span id="frame"></span><span>捨て去りと誤ピックは、運ぶたびに場所が変わります</span></div>
+  <div class="meta"><span id="frame"></span><span>捨て去りと誤ピックの場所は、開くたびに変わります</span></div>
   <ul class="legend">
-    <li><i class="drop"></i>捨て去られた資材</li>
-    <li><i class="hole"></i>欠け（捨て去られた資材が入るはずだった場所）</li>
-    <li><i class="wrong"></i>誤ピックで入った、別の資材</li>
+    <li><i class="hole"></i>欠け（捨て去られたキューブが入るはずだった場所）</li>
+    <li><i class="wrong"></i>誤ピックで入った、別の色のキューブ（太い枠）</li>
+    <li><i class="drop"></i>捨て去られたキューブ（台1の下）</li>
   </ul>
 </main>
 <script>
 {
-const S = 22, TOP = 200, GROUND = 300, BED = TOP + 56, W = 1040, H = 360, INK = '#222';
-const COLORS = ['#e0564a', '#3f7fd6', '#e9b93a', '#46a868', '#9a5fc9'];   // 小モジュール 4 つの色と、別の資材の色
+const S = 24, W = 1100, H = 460, TOP = 300, GROUND = 390, BED = GROUND - 40, INK = '#222';
+const COLORS = ['#e0564a', '#e9b93a', '#46a868', '#9a5fc9'];   // モジュール 4 つの色
+const BLUE = '#2f6fd0';
 const PLAT = [
-  {x0: 30,  x1: 280,  label: '台1', sub: '小モジュール'},
-  {x0: 500, x1: 680,  label: '台2', sub: '中モジュール'},
-  {x0: 900, x1: 1030, label: '台3', sub: '大モジュール'}];
-const SMALL_X = k => 40 + k * 52, MID_X = m => 512 + m * 56, BIG_X = 914, SPARE_X = [250, 644];
-const LANE = [{l: 284, r: 384}, {l: 684, r: 784}];   // トラックの左端の位置。左の台のそば（l）と、右の台のそば（r）
-const rowY = row => TOP - (row + 1) * S;
+  {x0: 20,  x1: 420,  label: '台1', sub: '材料置き場とモジュールづくり'},
+  {x0: 602, x1: 712,  label: '台2', sub: '中継'},
+  {x0: 894, x1: 1090, label: '台3', sub: 'タワー'}];
+const LANE = [{l: 426, r: 496}, {l: 718, r: 788}];   // 車の左端の位置。左の台のそば（l）と、右の台のそば（r）
+const UNDER = 607;                                    // 台2 の下をくぐるときの、車の左端
+const PILE_X = 34, PILE_STEP = 27, HEAP = [4, 6, 7, 6, 5, 4];   // 材料置き場の山。左から、列ごとの高さ（合わせて 32 個）
+const XP = 236, XQ = 302, AX = 332, MX = 633, TX = 944;         // 棒人間が拾う位置・組む位置、モジュールを組む場所、台2 の置き場所、タワーの左端
+const TOWER = [[0, 0], [2, 0], [1, 3], [1, 6]];                 // タワーの中での、モジュールの [列, 段]。下に 2 つ並べ、その上に 2 つ重ねる
 
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 // コマを全部、先に作っておく。1 コマは、その時点の絵を描くのに要るものをすべて持つ
 function build(seed) {
   const rnd = mulberry(seed), ri = n => Math.floor(rnd() * n);
-  const cubes = [], frames = [], count = {drop: 0, miss: 0}, dropped = [0, 0];
-  const mk = (c, x, row, extra) => { const q = {c, x, y: rowY(row), where: 'plat', ...extra}; cubes.push(q); return q; };
-  // 台1 には小モジュールが 4 つ。1 つは 2 列 × 3 段の 6 個。台1 と台2 の端には、別の資材が 2 個ずつ置いてある
-  const small = [0, 1, 2, 3].map(k => Array.from({length: 6}, (_, i) => mk(k, SMALL_X(k) + (i % 2) * S, Math.floor(i / 2))));
-  const spare = [0, 1].map(p => [0, 1].map(r => mk(4, SPARE_X[p], r, {spare: true})));
-  const truck = {x: LANE[0].l};
-  let bed = [];
-
-  // 台から台へ運ぶたびに（2 区間それぞれで）、1〜2 回の「捨て去り」か「誤ピック」が起こる。全体で、どちらも 1 回は起こす
-  const plan = [0, 1].map(() => {
-    const trips = [0, 1, 2, 3].sort(() => rnd() - .5).slice(0, 1 + ri(2));
-    return trips.map(t => ({t, type: ri(2) ? 'drop' : 'miss'}));
-  });
-  const all = plan.flat();
-  if (all.every(a => a.type === all[0].type)) all[all.length - 1].type = all[0].type === 'drop' ? 'miss' : 'drop';
-
-  const snap = (text, {term = '', ms = 420, hi = null, done = false} = {}) => frames.push({
-    text, term, ms, done, truckX: truck.x, count: {...count},
-    hi: hi && hi.map(q => [q.x, q.y]),
-    items: cubes.map(q => {
-      if (q.where !== 'bed') return {x: q.x, y: q.y, c: q.c, hole: !!q.hole, drop: q.where === 'drop', wrong: !!q.picked};
-      if (q.hole) return null;   // 欠けは、運んでいるあいだは描かない
-      const j = bed.indexOf(q);
-      return {x: truck.x + 4 + (j % 3) * S, y: BED - (Math.floor(j / 3) + 1) * S, c: q.c, wrong: !!q.picked};
-    }).filter(Boolean)});
-  // 台に取り残された資材を、その列のいちばん下の空いた段へ落とす
-  const settle = () => {
-    const left = cubes.filter(q => q.left && q.where === 'plat').sort((a, b) => b.y - a.y), used = new Map();
-    for (const q of left) {
-      const base = cubes.filter(o => o.where === 'plat' && !o.left && o.x === q.x).length, n = used.get(q.x) || 0;
-      q.y = rowY(base + n); used.set(q.x, n + 1);
-    }
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const frames = [], count = {drop: 0, miss: 0};
+  // 材料置き場には、4 色のキューブが 8 個ずつ、ばらばらに積んである（要るのは 6 個ずつ）
+  const bag = shuffle([0, 1, 2, 3].flatMap(c => Array(8).fill(c)));
+  const st = {
+    truckX: LANE[0].l, asm: null, mid: null, bed: null, tower: [], drops: [], fig: {x: XQ, pose: 'idle'},
+    pile: HEAP.map(h => Array.from({length: h}, () => ({c: bag.pop(), dx: ri(11) - 5, rot: (rnd() - .5) * .5})))};
+  const snap = (text, {term = '', ms = 300, done = false} = {}) =>
+    frames.push({...structuredClone(st), text, term, ms, done, count: {...count}});
+  const left = c => st.pile.reduce((n, col) => n + col.filter(q => q.c === c).length, 0);
+  const take = c => {
+    const at = st.pile.flatMap((col, i) => col.map((q, j) => q.c === c ? [i, j] : null).filter(Boolean));
+    const [i, j] = at[ri(at.length)];
+    st.pile[i].splice(j, 1);   // 上に載っていたキューブは、1 段ずつ下がる
   };
 
-  // 1 往復。chunk は 6 つの場所（資材か、欠け）。dest は場所の番号から、降ろす先の [x, 段] を返す
-  function trip(leg, t, chunk, dest, unloadText) {
-    const lane = LANE[leg], src = PLAT[leg].label, dst = PLAT[leg + 1].label, mid = (lane.l + lane.r) / 2;
-    truck.x = lane.l;
-    snap(`${src}で、資材を積む`, {ms: 520, hi: chunk.filter(q => !q.hole)});
-    const inc = plan[leg].find(a => a.t === t), ok = chunk.map((q, i) => !q.hole && !q.spare ? i : -1).filter(i => i >= 0);
-    let text = '', term = '';
-    if (inc && ok.length) {
-      const i = ok[ri(ok.length)], q = chunk[i];
-      if (inc.type === 'miss' && spare[leg].length) {
-        // 誤ピック。正しい資材は台に残り、別の資材が荷台に乗る
-        const sp = spare[leg].pop();
-        sp.picked = true; q.left = true; chunk[i] = sp;
-        count.miss++; term = '誤ピック'; text = '急いで、別の資材を積む。正しい資材は台に残る';
+  // 「捨て去り」と「誤ピック」は、台1 でモジュールを作るときに起こる。モジュールごとに 0〜2 回、全部で 4 回。どちらも 1 回は起こす
+  const types = [0, 1, 2, 3].map(() => ri(2) ? 'drop' : 'miss');
+  if (types.every(t => t === types[0])) types[3] = types[0] === 'drop' ? 'miss' : 'drop';
+  const plan = shuffle([0, 1, 1, 2]).map(n => new Map(shuffle([0, 1, 2, 3, 4, 5]).slice(0, n).map(i => [i, types.pop()])));
+
+  snap('台1の左は、材料置き場。ここからキューブを拾って、モジュールを作る', {ms: 1800});
+  for (let m = 0; m < 4; m++) {
+    st.asm = Array(6).fill(null);
+    for (let i = 0; i < 6; i++) {
+      let type = plan[m].get(i), c = m;
+      if (type === 'miss') {
+        // 別の色のうち、あとで足りなくならない色を選ぶ
+        const ok = [0, 1, 2, 3].filter(k => k !== m && left(k) > (k > m ? 6 : 0));
+        if (ok.length) c = ok[ri(ok.length)]; else type = 'drop';
+      }
+      take(c);
+      st.fig = {x: XP, pose: 'pick', hold: c};
+      snap(`モジュール${m + 1}を作る。${i + 1}個目を拾う`, {ms: 250});
+      if (type === 'drop') {
+        st.asm[i] = {c: m, hole: true};
+        st.drops.push({c, rot: (rnd() - .5) * 1.1});
+        count.drop++;
+        st.fig = {x: XQ, pose: 'throw'};
+        snap('時間がない。キューブを1個、捨てて先へ進む', {term: '捨て去り', ms: 1800});
+      } else if (type === 'miss') {
+        st.asm[i] = {c, wrong: true};
+        count.miss++;
+        st.fig = {x: XQ, pose: 'place', cell: i};
+        snap('急いで、別の色のキューブをつかんだ。そのまま組み込む', {term: '誤ピック', ms: 1800});
       } else {
-        // 捨て去り。資材を 1 個、台の下に捨てて出る。その場所は欠けになる
-        q.where = 'drop'; q.x = PLAT[leg].x1 - 44 - dropped[leg]++ * (S + 8); q.y = GROUND - S;
-        chunk[i] = {hole: true, c: q.c, x: q.x, y: q.y, where: 'bed'}; cubes.push(chunk[i]);
-        count.drop++; term = '捨て去り'; text = '時間がない。資材を1個、捨てて出る';
+        st.asm[i] = {c};
+        st.fig = {x: XQ, pose: 'place', cell: i};
+        snap(`モジュール${m + 1}を作る。${i + 1}個目を置く`, {ms: 250});
       }
     }
-    bed = chunk.filter(q => !q.hole);
-    chunk.forEach(q => { q.where = 'bed'; });
-    settle();
-    snap(text || `${bed.length}個を積んだ`, {term, ms: term ? 1700 : 420});
-    truck.x = mid; snap(`${dst}へ運ぶ`, {ms: 340});
-    truck.x = lane.r; snap(`${dst}に着いた`, {ms: 340});
-    chunk.forEach((q, i) => { const [x, row] = dest(i); q.where = 'plat'; q.x = x; q.y = rowY(row); });
-    bed = [];
-    snap(unloadText, {ms: 620});
-    truck.x = mid; snap(`${src}へ戻る`, {ms: 300});
+    st.fig = {x: XQ, pose: 'idle'};
+    snap(`モジュール${m + 1}ができた`, {ms: 800});
+    // 台1 → 台2 → 台3。作ったモジュールを、そのまま 1 つずつ運ぶ
+    st.bed = st.asm; st.asm = null; st.truckX = LANE[0].l; snap(`モジュール${m + 1}を、車に積む`, {ms: 600});
+    st.truckX = (LANE[0].l + LANE[0].r) / 2; snap('台2へ運ぶ');
+    st.truckX = LANE[0].r; snap('台2に着いた');
+    st.mid = st.bed; st.bed = null; snap('台2に降ろす', {ms: 500});
+    st.truckX = UNDER; snap('車は、台2の下をくぐって右へ回る', {ms: 400});
+    st.truckX = LANE[1].l; st.bed = st.mid; st.mid = null; snap('台2から、そのまま積む', {ms: 500});
+    st.truckX = (LANE[1].l + LANE[1].r) / 2; snap('台3へ運ぶ');
+    st.truckX = LANE[1].r; snap('台3に着いた');
+    st.tower.push(st.bed); st.bed = null;
+    snap(m === 3 ? '台3で降ろして、タワーのいちばん上に載せる' : '台3で降ろして、タワーに組む', {ms: 800});
+    if (m < 3) {
+      st.truckX = UNDER; snap('台1へ戻る');
+      st.truckX = LANE[0].l; snap('台1に戻った');
+    }
   }
-
-  snap('台1に、小モジュールが4つある。1つは資材6個', {ms: 1100});
-  // 台1 → 台2。トラックに近い小モジュールから運ぶ。2 つを縦に積んで、中モジュール 1 つにする
-  const mid = [[], []];
-  for (let t = 0; t < 4; t++) {
-    const chunk = small[3 - t], m = Math.floor(t / 2), lv = t % 2;
-    mid[m][lv] = chunk;
-    trip(0, t, chunk, i => [MID_X(m) + (i % 2) * S, lv * 3 + Math.floor(i / 2)],
-      lv ? '台2で降ろす。2つを積み上げて、中モジュールにする' : '台2で降ろす');
-  }
-  truck.x = LANE[0].l; snap('台2に、中モジュールが2つできた', {ms: 1100});
-  truck.x = LANE[1].l; snap('トラックは、台2と台3のあいだへ移る', {ms: 800});
-  // 台2 → 台3。中モジュールを上から半分ずつ運ぶ。2 つを横に並べて、大モジュールにする
-  const order = [[1, 1], [1, 0], [0, 1], [0, 0]];
-  for (let t = 0; t < 4; t++) {
-    const [m, lv] = order[t], pair = Math.floor(t / 2), dl = t % 2;
-    trip(1, t, mid[m][lv], i => [BIG_X + pair * 2 * S + (i % 2) * S, dl * 3 + Math.floor(i / 2)],
-      t === 3 ? '台3で降ろす。中モジュール2つを並べて、大モジュールにする' : '台3で降ろす');
-  }
-  truck.x = LANE[1].l;
-  snap(`大モジュールができた。24個のうち、欠け${count.drop}個、別の資材${count.miss}個`, {ms: 2500, done: true});
+  st.truckX = LANE[1].l;
+  snap(`タワーができた。24個のうち、欠け${count.drop}個、別の色${count.miss}個`, {ms: 3000, done: true});
   return frames;
 }
 
@@ -176,14 +163,56 @@ const cv = document.getElementById('cv'), g = cv.getContext('2d');
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
 cv.width = W * dpr; cv.height = H * dpr;
 const line = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+const box = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); };
+// キューブを 1 個描く。(cx, cy) は真ん中。rot で傾ける
+function cube(cx, cy, c, {rot = 0, alpha = 1, wrong = false} = {}) {
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.setLineDash([]);
+  g.globalAlpha = alpha; g.fillStyle = COLORS[c]; g.fillRect(-S / 2 + 1, -S / 2 + 1, S - 2, S - 2);
+  g.strokeStyle = wrong ? '#111' : 'rgba(0,0,0,.55)'; g.lineWidth = wrong ? 3.5 : 1.2;
+  g.strokeRect(-S / 2 + (wrong ? 2 : 1), -S / 2 + (wrong ? 2 : 1), S - (wrong ? 4 : 2), S - (wrong ? 4 : 2));
+  g.restore();
+}
+// モジュール（2 列 × 3 段）を描く。(x, y) は左下の角
+function module_(cells, x, y) {
+  cells.forEach((q, i) => {
+    if (!q) return;
+    const cx = x + (i % 2) * S + S / 2, cy = y - Math.floor(i / 2) * S - S / 2;
+    if (q.hole) { g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeStyle = '#888'; g.strokeRect(cx - S / 2 + 2, cy - S / 2 + 2, S - 4, S - 4); g.setLineDash([]); }
+    else cube(cx, cy, q.c, {wrong: q.wrong});
+  });
+}
+// 青い車。x は左端。荷台が左、運転席が右
 function drawTruck(x) {
-  g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash([]);
-  line(x, BED - 18, x, BED); line(x, BED, x + 78, BED);            // 荷台のうしろの壁と床
-  g.strokeRect(x + 78, BED - 38, 32, 50);                           // 運転席
-  g.strokeRect(x + 90, BED - 32, 14, 14);                           // 窓
-  line(x + 2, BED + 12, x + 78, BED + 12);                          // 車台
-  line(x + 10, BED, x + 10, BED + 12); line(x + 70, BED, x + 70, BED + 12);
-  for (const wx of [x + 22, x + 92]) { g.beginPath(); g.arc(wx, GROUND - 13, 13, 0, 7); g.fillStyle = '#fff'; g.fill(); g.stroke(); }
+  g.setLineDash([]);
+  g.fillStyle = BLUE;
+  box(x, BED, 66, 16, 3);               // 荷台
+  box(x, BED - 10, 6, 14, 2);           // 荷台のうしろの壁
+  box(x + 62, BED - 32, 38, 48, 7);     // 運転席
+  g.fillStyle = '#dcebfc'; box(x + 74, BED - 25, 19, 16, 3);   // 窓
+  g.fillStyle = '#f6d55c'; box(x + 96, BED + 2, 4, 7, 1);      // ライト
+  for (const wx of [x + 20, x + 80]) {
+    g.fillStyle = '#263040'; g.beginPath(); g.arc(wx, GROUND - 12, 12, 0, 7); g.fill();
+    g.fillStyle = '#cfd6e0'; g.beginPath(); g.arc(wx, GROUND - 12, 4.5, 0, 7); g.fill();
+  }
+}
+// 棒人間。台1 の上で、拾う・置く・捨てる・立つ の 4 つの姿勢を取る
+function drawFig(f) {
+  const x = f.x, hip = TOP - 28, sh = TOP - 54, step = f.pose === 'idle' ? 5 : 10;
+  g.strokeStyle = INK; g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash([]);
+  line(x, hip, x - step, TOP); line(x, hip, x + step, TOP);          // 脚
+  line(x, sh, x, hip);                                                // 胴
+  g.beginPath(); g.arc(x, sh - 11, 9, 0, 7); g.fillStyle = '#fff'; g.fill(); g.stroke();   // 頭
+  if (f.pose === 'pick') {
+    line(x, sh, x - 18, sh - 20); line(x, sh, x + 9, hip - 2);
+    cube(x - 18, sh - 20 - S / 2, f.hold);                            // 拾ったキューブを、頭の上に持つ
+  } else if (f.pose === 'place') {
+    const tx = AX + (f.cell % 2) * S, ty = TOP - Math.floor(f.cell / 2) * S - S / 2;
+    line(x, sh, tx, ty); line(x, sh, x - 9, hip - 2);
+  } else if (f.pose === 'throw') {
+    line(x, sh, x - 24, sh + 26); line(x, sh, x - 20, sh + 8);        // 両腕で、台の下へ放る
+  } else {
+    line(x, sh, x - 10, hip); line(x, sh, x + 10, hip);
+  }
 }
 function render(f) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -194,29 +223,21 @@ function render(f) {
   const k = W / (cv.getBoundingClientRect().width || W), two = k > 1.5, fs = Math.round(Math.max(15, Math.min(24, 11 * k)));
   g.font = `${fs}px Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK;
   for (const p of PLAT) {
-    g.lineWidth = 3; line(p.x0, TOP, p.x1, TOP);                     // 台の天板
+    g.strokeStyle = INK; g.lineWidth = 3; line(p.x0, TOP, p.x1, TOP);  // 台の天板
     g.lineWidth = 2; line(p.x0 + 12, TOP, p.x0 + 12, GROUND); line(p.x1 - 12, TOP, p.x1 - 12, GROUND);   // 脚
     const cx = (p.x0 + p.x1) / 2;
-    if (two) { g.fillText(p.label, cx, GROUND + 18); g.fillText(p.sub, cx, GROUND + 44); }
-    else g.fillText(`${p.label}　${p.sub}`, cx, GROUND + 26);
+    g.fillStyle = INK;
+    if (two) { g.fillText(p.label, cx, GROUND + 20); g.fillText(p.sub, cx, GROUND + 48); }
+    else g.fillText(`${p.label}　${p.sub}`, cx, GROUND + 28);
   }
-  for (const q of f.items) {
-    if (q.hole) { g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeStyle = '#888'; g.strokeRect(q.x + 2, q.y + 2, S - 4, S - 4); g.setLineDash([]); continue; }
-    g.fillStyle = COLORS[q.c]; g.globalAlpha = q.drop ? .35 : 1;
-    g.fillRect(q.x + 1, q.y + 1, S - 2, S - 2);
-    g.globalAlpha = 1;
-    g.strokeStyle = q.wrong ? '#111' : 'rgba(0,0,0,.55)'; g.lineWidth = q.wrong ? 3 : 1.2;
-    g.strokeRect(q.x + 1, q.y + 1, S - 2, S - 2);
-    if (q.drop) { g.strokeStyle = '#333'; g.lineWidth = 2; line(q.x + 5, q.y + 5, q.x + S - 5, q.y + S - 5); line(q.x + S - 5, q.y + 5, q.x + 5, q.y + S - 5); }
-  }
-  if (f.hi && f.hi.length) {
-    // これから積む資材を、点線で囲む
-    const xs = f.hi.map(p => p[0]), ys = f.hi.map(p => p[1]);
-    g.setLineDash([6, 4]); g.lineWidth = 2; g.strokeStyle = INK;
-    g.strokeRect(Math.min(...xs) - 4, Math.min(...ys) - 4, Math.max(...xs) - Math.min(...xs) + S + 8, Math.max(...ys) - Math.min(...ys) + S + 8);
-    g.setLineDash([]);
-  }
+  f.drops.forEach((q, n) => cube(70 + n * 46, GROUND - S / 2 - 2, q.c, {rot: q.rot, alpha: .45}));   // 捨てたキューブは、台1 の下に転がる
+  f.pile.forEach((col, i) => col.forEach((q, j) => cube(PILE_X + i * PILE_STEP + q.dx + S / 2, TOP - j * S - S / 2, q.c, {rot: q.rot})));
+  if (f.asm) module_(f.asm, AX, TOP);
+  if (f.mid) module_(f.mid, MX, TOP);
+  f.tower.forEach((m, n) => module_(m, TX + TOWER[n][0] * S, TOP - TOWER[n][1] * S));
   drawTruck(f.truckX);
+  if (f.bed) module_(f.bed, f.truckX + 9, BED);
+  drawFig(f.fig);
 }
 
 // ---- コマ送り
