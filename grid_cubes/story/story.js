@@ -49,7 +49,7 @@ const cap = el('div', {id: 'gc-cap'});
 document.body.append(block, cursor, panel);
 document.querySelector('main').append(cap);   // 字幕は、視界パターンと題の下に出す
 for (const n of narrations) {
-  const b = el('button', {type: 'button'}, `${n.no}. ${n.title}<small>${n.voice}</small>`);
+  const b = el('button', {type: 'button'}, `${n.no}. ${n.title}`);
   b.addEventListener('click', () => { list.hidden = true; play(n); });
   const li = el('li'); li.append(b); list.append(li);
 }
