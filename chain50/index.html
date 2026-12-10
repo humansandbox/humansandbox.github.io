@@ -1,0 +1,58 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>50連鎖チャレンジ</title></head><body style="background:#0b1220;margin:0;padding:10px"><p style="max-width:540px;margin:0 auto 6px;font:12px system-ui,sans-serif"><a href="../" style="color:#a9bcd6">&larr; human sandbox</a></p><div id="pt-app">
+<style>
+#pt-app{background:#101827;color:#edf4ff;padding:12px;border-radius:14px;max-width:540px;margin:auto;font-family:system-ui,sans-serif;box-sizing:border-box}
+#pt-app *{box-sizing:border-box}#pt-app canvas{width:100%;height:auto;display:block;border-radius:8px}
+#pt-app .line{display:flex;align-items:center;gap:6px;margin:7px 0}#pt-app button,#pt-app select{font:600 12px system-ui,sans-serif;background:#25364e;color:#edf4ff;border:1px solid #49607e;border-radius:8px;padding:10px 7px;cursor:pointer;min-width:0}
+#pt-app .route{flex:1;width:100%}#pt-app button{flex:1;white-space:nowrap}#pt-app #pt-play{background:#70e5d1;color:#103031;border-color:#70e5d1;flex:1.6}#pt-app button:disabled{opacity:.4;cursor:default}
+#pt-app .meta{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#a9bcd6;padding:3px 0}#pt-app #pt-seek{width:100%;accent-color:#70e5d1}#pt-app #pt-solution{flex:none;background:transparent;color:#f4d681;border-color:#806f40;font-size:11px;padding:8px}
+</style>
+<div class="meta"><span>固定の落下ルートを選択</span><span>赤・緑の2個組</span></div>
+<div class="line"><select id="pt-route" class="route" aria-label="再生する候補"></select><select id="pt-speed" aria-label="再生速度"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option><option value="8">8倍</option></select></div>
+<canvas id="pt-canvas" width="470" height="691" aria-label="8列54段の盤面と拡大表示"></canvas>
+<div class="line"><button id="pt-play">▶ 一気に再生</button><button id="pt-prev">◀ 1コマ</button><button id="pt-next">1コマ ▶</button><button id="pt-reset">最初へ</button></div>
+<input id="pt-seek" type="range" min="0" max="1" value="0" aria-label="再生位置">
+<div class="meta"><span id="pt-frame"></span><span id="pt-remain"></span></div>
+<div class="line"><span style="font-size:11px;color:#a9bcd6;flex:1">移動・回転・落下は自動。結果は最後に表示。</span><button id="pt-solution">50連鎖を見る</button></div>
+<script>
+(()=>{
+const W=8,H=54,BASE=['G','GPG','GPPRYBBRRGGPGYBBBRRRBYRPPRY','RBYPYPPBPGPGGYGYRGPYRGRPRRYYGGRGYYGGGPPPGG','RBYGYRPBRPGYBYPGRGRBPGRGGYPRYPPYPPYPYYBBGBPYGR','GGBYRPRBGPYYBGRBGBRBPGPYBRBRRPRBGPRRRPYB','PBPPRBGRGRRGGPBYRRBRBPYY','PPBPRPRRGPRGRBR'];
+const PAIR=['R','G'],C={R:'#f34f68',G:'#4cda83',B:'#4c96f7',Y:'#ffd04c',P:'#ba77ee'},DIR={U:[0,1],R:[1,0],D:[0,-1],L:[-1,0]};
+const routes=[[0,'D'],[1,'L'],[2,'R'],[3,'D'],[4,'R'],[4,'L'],[5,'D'],[6,'L']],solution=2;
+const key=(x,y)=>x*100+y,xy=k=>[Math.floor(k/100),k%100];
+const from=cols=>new Map(cols.flatMap((s,x)=>[...s].map((c,y)=>[key(x,y),c]))),base=from(BASE);
+function groups(b){const seen=new Set(),gone=new Set();for(const[k,c]of b){if(seen.has(k))continue;const q=[k],a=[];seen.add(k);while(q.length){const p=q.pop();a.push(p);for(const n of[p-1,p+1,p-100,p+100])if(!seen.has(n)&&b.get(n)===c){seen.add(n);q.push(n)}}if(a.length>=4)a.forEach(p=>gone.add(p))}return gone}
+function land(x,o){const[dx,dy]=DIR[o],cols=[...BASE];if(dy===-1)cols[x]+=PAIR[1]+PAIR[0];else{cols[x]+=PAIR[0];cols[x+dx]+=PAIR[1]}return from(cols)}
+function sim(b){const stages=[];while(true){const gone=groups(b);if(!gone.size)break;const after=new Map(),moves=[];for(let x=0;x<W;x++){let ny=0;for(let y=0;y<H;y++){const k=key(x,y);if(b.has(k)&&!gone.has(k)){const c=b.get(k);after.set(key(x,ny),c);moves.push([x,y,ny,c]);ny++}}}stages.push({b,gone,after,moves});b=after}return{stages,left:b}}
+const list=b=>[...b].map(([k,c])=>[...xy(k),c]);
+function makeFrames(route){const[x,o]=route,[dx,dy]=DIR[o],fs=[];function add(label,b,opts={}){fs.push({label,items:opts.items??list(b),pair:[],hit:new Set(),chain:0,focus:H-8,ms:100,done:false,...opts})}function moving(label,a,b,ms=70){add(label,base,{pair:[[...a,PAIR[0]],[...b,PAIR[1]]],focus:(a[1]+b[1])/2,ms})}
+let ax=3,sy=H-3;moving('2個組が出現',[ax,sy],[ax,sy+1],350);while(ax!==x){ax+=Math.sign(x-ax);moving('横へ移動',[ax,sy],[ax,sy+1])}if(o!=='U')moving('回転',[x,sy],[x+dx,sy+dy],250);
+let y1=BASE[x].length+(dy===-1?1:0),y2=BASE[x+dx].length+(dy===1?1:0),stop=dx?Math.max(y1,y2):y1,y=sy;
+while(y>stop){y=Math.max(stop,y-2);moving('落下中',[x,y],[x+dx,y+dy],40)}if(dx){let a=stop,b=stop;while(a>y1||b>y2){a=Math.max(y1,a-2);b=Math.max(y2,b-2);moving('ちぎれて落下',[x,a],[x+dx,b],40)}}
+const landed=land(x,o);add('着地',landed,{focus:(y1+y2)/2,ms:250});const{stages,left}=sim(landed);
+stages.forEach((s,i)=>{const cy=[...s.gone].reduce((t,k)=>t+xy(k)[1],0)/s.gone.size,opts={chain:i+1,focus:cy};add('同色がつながる',s.b,{...opts,hit:s.gone,ms:180});add('消去',new Map([...s.b].filter(([k])=>!s.gone.has(k))),{...opts,ms:90});for(const t of[.3,.7])add('落下',s.b,{...opts,items:s.moves.map(([x,y,ny,c])=>[x,y+(ny-y)*t*t,c]),ms:65});add('落下完了',s.after,{...opts,ms:75})});
+let maxY=left.size?Math.max(...[...left.keys()].map(k=>xy(k)[1])):0;add(left.size?'連鎖ストップ':'全消し！',left,{chain:stages.length,focus:maxY/2,done:true,ms:1000});return fs}
+const checks=[];for(let x=0;x<W;x++)for(const o of Object.keys(DIR)){const[dx]=DIR[o];if(x+dx<0||x+dx>=W)continue;const r=sim(land(x,o));checks.push({x,o,n:r.stages.length,left:r.left.size})}
+if(base.size!==198||groups(base).size||checks.length!==30||checks.filter(r=>r.n===50).length!==1||checks.filter(r=>r.n===50&&r.left===0).length!==1||checks.filter(r=>r.n===10||r.n===11).length!==7)throw Error('Invalid board');
+const $=s=>document.getElementById('pt-'+s),g=$('canvas').getContext('2d');
+function routeLabel(r,i){const[x,o]=r,[dx,dy]=DIR[o];return `${String.fromCharCode(65+i)}：${dx?`赤${x+1}列・緑${x+dx+1}列`:`${x+1}列・${dy===1?'緑上／赤下':'赤上／緑下'}`}`}
+routes.forEach((r,i)=>{const opt=document.createElement('option');opt.value=i;opt.textContent=routeLabel(r,i);$('route').appendChild(opt)});$('route').value=0;
+let ri=0,fs=makeFrames(routes[ri]),idx=0,playing=false,timer=null;
+function box(x,y,w,h,c,r=0){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function txt(t,x,y,n=12,c='#edf4ff',a='left',w=650){g.font=`${w} ${n}px system-ui,sans-serif`;g.fillStyle=c;g.textAlign=a;g.textBaseline='middle';g.fillText(t,x,y)}
+function circ(x,y,r,c){if(r<=0)return;g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+function ball(x,y,s,c,hit,active,mini){let r=s*.445;if(hit||active){g.shadowColor=hit?'#fff':'#70e5d1';g.shadowBlur=mini?3:10;circ(x,y,r+1,hit?'white':'#70e5d1');g.shadowBlur=0}circ(x,y,r,'#050a12');circ(x,y,r-(mini?.3:.65),C[c]);if(!mini){let q=g.createRadialGradient(x-r*.35,y-r*.45,0,x,y,r);q.addColorStop(0,'rgba(255,255,255,.5)');q.addColorStop(.65,'rgba(255,255,255,0)');q.addColorStop(1,'rgba(0,0,0,.25)');circ(x,y,r-.7,q);}}
+function field(x,y,s,rows,low,f,mini){box(x-1,y-1,W*s+2,rows*s+2,'#4b5e7d');box(x,y,W*s,rows*s,'#091322');g.save();g.beginPath();g.rect(x,y,W*s,rows*s);g.clip();g.strokeStyle='#23324a';g.lineWidth=.5;for(let j=0;j<=rows;j++){g.beginPath();g.moveTo(x,y+j*s);g.lineTo(x+W*s,y+j*s);g.stroke()}for(let j=0;j<=W;j++){g.beginPath();g.moveTo(x+j*s,y);g.lineTo(x+j*s,y+rows*s);g.stroke()}for(const[a,b,c]of f.items)ball(x+(a+.5)*s,y+(rows-.5-b+low)*s,s,c,f.hit.has(key(a,b)),false,mini);for(const[a,b,c]of f.pair)ball(x+(a+.5)*s,y+(rows-.5-b+low)*s,s,c,false,true,mini);g.restore();for(let j=0;j<W;j++)txt(j+1,x+(j+.5)*s,y+rows*s+10,mini?8:11,'#a9bcd6','center');if(mini){g.strokeStyle='#70e5d1';g.lineWidth=1.5;g.strokeRect(x-2,y+(H-low-18)*s,W*s+4,18*s)}}
+function render(){const f=fs[idx],low=Math.max(0,Math.min(H-18,Math.floor(f.focus)-9));box(0,0,470,691,'#101827');txt('50連鎖チャレンジ',12,20,21);txt('8列 × 54段 / 赤・緑の2個組を1つ落とす',13,44,11,'#a9bcd6');txt(`候補 ${String.fromCharCode(65+ri)}`,458,20,13,'#a9bcd6','right');txt(f.chain?`${f.chain} 連鎖`:'発火前',458,44,22,f.done?'#ffd36a':'#70e5d1','right',850);box(12,59,446,4,'#34435a',2);box(12,59,446*idx/(fs.length-1),4,'#70e5d1',2);txt(f.label,12,78,13,f.done?'#ffd36a':'#70e5d1');box(5,94,123,587,'#19263b',10);box(137,94,328,587,'#19263b',10);txt('全54段',17,107,11,'#a9bcd6');txt(`拡大：${low+1}〜${low+18}段`,151,107,11,'#a9bcd6');field(24,122,10.1,H,0,f,true);field(180,122,30.3,18,low,f,false);
+if(f.done){box(148,268,306,116,'#142f3d',12);txt(`${f.chain} 連鎖${f.items.length?'で終了':'達成！'}`,301,300,25,'#ffd36a','center',900);txt(f.items.length?`残り ${f.items.length} 個`:'200個 全消し！',301,338,18,'#edf4ff','center',800);txt(f.items.length?'別の候補も試してみよう':'50 CHAIN / ALL CLEAR',301,365,11,'#a9bcd6','center')}
+$('seek').max=fs.length-1;$('seek').value=idx;$('frame').textContent=`コマ ${idx+1} / ${fs.length}`;$('remain').textContent=`残り ${f.items.length+f.pair.length} 個`;$('prev').disabled=idx===0;$('next').disabled=idx===fs.length-1;$('play').textContent=playing?'Ⅱ 一時停止':f.done?'▶ もう一度':'▶ 一気に再生'}
+function stop(){playing=false;if(timer!==null)clearTimeout(timer);timer=null}
+function advance(){if(!playing)return;if(idx>=fs.length-1){stop();render();return}idx++;if(idx===fs.length-1){stop();render();return}render();schedule()}
+function schedule(){timer=setTimeout(advance,Math.max(10,fs[idx].ms/Number($('speed').value)))}
+function start(){stop();if(idx>=fs.length-1)idx=0;playing=true;render();schedule()}
+function jump(i){stop();idx=Math.max(0,Math.min(fs.length-1,i));render()}
+function choose(i){stop();ri=i;$('route').value=i;fs=makeFrames(routes[i]);idx=0;render()}
+$('play').onclick=()=>{if(playing){stop();render()}else start()};$('prev').onclick=()=>jump(idx-1);$('next').onclick=()=>jump(idx+1);$('reset').onclick=()=>jump(0);$('seek').oninput=()=>jump(Number($('seek').value));$('route').onchange=()=>choose(Number($('route').value));$('solution').onclick=()=>{choose(solution);start()};$('speed').onchange=()=>{if(playing){clearTimeout(timer);schedule()}};render();
+})();
+</script>
+</div>
+</body></html>
