@@ -397,13 +397,19 @@ const FINE = 9, ODD_COUNTS = [1, 5, 9, 13, 17, 21, 25], ODD_DEFAULT = 3, ODD_SEE
 let oddLevel = ODD_DEFAULT;
 const oddity = document.getElementById('oddity'), oddN = document.getElementById('odd-n');
 const flawCache = new Map();
+// 物語モード（?story）のあいだだけ、小箱ごとのおかしさの数と、箱ごとの見えやすさを物語の側から決める。
+// story は {odd: Map('x,y,z' → 数), base: 題のない小箱の数, factor: [小, 中, 大 の倍率]} か null
+let story = null;
+const flawCount = (c, idx) => story
+  ? Math.round((story.odd.get(`${idx}`) ?? story.base) * story.factor[cubes.indexOf(c)])
+  : ODD_COUNTS[oddLevel];
 // 小箱 idx の、ざぐりと突起。[軸, 向き, i, j] の並び。i と j は、その面の上の (軸+1)%3 と (軸+2)%3 の向きの升目（1〜7）
 // 面と升目を決まった乱数の順に選び、ざぐりと突起に交互に割り当てて、先頭から数の分だけ使う。同じ面で隣り合う升目には置かない
 function flawsOf(c, idx) {
-  const key = `${idx}|${oddLevel}`;
+  const want = flawCount(c, idx), key = `${idx}|${want}`;
   if (flawCache.has(key)) return flawCache.get(key);
   const out = {pits: [], bumps: [], seed: `${ODD_SEED}|${idx}|`}, rnd = seeded(out.seed), placed = [];
-  for (let k = 0; k < 2000 && placed.length < ODD_COUNTS[oddLevel]; k++) {
+  for (let k = 0; k < 2000 && placed.length < want; k++) {
     const {a, s} = FACES[rnd() * FACES.length | 0], i = 1 + (rnd() * (FINE - 2) | 0), j = 1 + (rnd() * (FINE - 2) | 0);
     if (placed.some(f => f[0] === a && f[1] === s && Math.abs(f[2] - i) < 2 && Math.abs(f[3] - j) < 2)) continue;
     const f = [a, s, i, j];
@@ -957,6 +963,41 @@ function frame(now) {
   if (sig !== drawn) { render(); drawn = sig; }
 }
 let drawn = '';
+
+// ---- 物語モード。?story を付けて開いたときだけ、story/story.js を読み込み、画面を動かす口を渡す。
+// story.js は画面の中に作り物のカーソルを描き、ここの口を通して、ドラッグやクリックと同じことをする
+if (Q.has('story')) {
+  const client = ([x, y]) => { const r = cv.getBoundingClientRect(); return [r.left + x, r.top + y]; };
+  window.GC = {
+    // 箱 i の小箱 idx の、こちらを向いた外側の面の真ん中（画面の座標）。見えていなければ null
+    // 題の付いた面が見えていれば、そちらを指す（マウスを載せたときと同じく題が浮かぶように）
+    cellPoint(i, idx) {
+      const c = cubes[i], V = view(c), [lo, hi] = cellBox(c, idx);
+      let best = null;
+      for (const f of FACES) {
+        if (idx[f.a] !== (f.s > 0 ? G - 1 : 0)) continue;
+        const p = lo.map((v, k) => k === f.a ? (f.s > 0 ? hi[k] : lo[k]) : (v + hi[k]) / 2);
+        if (!V.facing(f.n, p)) continue;
+        const z = V.R(f.n)[2] + (TOPICS.has(`${f.key}|${idx}`) ? 10 : 0);
+        if (!best || z > best.z) best = {z, p};
+      }
+      return best && client(V.P(V.R(best.p)));
+    },
+    cubePoint: i => client([cubes[i].x, cubes[i].y]),
+    // 顧客合意の札の真ん中。0 はドキュメント、1 は実装
+    custPoint(n) { const k = custCards()[n]; return k && client([k.cx, k.top + k.h / 2]); },
+    // 横に dx ピクセルだけドラッグしたときと同じだけ回す。手を離したあとの勢いは付けない
+    dragPx(dx) { spin(0, dx / Math.max(60, u * 2.6)); vx = vy = 0; },
+    pxPerRad: () => Math.max(60, u * 2.6),
+    yaw: () => yaw,
+    homeYaw: yawOf(BASE),
+    hoverAt(x, y) { updateHover(x, y); },
+    unhover() { hover = null; },
+    clickCanvas(x, y) { openMenu(x, y); },
+    setStory(s) { story = s; flawCache.clear(); drawn = ''; },
+  };
+  import('./story/story.js').catch(e => console.error('物語モードを読み込めない', e));
+}
 
 if (demo) {
   // スライド用の書き出し。大がひとりでに回り、T 秒で元の向きへ戻る
