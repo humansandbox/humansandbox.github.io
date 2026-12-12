@@ -1,5 +1,5 @@
 // 物語モード。index.html を ?story を付けて開くと読み込まれる。
-// 「▶ 共通ナレーション」で画面の見方の説明を流し、「▶ 洞察者の報告」で 4 本の報告から番号を選んで流す。
+// 「▶ 共通ナレーション」で画面の見方の説明を流し、「▶ 個別ケースごとの解説」で 4 本の解説から番号を選んで流す。
 // ナレーションの音声に合わせて、画面の中の作り物のカーソルが動き、ボタンを押し、箱を回す。
 // 押す・回すは、index.html が window.GC に出した口を通して、本物の操作と同じ処理を呼ぶ。
 // 画面には 2 つの状態がある。どちらの状態かは、左下の札の色で分かるようにする（再生中は緑、停止中はグレー）。
@@ -37,6 +37,8 @@ css.textContent = `
 #gc-panel button{font:inherit;color:#222;background:#fff;border:1.5px solid #222;border-radius:6px;padding:6px 12px;cursor:pointer}
 #gc-panel button:hover{background:#e9e9e6}
 #gc-panel button[hidden]{display:none}
+#gc-panel button:disabled{color:#888;border-color:#aaa;background:#f1f1ee;cursor:default}
+#gc-panel button.point{outline:3px solid #2e7d4f;outline-offset:2px;animation:gc-nudge .6s 3}
 #gc-list{list-style:none;margin:0;padding:6px;background:#fff;border:1px solid #bbb;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);max-width:360px}
 #gc-list[hidden]{display:none}
 #gc-list button{all:unset;box-sizing:border-box;display:block;width:100%;padding:6px 10px;border-radius:5px;cursor:pointer}
@@ -59,7 +61,7 @@ const panel = el('div', {id: 'gc-panel'});
 const list = el('ol', {id: 'gc-list', hidden: true});
 const row = el('div', {className: 'row'});
 const playBtn = el('button', {type: 'button', textContent: '▶ 共通ナレーション', hidden: !common});
-const listBtn = el('button', {type: 'button', textContent: '▶ 洞察者の報告'});
+const listBtn = el('button', {type: 'button', textContent: '▶ 個別ケースごとの解説'});
 const stopBtn = el('button', {type: 'button', textContent: '■ 止める', hidden: true});
 row.append(playBtn, listBtn, stopBtn);
 const mode = el('div', {id: 'gc-mode'});
@@ -77,7 +79,8 @@ let playing = false;
 function setMode(on) {
   playing = on;
   block.hidden = cursor.hidden = stopBtn.hidden = !on;
-  playBtn.hidden = on || !common; listBtn.hidden = on;
+  // 「個別ケースごとの解説」は、再生中も押せない形で残す（共通ナレーションの最後で、カーソルがこのボタンを指す）
+  playBtn.hidden = on || !common; listBtn.disabled = on; listBtn.classList.remove('point');
   if (!on) hint.hidden = true;
   mode.classList.toggle('playing', on);
   mode.innerHTML = on ? '<span>ナレーション再生中<small>画面の操作はできません</small></span>' : '<span>操作できます<small>ナレーションは止まっています</small></span>';
@@ -192,6 +195,7 @@ async function act(a, me) {
   live(me);
   if (a.t === 'wait') return sleep(a.s * 1000, me);
   if (a.t === 'leave') { GC.unhover(); return; }
+  if (a.t === 'point') { document.querySelector(a.at)?.classList.add('point'); return; }   // ボタンを目立たせる
   if (a.t === 'drag') return drag(a.deg * Math.PI / 180, a.ms, me);
   if (a.t === 'home') return drag(wrap(GC.homeYaw - GC.yaw()), a.ms, me);
   const w = where(a.at);
@@ -228,7 +232,7 @@ async function play(n) {
   setMode(true);
   // 報告は、その報告のおかしさの割り振りを置く。共通ナレーションは、割り振りのない、ふつうの画面で流す
   GC.setStory(n.odd ? {odd: new Map(Object.entries(n.odd)), base: n.base, factor: n.factor} : null);
-  const who = n.no ? `洞察者の報告 ${n.no}　${n.title}` : `共通ナレーション　${n.title}`;
+  const who = n.no ? `個別ケース ${n.no}　${n.title}` : `共通ナレーション　${n.title}`;
   GC.unhover();
   try {
     for (const st of n.steps) {
