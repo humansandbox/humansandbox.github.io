@@ -2,7 +2,9 @@
 // 「▶ 再生」で 8 本のナレーションから 1 本を選んで流し、「洞察者の報告を聞く」で番号を選んで流す。
 // ナレーションの音声に合わせて、画面の中の作り物のカーソルが動き、ボタンを押し、箱を回す。
 // 押す・回すは、index.html が window.GC に出した口を通して、本物の操作と同じ処理を呼ぶ。
-// 流しているあいだは、画面への本物のマウス操作を止める（「■ 止める」だけは押せる）。
+// 画面には 2 つの状態がある。どちらの状態かは、左下の札と、画面の赤い枠で分かるようにする。
+//   再生中 … ナレーションが流れ、作り物のカーソルが操作する。本物のマウスとキーボードの操作は止める（「■ 止める」だけは押せる）。
+//   停止中 … ナレーションなしの、ふつうの画面。本物のマウスとキーボードで操作できる。作り物のカーソルとテロップの帯は出さない。
 const GC = window.GC;
 const HERE = new URL('./', import.meta.url);
 const {narrations} = await fetch(new URL('narrations.json', HERE)).then(r => r.json());
@@ -10,15 +12,27 @@ const {narrations} = await fetch(new URL('narrations.json', HERE)).then(r => r.j
 // ---- 見た目
 const css = document.createElement('style');
 css.textContent = `
-#gc-block{position:fixed;inset:0;z-index:50;cursor:none}
+#gc-block{position:fixed;inset:0;z-index:50;cursor:not-allowed;box-shadow:inset 0 0 0 5px #d81e1e}
 #gc-block[hidden]{display:none}
 #gc-cursor{position:fixed;left:0;top:0;z-index:80;pointer-events:none;width:30px;height:30px;transform:translate(-100px,-100px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+#gc-cursor[hidden]{display:none}
 #gc-cursor svg{display:block;transition:transform .08s}
 #gc-cursor.down svg{transform:scale(.86)}
 .gc-ring{position:fixed;z-index:79;pointer-events:none;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid #e2412b;border-radius:50%;animation:gc-ring .5s ease-out forwards}
 @keyframes gc-ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}
 #gc-panel{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font:15px/1.4 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif}
 #gc-panel .row{display:flex;gap:6px}
+#gc-mode{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:6px;font-weight:700;color:#fff;background:#2e7d4f;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#gc-mode small{display:block;font-weight:400;font-size:13px}
+#gc-mode::before{content:'';width:10px;height:10px;border-radius:50%;background:#fff}
+#gc-mode.playing{background:#d81e1e}
+#gc-mode.playing::before{animation:gc-blink 1s steps(2,start) infinite}
+#gc-mode.nudge,#gc-panel button.nudge{animation:gc-nudge .5s}
+@keyframes gc-blink{to{visibility:hidden}}
+@keyframes gc-nudge{0%,100%{transform:none}25%{transform:scale(1.12)}60%{transform:scale(.97)}}
+#gc-hint{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:70;max-width:90vw;padding:10px 18px;border-radius:8px;background:#d81e1e;color:#fff;
+  font:700 17px/1.5 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none}
+#gc-hint[hidden]{display:none}
 #gc-panel button{font:inherit;color:#222;background:#fff;border:1.5px solid #222;border-radius:6px;padding:6px 12px;cursor:pointer}
 #gc-panel button:hover{background:#e9e9e6}
 #gc-panel button[hidden]{display:none}
@@ -28,8 +42,8 @@ css.textContent = `
 #gc-list button:hover,#gc-list button:focus-visible{background:#e9e9e6}
 #gc-list small{color:#777;margin-left:6px}
 /* テロップは画面の下に出す。キューブや名札に重ならないよう、キューブを置く高さを下から縮めて帯を空ける（GC.setPad）。
-   狭い画面では 3 行になり、左下の再生ボタンとも並ぶので、帯を広げてボタンの上に出す */
-@media (max-width:700px){#gc-cap{bottom:60px!important;font-size:16px!important}}
+   狭い画面では 3 行になり、左下の札と「止める」ボタンとも並ぶので、帯を広げてその上に出す */
+@media (max-width:700px){#gc-cap{bottom:100px!important;font-size:16px!important}}
 #gc-cap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(940px,90%);padding:10px 18px;border-radius:8px;
   background:rgba(20,20,24,.82);color:#fff;font:18px/1.5 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif;text-align:center;pointer-events:none;transition:opacity .3s}
 #gc-cap:empty{opacity:0}
@@ -38,7 +52,7 @@ css.textContent = `
 document.head.append(css);
 const el = (tag, attrs = {}, html = '') => Object.assign(document.createElement(tag), attrs, html ? {innerHTML: html} : {});
 const block = el('div', {id: 'gc-block', hidden: true});
-const cursor = el('div', {id: 'gc-cursor'},
+const cursor = el('div', {id: 'gc-cursor', hidden: true},
   '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 2 L3 20 L8 15.5 L11.5 23 L14.5 21.6 L11 14.4 L18 14.4 Z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg>');
 const panel = el('div', {id: 'gc-panel'});
 const list = el('ol', {id: 'gc-list', hidden: true});
@@ -47,14 +61,56 @@ const playBtn = el('button', {type: 'button', textContent: '▶ 再生'});
 const listBtn = el('button', {type: 'button', textContent: '洞察者の報告を聞く'});
 const stopBtn = el('button', {type: 'button', textContent: '■ 止める', hidden: true});
 row.append(playBtn, listBtn, stopBtn);
-panel.append(list, row);
+const mode = el('div', {id: 'gc-mode'});
+mode.setAttribute('role', 'status');
+const hint = el('div', {id: 'gc-hint', hidden: true, textContent: '再生中は操作できません。左下の「■ 止める」を押すと、操作できます。'});
+panel.append(list, mode, row);
 const cap = el('div', {id: 'gc-cap'});
-document.body.append(block, cursor, panel);
+document.body.append(block, cursor, panel, hint);
 document.querySelector('main').append(cap);   // テロップは、キューブの下に空けた帯に出す
 const narrow = matchMedia('(max-width:700px)');
-if (GC.setPad) { const setPad = () => GC.setPad(narrow.matches ? 196 : 144); narrow.addEventListener('change', setPad); setPad(); }
 // 古い index.html が手元に残っているブラウザでは setPad が無いので、キャンバスを縮めて帯を空ける
-else document.head.append(el('style', {textContent: 'main>canvas{bottom:auto;height:calc(100% - 144px)}@media (max-width:700px){main>canvas{height:calc(100% - 196px)}}'}));
+const oldPad = el('style', {textContent: 'main>canvas{bottom:auto;height:calc(100% - 144px)}@media (max-width:700px){main>canvas{height:calc(100% - 236px)}}'});
+let playing = false;
+// 再生中と停止中を切り替える。見た目も、操作できるかどうかも、ここだけで決める
+function setMode(on) {
+  playing = on;
+  block.hidden = cursor.hidden = stopBtn.hidden = !on;
+  playBtn.hidden = listBtn.hidden = on;
+  if (!on) hint.hidden = true;
+  mode.classList.toggle('playing', on);
+  mode.innerHTML = on ? '<span>ナレーション再生中<small>画面の操作はできません</small></span>' : '<span>操作できます<small>ナレーションは止まっています</small></span>';
+  // テロップの帯は、再生中だけ空ける
+  if (GC.setPad) GC.setPad(on ? (narrow.matches ? 236 : 144) : 0);
+  else if (on) document.head.append(oldPad); else oldPad.remove();
+  if (on) stopBtn.focus();
+  fitCap();
+}
+// テロップが左下の札に重ならないよう、札の右端から先だけを使う幅にする（テロップは main の真ん中にそろえてある）
+function fitCap() {
+  cap.style.maxWidth = '';
+  if (!playing || narrow.matches) return;
+  const m = document.querySelector('main').getBoundingClientRect(), half = m.left + m.width / 2 - panel.getBoundingClientRect().right - 14;
+  if (half * 2 < Math.min(940, m.width * .9)) cap.style.maxWidth = Math.max(260, half * 2) + 'px';
+}
+addEventListener('resize', fitCap);
+narrow.addEventListener('change', () => { if (playing) setMode(true); });
+// 再生中に画面を押したら、操作できないことと、止め方を知らせる
+let hintT = 0;
+function refuse() {
+  hint.hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { hint.hidden = true; }, 2600);
+  for (const e of [mode, stopBtn]) { e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); }
+}
+// 板で受けた操作は、下のページへ伝えない（伝えると、開いているメニューが閉じて、ナレーションの操作が空振りする）
+for (const t of ['pointerdown', 'pointerup', 'click', 'wheel']) block.addEventListener(t, e => { e.stopPropagation(); if (t === 'pointerdown') refuse(); });
+for (const t of ['keydown', 'keyup']) window.addEventListener(t, e => {
+  if (!playing || e.target === stopBtn) return;
+  e.stopPropagation(); e.preventDefault();
+  if (t === 'keydown' && !e.repeat) refuse();
+}, true);
+// 停止中に「デフォルトに戻す」を押したら、ナレーションが置いたおかしさの割り振りも外して、ふつうの画面に戻す
+document.getElementById('reset').addEventListener('click', () => { if (!playing) GC.setStory(null); });
+setMode(false);
 for (const n of narrations) {
   const b = el('button', {type: 'button'}, `${n.no}. ${n.title}`);
   b.addEventListener('click', () => { list.hidden = true; play(n); });
@@ -162,13 +218,13 @@ function stop(clear) {
   run.stopped = true;
   run.unhook?.();
   run = null;
-  block.hidden = true; stopBtn.hidden = true; playBtn.hidden = listBtn.hidden = false;
+  setMode(false);
   if (clear) { cap.textContent = ''; GC.unhover(); }
 }
 async function play(n) {
   stop(true);
   const me = run = {stopped: false};
-  block.hidden = false; stopBtn.hidden = false; playBtn.hidden = listBtn.hidden = true;
+  setMode(true);
   GC.setStory({odd: new Map(Object.entries(n.odd)), base: n.base, factor: n.factor});
   GC.unhover();
   try {
