@@ -27,7 +27,11 @@ css.textContent = `
 #gc-list button{all:unset;box-sizing:border-box;display:block;width:100%;padding:6px 10px;border-radius:5px;cursor:pointer}
 #gc-list button:hover,#gc-list button:focus-visible{background:#e9e9e6}
 #gc-list small{color:#777;margin-left:6px}
-#gc-cap{position:absolute;left:50%;top:130px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(760px,62%);padding:10px 18px;border-radius:8px;
+/* テロップは画面の下に出す。キューブや名札に重ならないよう、キャンバスを下から縮めて場所を空ける。
+   狭い画面では 3 行になり、左下の再生ボタンとも並ぶので、空ける幅を広げてボタンの上に出す */
+main>canvas{bottom:auto;height:calc(100% - 144px)}
+@media (max-width:700px){main>canvas{height:calc(100% - 196px)}#gc-cap{bottom:60px!important;font-size:16px!important}}
+#gc-cap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(940px,90%);padding:10px 18px;border-radius:8px;
   background:rgba(20,20,24,.82);color:#fff;font:18px/1.5 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif;text-align:center;pointer-events:none;transition:opacity .3s}
 #gc-cap:empty{opacity:0}
 #gc-cap .who{display:block;font-size:13px;color:#bbb}
@@ -47,7 +51,7 @@ row.append(playBtn, listBtn, stopBtn);
 panel.append(list, row);
 const cap = el('div', {id: 'gc-cap'});
 document.body.append(block, cursor, panel);
-document.querySelector('main').append(cap);   // 字幕は、視界パターンと題の下に出す
+document.querySelector('main').append(cap);   // テロップは、キューブの下に空けた帯に出す
 for (const n of narrations) {
   const b = el('button', {type: 'button'}, `${n.no}. ${n.title}`);
   b.addEventListener('click', () => { list.hidden = true; play(n); });
@@ -150,12 +154,6 @@ async function speak(st, me) {
   });
 }
 
-// 字幕は、左上のボタン・視界パターン・右上のチェックボックスのどれよりも下に置き、カーソルが押すものを隠さない
-function placeCap() {
-  const top = document.querySelector('main').getBoundingClientRect().top;
-  const below = Math.max(...['header', '.center', '.opts'].map(q => document.querySelector(q).getBoundingClientRect().bottom));
-  cap.style.top = (below - top + 10) + 'px';
-}
 function stop(clear) {
   if (!run) return;
   run.stopped = true;
@@ -174,7 +172,6 @@ async function play(n) {
     for (const st of n.steps) {
       cap.innerHTML = '';
       cap.append(el('span', {className: 'who', textContent: `洞察者の報告 ${n.no}　${n.title}`}), st.say);
-      placeCap();
       await Promise.all([speak(st, me), (async () => { for (const a of st.do) await act(a, me); })()]);
       await sleep(350, me);
     }
