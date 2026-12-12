@@ -2,7 +2,7 @@
 // 「▶ 再生」で 8 本のナレーションから 1 本を選んで流し、「洞察者の報告を聞く」で番号を選んで流す。
 // ナレーションの音声に合わせて、画面の中の作り物のカーソルが動き、ボタンを押し、箱を回す。
 // 押す・回すは、index.html が window.GC に出した口を通して、本物の操作と同じ処理を呼ぶ。
-// 画面には 2 つの状態がある。どちらの状態かは、左下の札と、画面の赤い枠で分かるようにする。
+// 画面には 2 つの状態がある。どちらの状態かは、左下の札の色で分かるようにする（再生中は緑、停止中はグレー）。
 //   再生中 … ナレーションが流れ、作り物のカーソルが操作する。本物のマウスとキーボードの操作は止める（「■ 止める」だけは押せる）。
 //   停止中 … ナレーションなしの、ふつうの画面。本物のマウスとキーボードで操作できる。作り物のカーソルとテロップの帯は出さない。
 const GC = window.GC;
@@ -12,7 +12,7 @@ const {narrations} = await fetch(new URL('narrations.json', HERE)).then(r => r.j
 // ---- 見た目
 const css = document.createElement('style');
 css.textContent = `
-#gc-block{position:fixed;inset:0;z-index:50;cursor:not-allowed;box-shadow:inset 0 0 0 5px #d81e1e}
+#gc-block{position:fixed;inset:0;z-index:50;cursor:not-allowed}
 #gc-block[hidden]{display:none}
 #gc-cursor{position:fixed;left:0;top:0;z-index:80;pointer-events:none;width:30px;height:30px;transform:translate(-100px,-100px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 #gc-cursor[hidden]{display:none}
@@ -22,15 +22,15 @@ css.textContent = `
 @keyframes gc-ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}
 #gc-panel{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font:15px/1.4 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif}
 #gc-panel .row{display:flex;gap:6px}
-#gc-mode{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:6px;font-weight:700;color:#fff;background:#2e7d4f;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#gc-mode{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:6px;font-weight:700;color:#fff;background:#77797c}
 #gc-mode small{display:block;font-weight:400;font-size:13px}
 #gc-mode::before{content:'';width:10px;height:10px;border-radius:50%;background:#fff}
-#gc-mode.playing{background:#d81e1e}
+#gc-mode.playing{background:#2e7d4f}
 #gc-mode.playing::before{animation:gc-blink 1s steps(2,start) infinite}
 #gc-mode.nudge,#gc-panel button.nudge{animation:gc-nudge .5s}
 @keyframes gc-blink{to{visibility:hidden}}
 @keyframes gc-nudge{0%,100%{transform:none}25%{transform:scale(1.12)}60%{transform:scale(.97)}}
-#gc-hint{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:70;max-width:90vw;padding:10px 18px;border-radius:8px;background:#d81e1e;color:#fff;
+#gc-hint{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:70;max-width:90vw;padding:10px 18px;border-radius:8px;background:#3a3c40;color:#fff;
   font:700 17px/1.5 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none}
 #gc-hint[hidden]{display:none}
 #gc-panel button{font:inherit;color:#222;background:#fff;border:1.5px solid #222;border-radius:6px;padding:6px 12px;cursor:pointer}
