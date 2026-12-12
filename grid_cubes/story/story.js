@@ -3,7 +3,7 @@
 // ナレーションの音声に合わせて、画面の中の作り物のカーソルが動き、ボタンを押し、箱を回す。
 // 押す・回すは、index.html が window.GC に出した口を通して、本物の操作と同じ処理を呼ぶ。
 // 画面には 2 つの状態がある。どちらの状態かは、左下の札の色で分かるようにする（再生中は緑、停止中はグレー）。
-//   再生中 … ナレーションが流れ、作り物のカーソルが操作する。本物のマウスとキーボードの操作は止める（「■ 止める」だけは押せる）。
+//   再生中 … ナレーションが流れ、作り物のカーソルが操作する。本物のマウスとキーボードの操作は止める（「■ 止める」と Esc キーだけは効く）。
 //   停止中 … ナレーションなしの、ふつうの画面。本物のマウスとキーボードで操作できる。作り物のカーソルとテロップの帯は出さない。
 const GC = window.GC;
 const HERE = new URL('./', import.meta.url);
@@ -22,7 +22,9 @@ css.textContent = `
 .gc-ring{position:fixed;z-index:79;pointer-events:none;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid #e2412b;border-radius:50%;animation:gc-ring .5s ease-out forwards}
 @keyframes gc-ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}
 #gc-panel{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font:15px/1.4 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif}
-#gc-panel .row{display:flex;gap:6px}
+#gc-panel .row{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+/* 狭い画面では、縦に並べるとテロップの帯が広がってキューブが隠れるので、横に並べる（入りきらないときだけ折り返す） */
+@media (max-width:700px){#gc-panel .row{flex-direction:row;flex-wrap:wrap}}
 #gc-mode{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:6px;font-weight:700;color:#fff;background:#77797c}
 #gc-mode small{display:block;font-weight:400;font-size:13px}
 #gc-mode::before{content:'';width:10px;height:10px;border-radius:50%;background:#fff}
@@ -46,7 +48,7 @@ css.textContent = `
 #gc-list small{color:#777;margin-left:6px}
 /* テロップは画面の下に出す。キューブや名札に重ならないよう、キューブを置く高さを下から縮めて帯を空ける（GC.setPad）。
    狭い画面では 3 行になり、左下の札と「止める」ボタンとも並ぶので、帯を広げてその上に出す */
-@media (max-width:700px){#gc-cap{bottom:100px!important;font-size:16px!important}}
+@media (max-width:700px){#gc-cap{bottom:112px!important;font-size:16px!important}}
 #gc-cap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(940px,90%);padding:10px 18px;border-radius:8px;
   background:rgba(20,20,24,.82);color:#fff;font:18px/1.5 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif;text-align:center;pointer-events:none;transition:opacity .3s}
 #gc-cap:empty{opacity:0}
@@ -62,18 +64,18 @@ const list = el('ol', {id: 'gc-list', hidden: true});
 const row = el('div', {className: 'row'});
 const playBtn = el('button', {type: 'button', textContent: '▶ 共通ナレーション', hidden: !common});
 const listBtn = el('button', {type: 'button', textContent: '▶ 個別ケースごとの解説'});
-const stopBtn = el('button', {type: 'button', textContent: '■ 止める', hidden: true});
+const stopBtn = el('button', {type: 'button', textContent: '■ 止める（Esc）', hidden: true});
 row.append(playBtn, listBtn, stopBtn);
 const mode = el('div', {id: 'gc-mode'});
 mode.setAttribute('role', 'status');
-const hint = el('div', {id: 'gc-hint', hidden: true, textContent: '再生中は操作できません。左下の「■ 止める」を押すと、操作できます。'});
+const hint = el('div', {id: 'gc-hint', hidden: true, textContent: '再生中は操作できません。左下の「■ 止める」か Esc キーで止めると、操作できます。'});
 panel.append(list, mode, row);
 const cap = el('div', {id: 'gc-cap'});
 document.body.append(block, cursor, panel, hint);
 document.querySelector('main').append(cap);   // テロップは、キューブの下に空けた帯に出す
 const narrow = matchMedia('(max-width:700px)');
 // 古い index.html が手元に残っているブラウザでは setPad が無いので、キャンバスを縮めて帯を空ける
-const oldPad = el('style', {textContent: 'main>canvas{bottom:auto;height:calc(100% - 144px)}@media (max-width:700px){main>canvas{height:calc(100% - 236px)}}'});
+const oldPad = el('style', {textContent: 'main>canvas{bottom:auto;height:calc(100% - 144px)}@media (max-width:700px){main>canvas{height:calc(100% - 248px)}}'});
 let playing = false;
 // 再生中と停止中を切り替える。見た目も、操作できるかどうかも、ここだけで決める
 function setMode(on) {
@@ -85,7 +87,7 @@ function setMode(on) {
   mode.classList.toggle('playing', on);
   mode.innerHTML = on ? '<span>ナレーション再生中<small>画面の操作はできません</small></span>' : '<span>操作できます<small>ナレーションは止まっています</small></span>';
   // テロップの帯は、再生中だけ空ける
-  if (GC.setPad) GC.setPad(on ? (narrow.matches ? 236 : 144) : 0);
+  if (GC.setPad) GC.setPad(on ? (narrow.matches ? 248 : 144) : 0);
   else if (on) document.head.append(oldPad); else oldPad.remove();
   if (on) stopBtn.focus();
   fitCap();
@@ -108,7 +110,10 @@ function refuse() {
 // 板で受けた操作は、下のページへ伝えない（伝えると、開いているメニューが閉じて、ナレーションの操作が空振りする）
 for (const t of ['pointerdown', 'pointerup', 'click', 'wheel']) block.addEventListener(t, e => { e.stopPropagation(); if (t === 'pointerdown') refuse(); });
 for (const t of ['keydown', 'keyup']) window.addEventListener(t, e => {
-  if (!playing || e.target === stopBtn) return;
+  if (!playing) return;
+  // Esc は、どこにフォーカスがあっても、ナレーションを止める
+  if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (t === 'keydown') stop(true); return; }
+  if (e.target === stopBtn) return;
   e.stopPropagation(); e.preventDefault();
   if (t === 'keydown' && !e.repeat) refuse();
 }, true);
