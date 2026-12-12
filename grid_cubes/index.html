@@ -45,6 +45,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
 #menu button:hover,#menu button:focus-visible{background:#e9e9e6}
 .opts{position:absolute;right:max(4vw,16px);top:max(3vh,16px);display:flex;flex-direction:column;gap:6px;font-size:18px}
 .opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.opts .who{width:20px;height:20px;margin-left:-2px;fill:currentColor}
 .opts .flow{color:#d81e1e;font-size:26px;font-weight:900;line-height:1;-webkit-text-stroke:1.2px #d81e1e}
 .opts input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .tag{all:unset;position:absolute;transform:translate(-50%,-50%);font-size:20px;white-space:nowrap;cursor:pointer;background:var(--bg);padding:0 6px;border-radius:4px;transition:color .35s}
@@ -132,7 +133,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
   </div>
   <div class="opts">
     <label><input type="checkbox" id="flat" checked> 傾き一定</label>
-    <label><input type="checkbox" id="cust"> 顧客</label>
+    <label><input type="checkbox" id="cust"> 顧客<svg class="who" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="5.2" r="4.4"/><path d="M1.6 20a8.4 8.8 0 0 1 16.8 0z"/></svg></label>
     <label><input type="checkbox" id="jun"> 順流主義<b class="flow" aria-hidden="true">→</b></label>
     <label><input type="checkbox" id="gyaku"> 逆流主義<b class="flow" aria-hidden="true">←</b></label>
     <div class="odd">
@@ -238,17 +239,39 @@ function place() {
   dk.width = Math.ceil(W / DK); dk.height = Math.ceil(H / DK);
   drawn = '';   // 大きさを変えるとキャンバスが消えるので、次のフレームで必ず描く
   const full = H; H -= pad;   // ここから下の置き方は、帯を除いた高さで決める。描く範囲（H）は最後に戻す
-  const tall = W < H * 1.05, top = demo ? 10 : 170, gap = tall ? 3.4 : 2.6;
-  if (tall) {
-    u = Math.min(W / 10.5, (H - top) / (21 + 2 * gap + 3.5));
-    let y = top + Math.max(0, (H - top - (21 + 2 * gap + 2.5) * u) / 2);   // 2.5 は最後の名札のぶん
-    cubes.forEach(c => { c.x = W / 2; c.y = y + c.n * .875 * u; y += c.n * 1.75 * u + gap * u; });
-  } else {
-    u = Math.min(W / (21 + 2 * gap + 2.5), (H - top) / 12.5);
-    let x = (W - (21 + 2 * gap) * u) / 2;
-    cubes.forEach(c => { const w = c.n * 1.75 * u; c.x = x + w / 2; x += w + gap * u; c.y = top + (H - top) * .45; });
+  const tall = W < H * 1.05, gap = tall ? 3.4 : 2.6;
+  let top = demo ? 10 : 170;
+  const lay = () => {
+    if (tall) {
+      u = Math.min(W / 10.5, (H - top) / (21 + 2 * gap + 3.5));
+      let y = top + Math.max(0, (H - top - (21 + 2 * gap + 2.5) * u) / 2);   // 2.5 は最後の名札のぶん
+      cubes.forEach(c => { c.x = W / 2; c.y = y + c.n * .875 * u; y += c.n * 1.75 * u + gap * u; });
+    } else {
+      u = Math.min(W / (21 + 2 * gap + 2.5), (H - top) / 12.5);
+      let x = (W - (21 + 2 * gap) * u) / 2;
+      cubes.forEach(c => { const w = c.n * 1.75 * u; c.x = x + w / 2; x += w + gap * u; c.y = top + (H - top) * .45; });
+    }
+    u = Math.max(.5, u);   // 開いた直後など、描く場所の高さがまだ 0 のときに u が負にならないようにする
+  };
+  lay();
+  // 横並びで窓が低いと、右端の顧客合意の札が右上のチェック欄に重なる。そこで、次の順に避ける。
+  // 1. 重なるぶんだけ、箱を下げる。下げるのは、箱の底が床の影に付かない範囲まで。
+  // 2. それでも札が重なるぶんは、札を左へずらす（custCards）。
+  // 3. 札の下の括弧までチェック欄にかかるときは、上の余白を広げて、箱を少し小さくする。
+  // 「顧客」のオン・オフで箱が動かないよう、札を出していないときも同じ置き方にする
+  if (!tall && !demo && solo === null) {
+    const lower = () => {
+      const room = top + (H - top) * .89 - Math.max(...cubes.map(c => c.y + c.n * .9 * u)) - .15 * u;
+      const down = Math.max(0, Math.min(custClash().card, room));
+      cubes.forEach(c => { c.y += down; });
+    };
+    lower();
+    for (let i = 0; i < 5; i++) {
+      const d = custClash().line;
+      if (d < 1) break;
+      top = Math.min(H * .5, top + d / .8); lay(); lower();
+    }
   }
-  u = Math.max(.5, u);   // 開いた直後など、描く場所の高さがまだ 0 のときに u が負にならないようにする
   lu = u;
   cubes.forEach((c, i) => {
     c.floor = tall ? c.y + c.n * .9 * u + .35 * u : top + (H - top) * .89;
@@ -650,7 +673,7 @@ const cust = document.getElementById('cust');
 let custT = 0;
 const CUST = [{over: [0, 1], text: '顧客合意（ドキュメント）'}, {over: [2], text: '顧客合意（実装）'}];
 const custFont = () => `16px Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans",sans-serif`;
-function custCards() {
+function custRaw() {
   g.font = custFont();
   return CUST.filter(k => k.over.some(visible)).map(k => {
     const cs = k.over.filter(visible).map(i => cubes[i]);
@@ -659,6 +682,36 @@ function custCards() {
     const w = g.measureText(k.text).width + 52, h = 34, cx = (L + R) / 2;
     return {...k, L, R, by, cx, x0: cx - w / 2, x1: cx + w / 2, top: by - 14 - h, h, w};
   });
+}
+// 右上のチェック欄のうち、札を置かない範囲（キャンバスの座標）。left より右で、bottom より上。
+// 「上流ほど潜伏する傾向」の行は、隠れているあいだも、出たときの高さを見込む（出し入れで箱や札が動かないように）
+function optsEdge() {
+  const o = document.querySelector('.opts').getBoundingClientRect(), r = cv.getBoundingClientRect();
+  if (!o.width) return null;
+  const sub = document.getElementById('grade').closest('label');
+  return {left: o.left - r.left - 8, bottom: o.bottom - r.top + 4 + (sub.hidden ? 24 : 0)};
+}
+// チェック欄に重なる高さ。card は札、line は札の下の括弧。重ならなければ 0
+function custClash() {
+  const e = optsEdge(), ks = e ? custRaw() : [];
+  return {card: Math.max(0, ...ks.filter(k => k.x1 > e.left).map(k => e.bottom - k.top)),
+    line: Math.max(0, ...ks.filter(k => k.R > e.left).map(k => e.bottom - k.by))};
+}
+// 札。チェック欄に重なる札は、欄の左まで横へずらす。ずらした札が左隣の札に重なるなら、左隣もその左へずらす。
+// mid は札の真ん中、sx は括弧から札へ上げる線の位置
+function custCards() {
+  const e = optsEdge(), ks = custRaw();
+  let right = null;   // 右隣の札
+  for (const k of ks.slice().reverse()) {
+    let x1 = k.x1;
+    if (e && k.x1 > e.left && k.top < e.bottom - 1) x1 = e.left;
+    if (right && right.moved && k.top < right.top + right.h + 4 && right.top < k.top + k.h + 4) x1 = Math.min(x1, right.x0 - 10);
+    if (x1 < k.x1) { k.x1 = Math.max(k.w + 8, x1); k.x0 = k.x1 - k.w; k.moved = true; }
+    k.mid = (k.x0 + k.x1) / 2;
+    k.sx = k.cx > k.x0 + 12 && k.cx < k.x1 - 12 ? k.cx : Math.max(k.L + 8, Math.min(k.R - 8, k.mid));
+    right = k;
+  }
+  return ks;
 }
 function drawCust() {
   if (custT <= 0) return;
@@ -670,7 +723,10 @@ function drawCust() {
     // 括弧。両端を下へ折り、真ん中から札へ線を上げる
     g.strokeStyle = '#141414'; g.lineWidth = 2; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(k.L, by + 9); g.lineTo(k.L, by); g.lineTo(k.R, by); g.lineTo(k.R, by + 9);
-    g.moveTo(k.cx, by); g.lineTo(k.cx, top + k.h); g.stroke();
+    // 札へ上げる線。札の真下から外れるほどずらしたときは、札の横へ折る
+    g.moveTo(k.sx, by);
+    if (k.sx < k.x1 - 4) g.lineTo(k.sx, top + k.h); else { g.lineTo(k.sx, top + k.h / 2); g.lineTo(k.x1, top + k.h / 2); }
+    g.stroke();
     // 札
     g.fillStyle = '#fff'; g.beginPath();
     g.roundRect ? g.roundRect(k.x0, top, k.w, k.h, 7) : g.rect(k.x0, top, k.w, k.h);
@@ -1002,7 +1058,7 @@ if (Q.has('story')) {
     },
     cubePoint: i => client([cubes[i].x, cubes[i].y]),
     // 顧客合意の札の真ん中。0 はドキュメント、1 は実装
-    custPoint(n) { const k = custCards()[n]; return k && client([k.cx, k.top + k.h / 2]); },
+    custPoint(n) { const k = custCards()[n]; return k && client([k.mid, k.top + k.h / 2]); },
     // 横に dx ピクセルだけドラッグしたときと同じだけ回す。手を離したあとの勢いは付けない
     dragPx(dx) { spin(0, dx / Math.max(60, u * 2.6)); vx = vy = 0; },
     pxPerRad: () => Math.max(60, u * 2.6),
