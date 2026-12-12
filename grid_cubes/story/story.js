@@ -7,7 +7,8 @@
 //   停止中 … ナレーションなしの、ふつうの画面。本物のマウスとキーボードで操作できる。作り物のカーソルとテロップの帯は出さない。
 const GC = window.GC;
 const HERE = new URL('./', import.meta.url);
-const {common, narrations} = await fetch(new URL('narrations.json', HERE)).then(r => r.json());
+// 台本は、開くたびにサーバーへ確かめる（古い台本がブラウザに残っていると、消した音声を探しにいって無音になる）
+const {common, narrations} = await fetch(new URL('narrations.json', HERE), {cache: 'no-cache'}).then(r => r.json());
 
 // ---- 見た目
 const css = document.createElement('style');
