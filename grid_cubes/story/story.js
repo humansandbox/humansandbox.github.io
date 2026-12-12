@@ -27,10 +27,9 @@ css.textContent = `
 #gc-list button{all:unset;box-sizing:border-box;display:block;width:100%;padding:6px 10px;border-radius:5px;cursor:pointer}
 #gc-list button:hover,#gc-list button:focus-visible{background:#e9e9e6}
 #gc-list small{color:#777;margin-left:6px}
-/* テロップは画面の下に出す。キューブや名札に重ならないよう、キャンバスを下から縮めて場所を空ける。
-   狭い画面では 3 行になり、左下の再生ボタンとも並ぶので、空ける幅を広げてボタンの上に出す */
-main>canvas{bottom:auto;height:calc(100% - 144px)}
-@media (max-width:700px){main>canvas{height:calc(100% - 196px)}#gc-cap{bottom:60px!important;font-size:16px!important}}
+/* テロップは画面の下に出す。キューブや名札に重ならないよう、キューブを置く高さを下から縮めて帯を空ける（GC.setPad）。
+   狭い画面では 3 行になり、左下の再生ボタンとも並ぶので、帯を広げてボタンの上に出す */
+@media (max-width:700px){#gc-cap{bottom:60px!important;font-size:16px!important}}
 #gc-cap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(940px,90%);padding:10px 18px;border-radius:8px;
   background:rgba(20,20,24,.82);color:#fff;font:18px/1.5 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif;text-align:center;pointer-events:none;transition:opacity .3s}
 #gc-cap:empty{opacity:0}
@@ -52,6 +51,10 @@ panel.append(list, row);
 const cap = el('div', {id: 'gc-cap'});
 document.body.append(block, cursor, panel);
 document.querySelector('main').append(cap);   // テロップは、キューブの下に空けた帯に出す
+const narrow = matchMedia('(max-width:700px)');
+if (GC.setPad) { const setPad = () => GC.setPad(narrow.matches ? 196 : 144); narrow.addEventListener('change', setPad); setPad(); }
+// 古い index.html が手元に残っているブラウザでは setPad が無いので、キャンバスを縮めて帯を空ける
+else document.head.append(el('style', {textContent: 'main>canvas{bottom:auto;height:calc(100% - 144px)}@media (max-width:700px){main>canvas{height:calc(100% - 196px)}}'}));
 for (const n of narrations) {
   const b = el('button', {type: 'button'}, `${n.no}. ${n.title}`);
   b.addEventListener('click', () => { list.hidden = true; play(n); });

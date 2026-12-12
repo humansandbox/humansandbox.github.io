@@ -45,6 +45,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
 #menu button:hover,#menu button:focus-visible{background:#e9e9e6}
 .opts{position:absolute;right:max(4vw,16px);top:max(3vh,16px);display:flex;flex-direction:column;gap:6px;font-size:18px}
 .opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.opts .flow{color:#d81e1e;font-size:26px;font-weight:900;line-height:1;-webkit-text-stroke:1.2px #d81e1e}
 .opts input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .tag{all:unset;position:absolute;transform:translate(-50%,-50%);font-size:20px;white-space:nowrap;cursor:pointer;background:var(--bg);padding:0 6px;border-radius:4px;transition:color .35s}
 .tag:hover{text-decoration:underline;text-underline-offset:4px}
@@ -128,8 +129,8 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
   <div class="opts">
     <label><input type="checkbox" id="flat" checked> 傾き一定</label>
     <label><input type="checkbox" id="cust"> 顧客</label>
-    <label><input type="checkbox" id="jun"> 順流主義</label>
-    <label><input type="checkbox" id="gyaku"> 逆流主義</label>
+    <label><input type="checkbox" id="jun"> 順流主義<b class="flow" aria-hidden="true">→</b></label>
+    <label><input type="checkbox" id="gyaku"> 逆流主義<b class="flow" aria-hidden="true">←</b></label>
     <div class="odd">
       <label><input type="checkbox" id="oddity"> おかしさ</label>
       <button type="button" id="odd-less" aria-label="ざぐりと突起を減らす">◀</button>
@@ -223,6 +224,7 @@ const visible = i => solo === null || solo === i;
 const driver = () => solo ?? LEAD;
 // lu は線の太さの単位。1 つだけ出すときは、どの箱でも線が同じ太さになるよう、大の箱の u に合わせる
 let W = 0, H = 0, u = 20, lu = 20, dpr = 1, strings = [];
+let pad = 0;   // 下に空ける高さ。物語モードのテロップの帯のぶん
 
 function place() {
   W = cv.clientWidth; H = cv.clientHeight;
@@ -230,6 +232,7 @@ function place() {
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   dk.width = Math.ceil(W / DK); dk.height = Math.ceil(H / DK);
   drawn = '';   // 大きさを変えるとキャンバスが消えるので、次のフレームで必ず描く
+  const full = H; H -= pad;   // ここから下の置き方は、帯を除いた高さで決める。描く範囲（H）は最後に戻す
   const tall = W < H * 1.05, top = demo ? 10 : 170, gap = tall ? 3.4 : 2.6;
   if (tall) {
     u = Math.min(W / 10.5, (H - top) / (21 + 2 * gap + 3.5));
@@ -269,6 +272,7 @@ function place() {
   for (const p of [-1, 1]) for (const r of [-1, 1]) { const v = [0, 0, 0]; v[a] = 1; v[(a+1)%3] = p; v[(a+2)%3] = r; from.push(v); }
   from.sort((v, w) => apply(m, v)[2] - apply(m, w)[2]); from.pop();
   strings = from.map(v => [v, v.map((x, k) => k === a ? -x : x)]);
+  H = full;
 }
 
 const camera = (r) => u * CAMERA / (CAMERA - r[2]);
@@ -995,6 +999,7 @@ if (Q.has('story')) {
     unhover() { hover = null; },
     clickCanvas(x, y) { openMenu(x, y); },
     setStory(s) { story = s; flawCache.clear(); drawn = ''; },
+    setPad(n) { if (pad !== n) { pad = n; place(); } },
   };
   import('./story/story.js').catch(e => console.error('物語モードを読み込めない', e));
 }
