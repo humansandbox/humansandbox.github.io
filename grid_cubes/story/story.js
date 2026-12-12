@@ -242,6 +242,7 @@ async function play(n) {
   try {
     for (const st of n.steps) {
       cap.innerHTML = '';
+      if (st.pause) await sleep(st.pause * 1000, me);   // 話が変わるところの間。字幕も声も出さない
       cap.append(el('span', {className: 'who', textContent: who}), st.say);
       await Promise.all([speak(st, me), (async () => { for (const a of st.do) await act(a, me); })()]);
       await sleep(350, me);
