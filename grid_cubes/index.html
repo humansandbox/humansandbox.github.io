@@ -98,6 +98,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
     <li><button type="button" data-view="close-combat">顧客接近戦</button></li>
     <li><button type="button" data-view="asis">ASIS主体の現新比較</button></li>
     <li><button type="button" data-view="routine">定型作業・非定型作業</button></li>
+    <li><button type="button" data-view="stepwise-trap">段階的詳細化の罠</button></li>
   </ul>
 </nav>
 <main>
@@ -197,8 +198,8 @@ for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
 // 既定の向きでこちらに見える 18 面（左の面 '2:1' の 9 つと、右の面 '0:1' の 9 つ）に当てる題。キーは「面|x,y,z」。
 // x は左から右、y は上から下、z は奥から手前（0〜2）。マウスを載せると、その面に題が浮かび上がる
 const TOPICS = new Map([
-  // いちばん手前の角の列。上から DBスキーマ、データ移行、ビジネスロジック。左右どちらの面にも同じ題を出す
-  ['2:1|2,0,2', 'DBスキーマ'],       ['0:1|2,0,2', 'DBスキーマ'],
+  // いちばん手前の角の列。上から DB設計、データ移行、ビジネスロジック。左右どちらの面にも同じ題を出す
+  ['2:1|2,0,2', 'DB設計'],       ['0:1|2,0,2', 'DB設計'],
   ['2:1|2,1,2', 'データ移行'],       ['0:1|2,1,2', 'データ移行'],
   ['2:1|2,2,2', 'ビジネスロジック'], ['0:1|2,2,2', 'ビジネスロジック'],
   // 左の面の、角の列を除いた 2 列。左から、上の段から

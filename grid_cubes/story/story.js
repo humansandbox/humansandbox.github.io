@@ -1,5 +1,5 @@
 // 物語モード。index.html を ?story を付けて開くと読み込まれる。
-// 「▶ 再生」で 8 本のナレーションから 1 本を選んで流し、「洞察者の報告を聞く」で番号を選んで流す。
+// 「▶ 共通ナレーション」で画面の見方の説明を流し、「▶ 洞察者の報告」で 4 本の報告から番号を選んで流す。
 // ナレーションの音声に合わせて、画面の中の作り物のカーソルが動き、ボタンを押し、箱を回す。
 // 押す・回すは、index.html が window.GC に出した口を通して、本物の操作と同じ処理を呼ぶ。
 // 画面には 2 つの状態がある。どちらの状態かは、左下の札の色で分かるようにする（再生中は緑、停止中はグレー）。
@@ -7,7 +7,7 @@
 //   停止中 … ナレーションなしの、ふつうの画面。本物のマウスとキーボードで操作できる。作り物のカーソルとテロップの帯は出さない。
 const GC = window.GC;
 const HERE = new URL('./', import.meta.url);
-const {narrations} = await fetch(new URL('narrations.json', HERE)).then(r => r.json());
+const {common, narrations} = await fetch(new URL('narrations.json', HERE)).then(r => r.json());
 
 // ---- 見た目
 const css = document.createElement('style');
@@ -57,8 +57,8 @@ const cursor = el('div', {id: 'gc-cursor', hidden: true},
 const panel = el('div', {id: 'gc-panel'});
 const list = el('ol', {id: 'gc-list', hidden: true});
 const row = el('div', {className: 'row'});
-const playBtn = el('button', {type: 'button', textContent: '▶ 再生'});
-const listBtn = el('button', {type: 'button', textContent: '洞察者の報告を聞く'});
+const playBtn = el('button', {type: 'button', textContent: '▶ 共通ナレーション', hidden: !common});
+const listBtn = el('button', {type: 'button', textContent: '▶ 洞察者の報告'});
 const stopBtn = el('button', {type: 'button', textContent: '■ 止める', hidden: true});
 row.append(playBtn, listBtn, stopBtn);
 const mode = el('div', {id: 'gc-mode'});
@@ -76,7 +76,7 @@ let playing = false;
 function setMode(on) {
   playing = on;
   block.hidden = cursor.hidden = stopBtn.hidden = !on;
-  playBtn.hidden = listBtn.hidden = on;
+  playBtn.hidden = on || !common; listBtn.hidden = on;
   if (!on) hint.hidden = true;
   mode.classList.toggle('playing', on);
   mode.innerHTML = on ? '<span>ナレーション再生中<small>画面の操作はできません</small></span>' : '<span>操作できます<small>ナレーションは止まっています</small></span>';
@@ -117,7 +117,7 @@ for (const n of narrations) {
   const li = el('li'); li.append(b); list.append(li);
 }
 listBtn.addEventListener('click', () => { list.hidden = !list.hidden; });
-playBtn.addEventListener('click', () => { list.hidden = true; play(narrations[Math.random() * narrations.length | 0]); });
+playBtn.addEventListener('click', () => { list.hidden = true; play(common); });
 stopBtn.addEventListener('click', () => stop(true));
 
 // ---- 進行。止めるときは run.stopped を立て、待っているものは Stop を投げて抜ける
@@ -225,12 +225,14 @@ async function play(n) {
   stop(true);
   const me = run = {stopped: false};
   setMode(true);
-  GC.setStory({odd: new Map(Object.entries(n.odd)), base: n.base, factor: n.factor});
+  // 報告は、その報告のおかしさの割り振りを置く。共通ナレーションは、割り振りのない、ふつうの画面で流す
+  GC.setStory(n.odd ? {odd: new Map(Object.entries(n.odd)), base: n.base, factor: n.factor} : null);
+  const who = n.no ? `洞察者の報告 ${n.no}　${n.title}` : `共通ナレーション　${n.title}`;
   GC.unhover();
   try {
     for (const st of n.steps) {
       cap.innerHTML = '';
-      cap.append(el('span', {className: 'who', textContent: `洞察者の報告 ${n.no}　${n.title}`}), st.say);
+      cap.append(el('span', {className: 'who', textContent: who}), st.say);
       await Promise.all([speak(st, me), (async () => { for (const a of st.do) await act(a, me); })()]);
       await sleep(350, me);
     }
