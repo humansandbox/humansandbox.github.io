@@ -32,6 +32,7 @@ main{position:relative;flex:1;min-width:0;height:100%}
 }
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas.held{cursor:grabbing}
+canvas.still,canvas.still.held{cursor:default}
 canvas:focus-visible{outline:3px solid var(--ink);outline-offset:-8px}
 header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .btn:disabled{opacity:.4;cursor:default;background:#fff}
@@ -48,6 +49,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
 .opts .who{width:20px;height:20px;margin-left:-2px;fill:currentColor}
 .opts .flow{color:#d81e1e;font-size:26px;font-weight:900;line-height:1;-webkit-text-stroke:1.2px #d81e1e}
 .opts input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.opts .vessel{width:22px;height:22px;fill:none;stroke:#c1121f;stroke-linecap:round}
 .tag{all:unset;position:absolute;transform:translate(-50%,-50%);font-size:20px;white-space:nowrap;cursor:pointer;background:var(--bg);padding:0 6px;border-radius:4px;transition:color .35s}
 .tag:hover{text-decoration:underline;text-underline-offset:4px}
 .tag:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -84,6 +86,14 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
 .spot .sight label{color:#eee}
 .sight label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 .sight input{margin:0;width:16px;height:16px;accent-color:var(--ink)}
+/* 幅の狭い画面では、右上のチェック欄を詰めて、箱にかからないようにする（上の指定より後に置く） */
+@media (max-width:700px){
+  .opts{font-size:14px;gap:2px}
+  .opts input{width:16px;height:16px}
+  .opts .flow{font-size:19px}
+  .opts .vessel,.opts .who{width:17px;height:17px}
+  .opts .sub input{width:13px;height:13px}
+}
 .demo nav,.demo header,.demo .opts,.demo #menu,.demo .center{display:none}
 </style>
 </head>
@@ -136,6 +146,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
     <label><input type="checkbox" id="cust"> 顧客<svg class="who" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="5.2" r="4.4"/><path d="M1.6 20a8.4 8.8 0 0 1 16.8 0z"/></svg></label>
     <label><input type="checkbox" id="jun"> 順流主義<b class="flow" aria-hidden="true">→</b></label>
     <label><input type="checkbox" id="gyaku"> 逆流主義<b class="flow" aria-hidden="true">←</b></label>
+    <label title="一人の有能な人材の手から、毛細血管が全体に張り巡らされている状態。オンのあいだは箱を回せない"><input type="checkbox" id="cap"> 毛細血管<svg class="vessel" viewBox="0 0 20 20" aria-hidden="true"><path stroke-width="2.4" d="M2 18C6 15 7 11 10 9"/><path stroke-width="1.5" d="M10 9C12 7 14 6 18 3M7 13C10 13 13 14 17 13M10 9C9 6 10 4 9 2"/><path stroke-width=".9" d="M14 5.500L18 8M13 13.500L15 17M9.500 5L6 3M5 15L2 12"/></svg></label>
     <div class="odd">
       <label><input type="checkbox" id="oddity"> おかしさ</label>
       <button type="button" id="odd-less" aria-label="ざぐりと突起を減らす">◀</button>
@@ -239,16 +250,17 @@ function place() {
   dk.width = Math.ceil(W / DK); dk.height = Math.ceil(H / DK);
   drawn = '';   // 大きさを変えるとキャンバスが消えるので、次のフレームで必ず描く
   const full = H; H -= pad;   // ここから下の置き方は、帯を除いた高さで決める。描く範囲（H）は最後に戻す
+  const gut = cap.checked && !demo ? GUT : 0;   // 毛細血管のときに、人が立つ左の幅（u の数）
   const tall = W < H * 1.05, gap = tall ? 3.4 : 2.6;
   let top = demo ? 10 : 170;
   const lay = () => {
     if (tall) {
-      u = Math.min(W / 10.5, (H - top) / (21 + 2 * gap + 3.5));
+      u = Math.min(W / (10.5 + gut), (H - top) / (21 + 2 * gap + 3.5));
       let y = top + Math.max(0, (H - top - (21 + 2 * gap + 2.5) * u) / 2);   // 2.5 は最後の名札のぶん
-      cubes.forEach(c => { c.x = W / 2; c.y = y + c.n * .875 * u; y += c.n * 1.75 * u + gap * u; });
+      cubes.forEach(c => { c.x = W / 2 + gut * u / 2; c.y = y + c.n * .875 * u; y += c.n * 1.75 * u + gap * u; });
     } else {
-      u = Math.min(W / (21 + 2 * gap + 2.5), (H - top) / 12.5);
-      let x = (W - (21 + 2 * gap) * u) / 2;
+      u = Math.min(W / (21 + 2 * gap + 2.5 + gut), (H - top) / 12.5);
+      let x = (W - (21 + 2 * gap) * u + gut * u) / 2;
       cubes.forEach(c => { const w = c.n * 1.75 * u; c.x = x + w / 2; x += w + gap * u; c.y = top + (H - top) * .45; });
     }
     u = Math.max(.5, u);   // 開いた直後など、描く場所の高さがまだ 0 のときに u が負にならないようにする
@@ -281,9 +293,10 @@ function place() {
   // 1 つだけ出すときは、3 連のときの大きさの比は使わず、どの箱も同じく、置ける範囲いっぱいに大きく置く
   if (solo !== null && !demo) {
     const c = cubes[solo], t = 120, room = H - t - 64;   // 上はラジオボタンと題の下から、下は名札のぶんを空ける
-    u = Math.max(.5, Math.min(W * .8, room * .98) / (c.n * 1.8));
+    const own = gut * c.n / cubes[LEAD].n;   // 1 つだけのときの、人が立つ幅（u の数）
+    u = Math.max(.5, Math.min(W * .8 / (c.n * 1.8 + .8 * own), room * .98 / (c.n * 1.8)));
     lu = u * c.n / cubes[LEAD].n;
-    c.x = W / 2; c.y = t + room / 2;
+    c.x = W / 2 + own * u / 2; c.y = t + room / 2;
     c.floor = c.y + c.n * .95 * u; c.tagY = Math.min(H - 18, c.floor + 26);
   }
   cubes.forEach((c, i) => {
@@ -592,10 +605,13 @@ function threads(views, inFront) {
 function render() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
-  const views = cubes.map(c => view(c)), linked = solo === null && !cubes.some(c => c.only);   // 単一の箱があるあいだと、1 つだけ出しているあいだは糸を消す
+  const veins = cap.checked && !demo;
+  const views = cubes.map(c => view(c)), linked = !veins && solo === null && !cubes.some(c => c.only);   // 単一の箱があるあいだと、1 つだけ出しているあいだ、毛細血管のあいだは糸を消す
+  if (veins) { const h = holder(); growNet(h); drawVessels(false); drawHolder(h); }
   if (linked) threads(views, false);
   cubes.forEach((c, i) => { if (visible(i)) draw(c); });
   if (linked) threads(views, true);
+  if (veins) drawVessels(true);
   drawSight();
   drawCust();
   drawFlow();
@@ -774,6 +790,183 @@ function drawFlow() {
   }
   g.restore();
 }
+// ---- 毛細血管。右上の「毛細血管」をオンにすると、左に立つ一人の指先から血管が伸びて、箱のまわりに張り巡らされる。
+// 血管は画面の上の位置で作るので、オンのあいだは箱を最初の向きに止めて、回せないようにする
+const cap = document.getElementById('cap');
+const GUT = 5.4;   // 人が立つ左の幅（u の数）
+let capT = 0;      // 伸びた割合（0〜1）
+let net = null, netKey = '';
+// 手の持ち主の位置。p は体の大きさの単位、at は足元（床）から右へ dx、上へ dy の点
+function holder() {
+  const cs = cubes.filter((c, i) => visible(i)), p = lu;
+  const x = Math.min(...cs.map(c => c.x - c.n * .875 * u)) - GUT * p;
+  const floor = Math.max(...cs.map(c => c.floor)), tagY = Math.max(...cs.map(c => c.tagY));
+  const bx = x + 1.6 * p, at = (dx, dy) => [bx + dx * p, floor - dy * p], palm = at(2.65, 6.75);
+  // 指先。親指、人差し指、中指、薬指、小指の順
+  const angles = [-112, -62, -30, 2, 34].map(d => d * Math.PI / 180);
+  const tips = angles.map((a, i) => [palm[0] + Math.cos(a) * p * (i ? 1.05 : .85), palm[1] + Math.sin(a) * p * (i ? 1.05 : .85)]);
+  return {p, x, floor, tagY, at, palm, tips, angles};
+}
+function drawHolder(h) {
+  const {p, x, floor, tagY, at, palm, tips} = h;
+  shadow(at(0, 0)[0], floor, p * 2.2);
+  g.save();
+  g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#222';
+  const line = (w, ...pts) => { g.lineWidth = w * p; g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(...v) : g.moveTo(...v)); g.stroke(); };
+  line(.75, at(-.4, 3.9), at(-.65, .4)); line(.75, at(.4, 3.9), at(.7, .4));   // 脚
+  poly([at(-1, 7.05), at(1, 7.05), at(.72, 3.85), at(-.72, 3.85)]); g.fill(); g.lineWidth = .4 * p; g.stroke();
+  line(.55, at(-1, 6.85), at(-1.35, 5.5), at(-1.3, 4.1));                      // 下ろした腕
+  line(.55, at(1, 6.85), at(1.5, 5.6), palm);                                  // 差し出した腕
+  g.beginPath(); g.arc(...at(0, 8.4), .8 * p, 0, 7); g.fill();
+  g.beginPath(); g.arc(...palm, .45 * p, 0, 7); g.fill();
+  tips.forEach(t => line(.25, palm, t));
+  g.fillStyle = '#fff'; poly([at(-.42, 7.28), at(.42, 7.28), at(0, 6.3)]); g.fill();                                     // 襟
+  g.fillStyle = '#c1121f'; poly([at(-.13, 7.05), at(.13, 7.05), at(.24, 5.5), at(0, 5.1), at(-.24, 5.5)]); g.fill();    // ネクタイ
+  // 名札。幅が足りなければ 2 行にする。箱が縦並びのときは、下の名札と重ならないよう頭の上に出す
+  const tall = cubes.every(c => Math.abs(c.x - cubes[0].x) < 1) && solo === null;
+  const room = GUT * p / 8.3, two = room < 14, fs = two ? 12 : Math.min(20, Math.floor(room));
+  const cx = tall ? at(-.9, 0)[0] : x + GUT * p * .45;
+  g.font = `${fs}px Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans",sans-serif`;
+  g.fillStyle = '#222'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const y = tall ? floor - 9.2 * p - fs * (two ? 1.4 : .8) : Math.min(tagY, H - fs * (two ? 1.2 : .6) - 2);
+  if (!two) g.fillText('一人の有能な人材', cx, y);
+  else { g.fillText('一人の', cx, y - fs * .6); g.fillText('有能な人材', cx, y + fs * .6); }
+  g.restore();
+}
+// 血管の網を作る。置き方が変わったときだけ作り直す。乱数の種は決まっているので、同じ置き方なら同じ形になる
+function growNet(h) {
+  const key = JSON.stringify([cubes.map(c => [c.x, c.y]), u, lu, solo, W, H]);
+  if (key === netKey) return;
+  netKey = key;
+  const rnd = seeded('毛細血管'), segs = [], p = h.p;
+  const jit = k => (rnd() * 2 - 1) * k;
+  const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  // 折れ線を、太さが w0 から w1 へ細る線分にして足す。d は手からの道のり。戻り値は各点の d
+  const add = (pts, w0, w1, d0, front) => {
+    let d = d0; const ds = [d0];
+    for (let i = 1; i < pts.length; i++) {
+      segs.push({a: pts[i - 1], b: pts[i], w: w0 + (w1 - w0) * i / (pts.length - 1), d, front: typeof front === 'function' ? front(i) : front});
+      d += dist(pts[i - 1], pts[i]); ds.push(d);
+    }
+    return ds;
+  };
+  // 枝。ふらつきながら伸びて、途中でさらに細い枝を出す
+  const twig = (from, ang, len, w, d, front, depth) => {
+    const pts = [from]; let a = ang, q = from;
+    for (let i = 0; i < 6; i++) { a += jit(.55); q = [q[0] + Math.cos(a) * len / 6, q[1] + Math.sin(a) * len / 6]; pts.push(q); }
+    const ds = add(pts, w, w * .35, d, front);
+    if (depth > 0) for (const i of [2, 4]) twig(pts[i], a + (rnd() < .5 ? -1 : 1) * (.7 + rnd() * .7), len * .55, w * .62, ds[i], front, depth - 1);
+  };
+  // way を順に通る曲線（Catmull-Rom）を細かい点にして、横にうねらせる。両端はうねらせない
+  const spline = (way, wob) => {
+    const raw = [];
+    for (let i = 0; i < way.length - 1; i++) {
+      const [a, b, c, d] = [way[i - 1] || way[i], way[i], way[i + 1], way[i + 2] || way[i + 1]];
+      const n = Math.max(3, Math.ceil(dist(b, c) / (.35 * p)));
+      for (let k = 0; k < n; k++) {
+        const t = k / n;
+        raw.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)));
+      }
+    }
+    raw.push(way[way.length - 1]);
+    const ph = rnd() * 7, ph2 = rnd() * 7;
+    return raw.map((q, i) => {
+      const o = raw[i - 1] || q, n = raw[i + 1] || q, l = dist(o, n) || 1, env = Math.min(1, i / 5, (raw.length - 1 - i) / 5);
+      const s = wob * env * (Math.sin(i * .55 + ph) + .6 * Math.sin(i * 1.35 + ph2));
+      return [q[0] - (n[1] - o[1]) / l * s, q[1] + (n[0] - o[0]) / l * s];
+    });
+  };
+  // 箱の、画面の上の輪郭。reach(a) は中心から向き a の輪郭までの長さ
+  const shapes = cubes.filter((c, i) => visible(i)).map(c => {
+    const V = view(c), k = c.n / 2;
+    const hull = convex([0, 1, 2, 3, 4, 5, 6, 7].map(m => V.P(V.R([m & 1 ? k : -k, m & 2 ? k : -k, m & 4 ? k : -k]))));
+    const mid = [hull.reduce((t, v) => t + v[0], 0) / hull.length, hull.reduce((t, v) => t + v[1], 0) / hull.length];
+    const reach = a => {
+      const dx = Math.cos(a), dy = Math.sin(a);
+      for (let i = 0; i < hull.length; i++) {
+        const q = hull[i], r = hull[(i + 1) % hull.length], ex = r[0] - q[0], ey = r[1] - q[1], det = ex * dy - ey * dx;
+        if (Math.abs(det) < 1e-9) continue;
+        const t = (ex * (q[1] - mid[1]) - ey * (q[0] - mid[0])) / det, s = (dx * (q[1] - mid[1]) - dy * (q[0] - mid[0])) / det;
+        if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6) return t;
+      }
+      return c.n * u * .7;
+    };
+    const at = (a, f) => [mid[0] + Math.cos(a) * reach(a) * f, mid[1] + Math.sin(a) * reach(a) * f];
+    return {mid, at};
+  }).sort((a, b) => dist(h.palm, a.mid) - dist(h.palm, b.mid));
+  // 太い血管。指先から、手前の箱の脇（横並びなら上か下、縦並びなら左か右）を通って、それぞれの箱へ届く
+  const tall = Math.abs(shapes[shapes.length - 1].mid[0] - shapes[0].mid[0]) < 1 && shapes.length > 1;
+  const entry = shapes.map(() => null);   // 箱に届いた点の d
+  for (const [finger, target, side] of [[0, 0, -1], [1, 1, -1], [2, 2, -1], [3, 2, 1], [4, 1, 1], [4, 0, 1]]) {
+    const i = Math.min(target, shapes.length - 1), to = shapes[i], off = tall ? [side, 0] : [0, side];
+    const tip = h.tips[finger], fa = h.angles[finger];
+    const way = [tip, [tip[0] + Math.cos(fa) * 1.1 * p, tip[1] + Math.sin(fa) * 1.1 * p]];
+    for (const s of shapes.slice(0, i)) way.push(s.at(Math.atan2(off[1], off[0]), 1.16 + jit(.06)));
+    const last = way[way.length - 1], end = Math.atan2(last[1] - to.mid[1] + off[1] * 2 * u, last[0] - to.mid[0] + off[0] * 2 * u);
+    way.push(to.at(end, 1.04));
+    const pts = spline(way, .16 * p), ds = add(pts, .27 * p, .11 * p, 0, true);
+    for (let k = 4; k < pts.length - 2; k += 3) {
+      const t = Math.atan2(pts[k + 1][1] - pts[k - 1][1], pts[k + 1][0] - pts[k - 1][0]);
+      twig(pts[k], t + (rnd() < .5 ? -1 : 1) * (.6 + rnd() * .8), (.5 + rnd() * .9) * p, .07 * p, ds[k], true, 1);
+    }
+    if (entry[i] === null || ds[ds.length - 1] < entry[i].d) entry[i] = {d: ds[ds.length - 1], a: end};
+  }
+  // 箱ごとの網。まわりを巻く輪（手前と奥を行き来する）と、面を横切る血管
+  shapes.forEach((s, i) => {
+    const {d: d0, a: a0} = entry[i];
+    const ring = [];   // 輪の上の点と d。面を横切る血管の出どころにする
+    for (const [f, w, turns] of [[1.07, .11, 3], [1.2, .065, 4], [.93, .06, 0]]) {
+      for (const dir of [-1, 1]) {
+        const ph = rnd() * 7, ph2 = rnd() * 7, N = 40;
+        const pts = Array.from({length: N + 1}, (_, k) => {
+          const a = a0 + dir * Math.PI * 1.04 * k / N, env = Math.min(1, k / 4);
+          return s.at(a, k ? f + env * (.07 * Math.sin(k * .5 + ph) + .045 * Math.sin(k * 1.3 + ph2)) : 1.04);
+        });
+        const front = turns ? k => Math.sin((a0 + dir * Math.PI * k / N) * turns + ph) > -.25 : true;
+        const ds = add(pts, w * p, w * p * .45, d0, front);
+        pts.forEach((q, k) => ring.push({q, d: ds[k]}));
+        for (let k = 3; k < N; k += 3) {
+          const out = Math.atan2(q2(pts[k], s.mid)[1], q2(pts[k], s.mid)[0]), inward = rnd() < .5;
+          twig(pts[k], (inward ? out + Math.PI : out) + jit(1), (.4 + rnd() * .8) * p, w * p * .5, ds[k], inward || front === true || front(k), 1);
+        }
+      }
+    }
+    for (let k = 0; k < 7; k++) {
+      const from = ring[rnd() * ring.length | 0], to = ring[rnd() * ring.length | 0];
+      const via = [(from.q[0] + to.q[0]) / 2 * .4 + s.mid[0] * .6 + jit(u), (from.q[1] + to.q[1]) / 2 * .4 + s.mid[1] * .6 + jit(u)];
+      const pts = spline([from.q, via, to.q], .14 * p), ds = add(pts, .065 * p, .025 * p, from.d, true);
+      for (let j = 3; j < pts.length - 2; j += 4) twig(pts[j], rnd() * 7, (.3 + rnd() * .6) * p, .035 * p, ds[j], true, 1);
+    }
+  });
+  // 太さでまとめて、細いものから描く
+  const layers = [false, true].map(front => {
+    const by = new Map();
+    for (const e of segs) if (e.front === front) { const w = Math.max(.6, Math.round(e.w * 2) / 2); if (!by.has(w)) by.set(w, []); by.get(w).push(e); }
+    return [...by].sort((a, b) => a[0] - b[0]);
+  });
+  net = {layers, max: segs.reduce((m, e) => Math.max(m, e.d), 1)};
+}
+function q2(a, b) { return [a[0] - b[0], a[1] - b[1]]; }
+function drawVessels(front) {
+  const lim = (1 - Math.pow(1 - capT, 2)) * net.max;   // 手から順に伸びる
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  for (const [w, list] of net.layers[+front]) {
+    g.strokeStyle = w >= 4 ? '#a90d19' : w >= 2 ? '#c4202c' : 'rgba(204,36,50,.82)';
+    g.lineWidth = w; g.beginPath();
+    for (const e of list) if (e.d < lim) { g.moveTo(...e.a); g.lineTo(...e.b); }
+    g.stroke();
+  }
+  g.restore();
+}
+// オンにすると、箱を最初の向きに戻して止め、人が立つ幅を空けて置き直す
+function setCap(on) {
+  cap.checked = on; capT = 0; netKey = '';
+  cv.classList.toggle('still', on);
+  if (on) { cubes.forEach(c => { c.q = BASE; }); yaw = yawOf(BASE); pitch = PITCH0; vx = vy = 0; }
+  hover = null; place(); drawn = '';
+}
+
 // 人のアイコン。(cx, cy) を中心に、高さ s で頭と肩を描く
 function person(cx, cy, s, col) {
   g.fillStyle = col;
@@ -836,16 +1029,17 @@ let vx = 0, vy = 0, held = null, last = 0;
 const PITCH0 = -.15, PITCH_MAX = Math.PI / 3;
 let yaw = yawOf(BASE), pitch = PITCH0;
 const spin = (x, y) => {
+  if (cap.checked) return;   // 毛細血管のあいだは回さない
   yaw += y;
   pitch = flat.checked ? PITCH0 : Math.max(-PITCH_MAX, Math.min(PITCH_MAX, pitch + x));
   cubes[driver()].q = qmul(qturn(pitch, 0, 0), qturn(0, yaw, 0));
 };
 // ---- 「戻る」。状態を変える操作の前に、そのときの状態を 5 個前まで覚えておく
-// 覚えるのは、単一の状態・色を付けた小箱、傾き一定、1 つだけ大きく出した箱、おかしさとその数と「上流ほど潜伏する傾向」、顧客、順流主義・逆流主義、視界パターン、サイトマップの選択。箱の向き（回したこと）は覚えず、戻しても向きはそのまま
+// 覚えるのは、単一の状態・色を付けた小箱、傾き一定、1 つだけ大きく出した箱、おかしさとその数と「上流ほど潜伏する傾向」、顧客、順流主義・逆流主義、毛細血管、視界パターン、サイトマップの選択。箱の向き（回したこと）は覚えず、戻しても向きはそのまま
 const backBtn = document.getElementById('back'), past = [], KEEP = 5;
 const snapshot = () => ({
   cubes: cubes.map(c => ({only: c.only, mode: c.mode, grow: c.grow, pick: c.pick})),
-  flat: flat.checked, solo, odd: oddity.checked, level: oddLevel, grade: grade.checked, cust: cust.checked, jun: jun.checked, gyaku: gyaku.checked, sight, view: document.body.dataset.view || null});
+  flat: flat.checked, solo, odd: oddity.checked, level: oddLevel, grade: grade.checked, cust: cust.checked, jun: jun.checked, gyaku: gyaku.checked, cap: cap.checked, sight, view: document.body.dataset.view || null});
 // patch は、チェックボックスのように操作がもう反映されたあとで覚えるときに、反映前の値を渡す
 function remember(patch) {
   past.push({...snapshot(), ...patch});
@@ -870,6 +1064,7 @@ backBtn.addEventListener('click', () => {
   cust.checked = s.cust;
   oddity.checked = s.odd; oddLevel = s.level; grade.checked = s.grade; showOddN(); showGrade();
   setSolo(s.solo);
+  if (s.cap !== cap.checked) setCap(s.cap);
   jun.checked = s.jun; gyaku.checked = s.gyaku;
   setSight(s.sight);
   setView(s.view);
@@ -909,6 +1104,7 @@ for (const [me, other] of [[jun, gyaku], [gyaku, jun]]) me.addEventListener('cha
   if (me.checked) other.checked = false;
   cv.focus();
 });
+cap.addEventListener('change', () => { const on = cap.checked; remember({cap: !on}); closeMenu(); setCap(on); cv.focus(); });
 flat.addEventListener('change', () => {
   remember({flat: !flat.checked});
   if (flat.checked) { cubes.forEach(c => { c.q = turntable(yawOf(c.q)); }); yaw = yawOf(cubes[driver()].q); pitch = PITCH0; vx = vy = 0; }
@@ -983,6 +1179,7 @@ document.getElementById('reset').addEventListener('click', () => {
   oddity.checked = false; oddLevel = ODD_DEFAULT; grade.checked = false; showOddN(); showGrade();
   setSolo(null);
   jun.checked = gyaku.checked = false;
+  if (cap.checked) setCap(false);
   setSight('none');
   setView(null);
 });
@@ -1029,9 +1226,10 @@ function frame(now) {
   sightStep(dt);
   flowStep(dt);
   custT = cust.checked ? Math.min(1, custT + dt / .4) : Math.max(0, custT - dt / .25);   // 0.4 秒で出し、0.25 秒で消す
+  capT = cap.checked ? Math.min(1, capT + dt / 2.4) : 0;   // 毛細血管は 2.4 秒かけて伸びる
   // 描くものが前のフレームと同じなら描き直さない（おかしさで面が多いと重いので、止まっているあいだは休む）
   const sig = JSON.stringify([cubes.map(c => [c.q.map(v => v.toFixed(5)), `${c.only}`, `${c.pick}`, c.mode, c.grow.toFixed(3)]),
-    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u,
+    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3),
     hover && [hover.text, hover.face, `${hover.idx}`, Math.min(1, (now - hover.t0) / 250).toFixed(2)]]);
   if (sig !== drawn) { render(); drawn = sig; }
 }
@@ -1067,7 +1265,7 @@ if (Q.has('story')) {
     hoverAt(x, y) { updateHover(x, y); },
     unhover() { hover = null; },
     clickCanvas(x, y) { openMenu(x, y); },
-    setStory(s) { story = s; flawCache.clear(); drawn = ''; },
+    setStory(s) { if (cap.checked) setCap(false); story = s; flawCache.clear(); drawn = ''; },   // 物語は箱を回すので、毛細血管は外す
     setPad(n) { if (pad !== n) { pad = n; place(); } },
   };
   import('./story/story.js').catch(e => console.error('物語モードを読み込めない', e));
