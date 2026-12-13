@@ -50,6 +50,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
 .opts .flow{color:#d81e1e;font-size:26px;font-weight:900;line-height:1;-webkit-text-stroke:1.2px #d81e1e}
 .opts input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .opts .vessel{width:22px;height:22px;fill:none;stroke:#c1121f;stroke-linecap:round}
+.opts .rel{width:30px;height:20px;fill:none}
 .tag{all:unset;position:absolute;transform:translate(-50%,-50%);font-size:20px;white-space:nowrap;cursor:pointer;background:var(--bg);padding:0 6px;border-radius:4px;transition:color .35s}
 .tag:hover{text-decoration:underline;text-underline-offset:4px}
 .tag:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -184,6 +185,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
     <div class="fold">
     <label title="要件定義と設計の要素キューブに、Excel ブックを10冊ずつ出す"><input type="checkbox" id="docs"> ドキュメント表現</label>
     <label title="現場の熟練者の手のひらから一本の血管が伸びて、実装成果物に張り巡らされている状態。オンのあいだは箱を回せない"><input type="checkbox" id="cap"> 熟練者<svg class="vessel" viewBox="0 0 20 20" aria-hidden="true"><path stroke-width="2.4" d="M2 18C6 15 7 11 10 9"/><path stroke-width="1.5" d="M10 9C12 7 14 6 18 3M7 13C10 13 13 14 17 13M10 9C9 6 10 4 9 2"/><path stroke-width=".9" d="M14 5.500L18 8M13 13.500L15 17M9.500 5L6 3M5 15L2 12"/></svg></label>
+    <label title="DB設計・データ移行・UAT・ビジネスロジックの4つだけを半透明で出し、そのあいだの相互の関わりを緑とオレンジの棒で示す"><input type="checkbox" id="rel"> 相互連関<svg class="rel" viewBox="0 0 30 20" aria-hidden="true"><path stroke="#23994a" stroke-width="2" d="M4 6H15"/><path stroke="#ee8212" stroke-width="2" d="M15 14H26"/><circle fill="#23994a" cx="4" cy="6" r="3.4"/><circle fill="#23994a" cx="15" cy="6" r="3.4"/><circle fill="#ee8212" cx="15" cy="14" r="3.4"/><circle fill="#ee8212" cx="26" cy="14" r="3.4"/></svg></label>
     </div>
     </details>
   </div>
@@ -393,10 +395,83 @@ function shadow(x, floor, sr) {
   g.fillStyle = sh; g.beginPath(); g.arc(0, 0, sr, 0, 7); g.fill(); g.restore();
 }
 
+// 箱全体の 27 個に分ける薄い線。線分ごとに、両端の回したあとの座標を持つ
+function lattice(c, V) {
+  const h = c.n / 2, cs = c.n / G, segs = [];
+  for (let a = 0; a < 3; a++) for (let i = 0; i <= G; i++) for (let j = 0; j <= G; j++) for (let k = 0; k < G; k++) {
+    const p = [0, 0, 0], q = [0, 0, 0];
+    p[(a + 1) % 3] = q[(a + 1) % 3] = -h + i * cs; p[(a + 2) % 3] = q[(a + 2) % 3] = -h + j * cs;
+    p[a] = -h + k * cs; q[a] = p[a] + cs;
+    segs.push({p: V.R(p), q: V.R(q)});
+  }
+  return segs;
+}
+function strokeLattice(V, segs, keep = () => true) {
+  g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = Math.max(1, lu * .035); g.beginPath();
+  for (const s of segs) if (keep(s)) { g.moveTo(...V.P(s.p)); g.lineTo(...V.P(s.q)); }
+  g.stroke();
+}
+
+// ---- 相互連関。DB設計・データ移行・UAT・ビジネスロジックの 4 つの要素キューブだけを半透明で出し、その中を ●━● の棒で結ぶ。
+// 3 つを結ぶところは ●━●━● 。玉の位置は要素キューブの中の割合（x, y, z がそれぞれ 0〜1）で持つので、小中大で同じ位置関係になる
+const relOn = document.getElementById('rel');
+const cellOf = name => [...TOPICS].find(([, t]) => t === name)[0].split('|')[1].split(',').map(Number);
+const REL = ['ビジネスロジック', 'データ移行', 'DB設計', 'UAT'].map(cellOf);
+const isRel = idx => REL.some(v => `${v}` === `${idx}`);
+const GREEN = '#23994a', ORANGE = '#ee8212';
+const LINKS = [   // [色, [REL の番号, x, y, z], …]。並んだ順に棒でつなぐ
+  [GREEN,  [0, .25, .35, .70], [1, .40, .45, .75], [2, .20, .45, .70]],
+  [ORANGE, [1, .50, .75, .45], [2, .75, .30, .45], [3, .60, .40, .45]],
+  [ORANGE, [0, .70, .65, .30], [1, .75, .30, .25]],
+  [GREEN,  [2, .60, .72, .60], [3, .40, .75, .30]],
+];
+function drawRelation(c, V) {
+  const cs = c.n / G;
+  shadow(c.x, c.floor, c.n * u * .62);
+  strokeLattice(V, lattice(c, V));
+  // 4 つの要素キューブの面を、こちら向きと向こう向きに分け、奥から順に塗る
+  const front = [], back = [];
+  REL.forEach(idx => {
+    const [lo, hi] = cellBox(c, idx);
+    const on = `${c.pick}` === `${idx}` || (hover && hover.c === c && `${hover.idx}` === `${idx}`);   // 選んだ題と、マウスを載せた題は濃くする
+    for (const f of FACES) {
+      const {a, s} = f, b = (a + 1) % 3, d = (a + 2) % 3, at = s > 0 ? hi[a] : lo[a];
+      const pt = (x, y) => { const v = [0, 0, 0]; v[a] = at; v[b] = x; v[d] = y; return v; };
+      const ctr = pt((lo[b] + hi[b]) / 2, (lo[d] + hi[d]) / 2);
+      (V.facing(f.n, ctr) ? front : back).push({f, on, z: V.R(ctr)[2], q: [pt(lo[b], lo[d]), pt(hi[b], lo[d]), pt(hi[b], hi[d]), pt(lo[b], hi[d])].map(p => V.P(V.R(p)))});
+    }
+  });
+  const paint = (list, alpha, edge) => {
+    for (const k of list.sort((v, w) => v.z - w.z)) {
+      g.globalAlpha = k.on ? alpha * 3 : alpha;
+      g.fillStyle = V.shade(k.f.n, [120, 195, 240]); poly(k.q); g.fill();
+      g.globalAlpha = 1;
+      g.strokeStyle = edge; g.lineWidth = Math.max(1, lu * .045); g.stroke();
+    }
+  };
+  paint(back, .10, 'rgba(20,20,20,.22)');
+  // 棒と玉。奥のつながりから描く。白いふちを付けて、重なっても前後が分かるようにする
+  const links = LINKS.map(([color, ...nodes]) => {
+    const pts = nodes.map(([i, ...at]) => V.R(cellBox(c, REL[i])[0].map((v, k) => v + at[k] * cs)));
+    return {color, pts, z: pts.reduce((sum, p) => sum + p[2], 0) / pts.length};
+  }).sort((v, w) => v.z - w.z);
+  for (const {color, pts} of links) {
+    const at = pts.map(p => V.P(p)), size = cs * camera(pts[0]);
+    const bar = (width, style) => { g.strokeStyle = style; g.lineWidth = width; g.beginPath(); at.forEach((v, k) => k ? g.lineTo(...v) : g.moveTo(...v)); g.stroke(); };
+    bar(Math.max(3, size * .11), '#fff'); bar(Math.max(2, size * .065), color);
+    at.forEach((v, k) => {
+      g.fillStyle = color; g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, size * .025);
+      g.beginPath(); g.arc(...v, Math.max(2.5, cs * camera(pts[k]) * .11), 0, 7); g.fill(); g.stroke();
+    });
+  }
+  paint(front, .16, 'rgba(20,20,20,.7)');
+}
+
 function draw(c) {
   const h = c.n / 2, V = view(c);
   const books = booksOn && hasBooks(cubes.indexOf(c)) ? booksOf(cubes.indexOf(c)) : null;   // この箱に出すブックの冊数。出さないときは null
   g.lineJoin = g.lineCap = 'round';
+  if (relOn.checked) { drawRelation(c, V); return V; }
   if (c.only && c.mode === 'big') {
     // 「これだけを単一で大きく」。残した小箱を、親の箱の大きさまで広げる（grow は 0 から 1 へ）
     const [clo, chi] = cellBox(c, c.only), e = 1 - Math.pow(1 - c.grow, 3);
@@ -411,19 +486,9 @@ function draw(c) {
     // 「これだけを単一」。残した小箱だけを塗り、ほかの 26 個は透明にして、薄い線だけを残す
     const [lo, hi] = cellBox(c, c.only), mid = lo.map((v, k) => (v + hi[k]) / 2), cz = V.R(mid)[2];
     shadow(c.x, c.floor, c.n * u * .62);
-    const cs = c.n / G, segs = [];
-    for (let a = 0; a < 3; a++) for (let i = 0; i <= G; i++) for (let j = 0; j <= G; j++) for (let k = 0; k < G; k++) {
-      const p = [0, 0, 0], q = [0, 0, 0];
-      p[(a + 1) % 3] = q[(a + 1) % 3] = -h + i * cs; p[(a + 2) % 3] = q[(a + 2) % 3] = -h + j * cs;
-      p[a] = -h + k * cs; q[a] = p[a] + cs;
-      segs.push({p: V.R(p), q: V.R(q)});
-    }
+    const segs = lattice(c, V);
     // 残した小箱より奥の線は先に、手前の線はあとに引く
-    const ghost = front => {
-      g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = Math.max(1, lu * .035); g.beginPath();
-      for (const s of segs) if (((s.p[2] + s.q[2]) / 2 > cz) === front) { g.moveTo(...V.P(s.p)); g.lineTo(...V.P(s.q)); }
-      g.stroke();
-    };
+    const ghost = front => strokeLattice(V, segs, s => ((s.p[2] + s.q[2]) / 2 > cz) === front);
     ghost(false);
     const same = c.pick && c.pick.every((v, k) => v === c.only[k]);
     if (books !== null) drawBookCase(c, V, lo, hi, books);
@@ -479,7 +544,7 @@ let bookN = 0, booksOn = false;   // bookN は要件定義と設計を通して�
 const booksOf = i => Math.max(0, Math.min(10, bookN - i * 10));   // 箱 i の冊数
 const hasBooks = i => i < LEAD;   // 実装成果物（大）には出さない
 // ナレーションの再生中は出さない（物語は、大きくした小箱の表を見せる）
-const booksShown = () => docsOn.checked && !demo && !document.querySelector('.playing') && cubes.some((c, i) => hasBooks(i) && visible(i));
+const booksShown = () => docsOn.checked && !relOn.checked && !demo && !document.querySelector('.playing') && cubes.some((c, i) => hasBooks(i) && visible(i));
 // 透ける箱の面。front なら手前の面、そうでなければ奥の面
 function glass(V, lo, hi, front, fill) {
   for (const f of FACES) {
@@ -807,7 +872,7 @@ function render() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   const veins = cap.checked && !demo && visible(LEAD);
-  const views = cubes.map(c => view(c)), linked = !cap.checked && solo === null && !cubes.some(c => c.only);   // 単一の箱があるあいだと、1 つだけ出しているあいだ、毛細血管のあいだは糸を消す
+  const views = cubes.map(c => view(c)), linked = !cap.checked && !relOn.checked && solo === null && !cubes.some(c => c.only);   // 単一の箱があるあいだと、1 つだけ出しているあいだ、毛細血管のあいだは糸を消す
   if (veins) { const h = holder(); growNet(h); drawVessels(false); drawHolder(h); }
   if (linked) threads(views, false);
   cubes.forEach((c, i) => { if (visible(i)) draw(c); });
@@ -1164,7 +1229,7 @@ function drawTopic(hv) {
 }
 function updateHover(clientX, clientY) {
   const r = cv.getBoundingClientRect(), hit = pickCell(clientX - r.left, clientY - r.top);
-  const text = hit && !hit.c.only && hit.face ? TOPICS.get(`${hit.face}|${hit.idx}`) : null;
+  const text = hit && !hit.c.only && hit.face && (!relOn.checked || isRel(hit.idx)) ? TOPICS.get(`${hit.face}|${hit.idx}`) : null;
   if (!text) { hover = null; return; }
   if (hover && hover.c === hit.c && hover.face === hit.face && `${hover.idx}` === `${hit.idx}`) return;
   hover = {c: hit.c, face: hit.face, idx: hit.idx, text, t0: performance.now()};
@@ -1196,7 +1261,7 @@ const spin = (x, y) => {
 const backBtn = document.getElementById('back'), past = [], KEEP = 5;
 const snapshot = () => ({
   cubes: cubes.map(c => ({only: c.only, mode: c.mode, grow: c.grow, pick: c.pick})),
-  flat: flat.checked, solo, odd: oddity.checked, level: oddLevel, grade: grade.checked, cust: cust.checked, jun: jun.checked, gyaku: gyaku.checked, cap: cap.checked, doc: docRange.value, docs: docsOn.checked, sight, view: document.body.dataset.view || null});
+  flat: flat.checked, solo, odd: oddity.checked, level: oddLevel, grade: grade.checked, cust: cust.checked, jun: jun.checked, gyaku: gyaku.checked, cap: cap.checked, rel: relOn.checked, doc: docRange.value, docs: docsOn.checked, sight, view: document.body.dataset.view || null});
 // patch は、チェックボックスのように操作がもう反映されたあとで覚えるときに、反映前の値を渡す
 function remember(patch) {
   past.push({...snapshot(), ...patch});
@@ -1220,6 +1285,13 @@ for (const [id, step] of [['doc-less', -20], ['doc-more', 20]]) document.getElem
 });
 docRange.addEventListener('change', () => { remember({doc: docKept}); docKept = docRange.value; });
 docsOn.addEventListener('change', () => { remember({docs: !docsOn.checked}); cv.focus(); });
+// 相互連関をオンにするときは、単一の状態と色を付けた小箱を外す（4 つを決まった形で見せるため）
+relOn.addEventListener('change', () => {
+  remember({rel: !relOn.checked});
+  closeMenu(); hover = null;
+  if (relOn.checked) cubes.forEach(c => { c.only = null; c.mode = null; c.grow = 0; c.pick = null; });
+  cv.focus();
+});
 // 「その他」（ドキュメント表現と熟練者）は、たたんでおく。開け閉めするとチェック欄の高さが変わるので、置き直す
 const more = document.querySelector('.more');
 more.addEventListener('toggle', place);
@@ -1243,6 +1315,7 @@ backBtn.addEventListener('click', () => {
   setSight(s.sight);
   setDoc(s.doc);
   docsOn.checked = s.docs;
+  relOn.checked = s.rel;
   setView(s.view);
   backBtn.disabled = !past.length;
 });
@@ -1295,7 +1368,7 @@ function closeMenu() { menu.hidden = true; picked = null; }
 function openMenu(clientX, clientY) {
   const r = cv.getBoundingClientRect(), hit = pickCell(clientX - r.left, clientY - r.top);
   closeMenu();
-  if (!hit) return;   // 箱の外をクリックしたときはメニューを閉じるだけで、色は残す
+  if (!hit || relOn.checked) return;   // 箱の外をクリックしたときはメニューを閉じるだけで、色は残す。相互連関のあいだはメニューを出さない
   // 3つの箱の同じ位置の小箱をそろえて選ぶ。色を付ける小箱が変わるときは、その前の状態を覚える
   if (`${cubes[0].pick}` !== `${hit.idx}`) remember();
   // 「これだけを単一」で 26 個を透明にしているときは、残す小箱も選んだ小箱へ移す。前に残していた小箱は透明になる
@@ -1333,11 +1406,12 @@ function showPick() {
   pickedTitle.classList.toggle('none', !t);
 }
 function stepPick(dir) {
-  const now = TOPIC_CELLS.findIndex(c => `${c}` === `${cubes[0].pick}`);
-  const i = now < 0 ? (dir > 0 ? 0 : TOPIC_CELLS.length - 1) : (now + dir + TOPIC_CELLS.length) % TOPIC_CELLS.length;
+  const cells = relOn.checked ? TOPIC_CELLS.filter(isRel) : TOPIC_CELLS;   // 相互連関のあいだは、出ている 4 つだけをめぐる
+  const now = cells.findIndex(c => `${c}` === `${cubes[0].pick}`);
+  const i = now < 0 ? (dir > 0 ? 0 : cells.length - 1) : (now + dir + cells.length) % cells.length;
   remember();
   closeMenu(); hover = null;
-  cubes.forEach(c => { c.pick = TOPIC_CELLS[i]; if (c.only) { c.only = TOPIC_CELLS[i]; c.grow = 0; } });
+  cubes.forEach(c => { c.pick = cells[i]; if (c.only) { c.only = cells[i]; c.grow = 0; } });
 }
 document.getElementById('prev').addEventListener('click', () => stepPick(-1));
 document.getElementById('next').addEventListener('click', () => stepPick(1));
@@ -1359,6 +1433,7 @@ document.getElementById('reset').addEventListener('click', () => {
   setSight('none');
   setDoc(0);
   docsOn.checked = false;
+  relOn.checked = false;
   more.open = false;
   setView(null);
 });
@@ -1411,7 +1486,7 @@ function frame(now) {
   bookN = docRange.value / 10;   // つまみの値がそのまま冊数（アニメーションはしない）。10 冊を超える分が設計
   // 描くものが前のフレームと同じなら描き直さない（おかしさで面が多いと重いので、止まっているあいだは休む）
   const sig = JSON.stringify([cubes.map(c => [c.q.map(v => v.toFixed(5)), `${c.only}`, `${c.pick}`, c.mode, c.grow.toFixed(3)]),
-    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3), booksOn, bookN,
+    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3), booksOn, bookN, relOn.checked,
     hover && [hover.text, hover.face, `${hover.idx}`, Math.min(1, (now - hover.t0) / 250).toFixed(2)]]);
   if (sig !== drawn) { render(); drawn = sig; }
 }
@@ -1447,7 +1522,7 @@ if (Q.has('story')) {
     hoverAt(x, y) { updateHover(x, y); },
     unhover() { hover = null; },
     clickCanvas(x, y) { openMenu(x, y); },
-    setStory(s) { if (cap.checked) setCap(false); story = s; flawCache.clear(); drawn = ''; },   // 物語は箱を回すので、毛細血管は外す
+    setStory(s) { if (cap.checked) setCap(false); relOn.checked = false; story = s; flawCache.clear(); drawn = ''; },   // 物語は箱を回すので、毛細血管は外す
     setPad(n) { if (pad !== n) { pad = n; place(); } },
   };
   import('./story/story.js').catch(e => console.error('物語モードを読み込めない', e));
