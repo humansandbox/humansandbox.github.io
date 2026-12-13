@@ -151,8 +151,8 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
     <output id="picked-title" aria-live="polite"></output>
     <button type="button" id="next" aria-label="次の題の小箱を選ぶ">▶</button>
   </div>
-  <label class="doc" id="doc-row" hidden title="10冊そろった姿がドキュメントの進捗100%。80%で10冊が実体化する">ドキュメント進捗
-    <input type="range" id="doc" min="0" max="100" step="10" value="0"><output id="doc-pct">0%</output></label>
+  <label class="doc" id="doc-row" hidden title="10冊そろった姿がドキュメントの進捗100%。20%ごとに2冊ずつ実体化する">ドキュメント進捗
+    <input type="range" id="doc" min="0" max="100" step="20" value="0"><output id="doc-pct">0%</output></label>
   </div>
   <div class="opts">
     <label><input type="checkbox" id="flat" checked> 傾き一定</label>
@@ -172,6 +172,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
     <label class="sub" hidden title="要件定義と設計ではまだ顕在化していないので少なく、実装で多く出す"><input type="checkbox" id="grade"> 上流ほど潜伏する傾向</label>
     </div>
     </details>
+    <label title="小と中の要素キューブを「単一で大きく」にすると、中に Excel ブック10冊が出る"><input type="checkbox" id="docs"> ドキュメント表現</label>
   </div>
   <button type="button" class="tag">要件定義</button><button type="button" class="tag">基本・詳細設計</button><button type="button" class="tag">実装成果物</button>
   <button type="button" class="btn" id="trio" hidden>3連に戻る</button>
@@ -454,13 +455,14 @@ function draw(c) {
 }
 
 // ---- ドキュメントの Excel ブック。小と中の箱で「これだけを単一で大きく」にすると、小箱の中に 10 冊（1 冊に 5 シート）が入る。
-// 10 冊そろった姿がドキュメントの進捗 100%。進捗が DOC_SOLID 未満のあいだは未作成で点線だけ、以上になると 1 冊ずつ続けて実体化する
-const DOC_SOLID = 80;
+// 右上の「ドキュメント表現」がオンのときだけ出す。10 冊そろった姿がドキュメントの進捗 100%。
+// 進捗は 20% 刻みで、10% を 1 冊として番号の順に実体化し、残りは未作成の点線
+const docsOn = document.getElementById('docs');
 const docRange = document.getElementById('doc'), docRow = document.getElementById('doc-row'), docPct = document.getElementById('doc-pct');
-let bookT = 0, booksOn = false;   // bookT は実体化の進み（0〜1）、booksOn はブックを出している状態か
+let bookN = 0, booksOn = false;   // bookN は実体化した冊数（小数は途中）、booksOn はブックを出している状態か
 const hasBooks = i => i < LEAD;   // 実装成果物（大）には出さない
 // ナレーションの再生中は出さない（物語は、大きくした小箱の表を見せる）
-const booksShown = () => !demo && !document.querySelector('.playing') && cubes.some((c, i) => hasBooks(i) && visible(i) && c.only && c.mode === 'big');
+const booksShown = () => docsOn.checked && !demo && !document.querySelector('.playing') && cubes.some((c, i) => hasBooks(i) && visible(i) && c.only && c.mode === 'big');
 // 透ける箱の面。front なら手前の面、そうでなければ奥の面
 function glass(V, lo, hi, front, fill) {
   for (const f of FACES) {
@@ -506,50 +508,45 @@ function boxSides(V, lo, hi) {
     return {f, at, quad: (q0 = 0, v0 = 0, q1 = 1, v1 = 1) => [at(q0, v0), at(q1, v0), at(q1, v1), at(q0, v1)]};
   }).filter(Boolean);
 }
-// ブック 1 冊。左が緑の背表紙（手前から奥まで通る板）で、そこに 5 枚のシートが手前から奥へ綴じてある。(x, y, z0) は冊の左上の奥
+// ブック 1 冊。左が緑の背表紙で、そこに紙が綴じてある。手前の面の下に並ぶ 5 つの見出しが 5 枚のシート。(x, y, z0) は冊の左上の奥
 function drawBook(V, i, x, y, z0, s, eye) {
-  const a = Math.max(0, Math.min(1, bookT * 1.9 - i * .1));   // この冊の実体化の度合い
+  const a = Math.max(0, Math.min(1, bookN - i));   // この冊の実体化の度合い
   const sw = .046 * s, pw = .147 * s, h = .485 * s, d = .98 * s, hx = x + sw, px = s * u, line = Math.max(.5, px * .0018);   // px は箱の一辺のおおよその画素数
-  const spine = {box: [[x, y, z0], [hx, y + h, z0 + d]]};
-  const sheets = [0, 1, 2, 3, 4].map(k => { const z = z0 + d - k * .199 * s; return {k, box: [[hx, y, z - .184 * s], [hx + pw, y + h, z]]}; });   // k は 0 が手前
-  const zmid = p => (p.box[0][2] + p.box[1][2]) / 2;
-  sheets.sort((p, q) => Math.abs(zmid(q) - eye[2]) - Math.abs(zmid(p) - eye[2]));
-  const parts = eye[0] > hx ? [spine, ...sheets] : [...sheets, spine];   // 右から見ているときは、背表紙がシートより奥
-  // 本棚の外に出る面だけを描く。となりの冊やシートに接する面は、描いても見えず、点線のときは線が混んで読めなくなる
-  const col = i % 5, row = i < 5 ? 0 : 1;
-  const outer = (p, {a: ax, s: sg}) => ax === 1 ? row === (sg < 0 ? 0 : 1)
-    : ax === 0 ? (sg < 0 ? p === spine && col === 0 : p !== spine && col === 4)
-    : p === spine || p.k === (sg > 0 ? 0 : 4);
-  const sidesOf = p => boxSides(V, ...p.box).filter(e => outer(p, e.f));
+  const spine = [[x, y, z0], [hx, y + h, z0 + d]], pages = [[hx, y, z0], [hx + pw, y + h, z0 + d]];
+  const parts = eye[0] > hx ? [spine, pages] : [pages, spine];   // 右から見ているときは、背表紙が紙より奥
+  // となりの冊に接する面は、となりが実体化していれば見えないので描かない。未作成の点線は、本棚の外に出る面だけにする
+  const col = i % 5, solid = j => bookN - j >= 1;
+  const shown = (isSpine, {a: ax, s: sg}, filled) => {
+    if (ax === 2) return true;
+    if (ax === 1) return (i < 5 ? sg < 0 : sg > 0) || (filled && !solid(i < 5 ? i + 5 : i - 5));
+    if (isSpine !== sg < 0) return false;   // 背表紙と紙の継ぎ目
+    return (sg < 0 ? col === 0 : col === 4) || (filled && !solid(i + sg));
+  };
+  const sidesOf = (p, filled) => boxSides(V, ...p).filter(e => shown(p === spine, e.f, filled));
   g.save();
   g.lineJoin = g.lineCap = 'round';
   if (a < 1) {   // 未作成。点線だけ
     g.globalAlpha = 1 - a;
     g.strokeStyle = 'rgba(30,30,30,.6)'; g.lineWidth = Math.max(.7, px * .0022);
     g.setLineDash([Math.max(2, px * .012), Math.max(2, px * .01)]);
-    for (const p of parts) for (const side of sidesOf(p)) { poly(side.quad()); g.stroke(); }
+    for (const p of parts) for (const side of sidesOf(p, false)) { poly(side.quad()); g.stroke(); }
     g.setLineDash([]);
   }
   if (a > 0) {
     g.globalAlpha = a;
-    for (const p of parts) for (const side of sidesOf(p)) {
-      const {f, at, quad} = side, tone = rgb => V.shade(f.n, rgb), isSpine = p === spine;
+    for (const p of parts) for (const {f, at, quad} of sidesOf(p, true)) {
+      const tone = rgb => V.shade(f.n, rgb), isSpine = p === spine;
       poly(quad()); g.fillStyle = tone(isSpine ? [16, 124, 65] : [255, 255, 255]); g.fill();
-      const rows = () => { for (let r = 1; r < 10; r++) { g.moveTo(...at(0, r / 10)); g.lineTo(...at(1, r / 10)); } };
-      if (!isSpine && f.a !== 1) {
-        // 本棚の表に出るシート（手前の面と、裏から見た奥の面）には Excel の表を描く。横の面には行の線だけを引く
-        const face = f.a === 2;
-        if (face || f.a === 0) {
-          poly(quad(0, 0, 1, .1)); g.fillStyle = tone([196, 231, 206]); g.fill();                         // 見出しの行
-          if (face) { poly(quad(0, .1, .16, .9)); g.fillStyle = tone([228, 228, 228]); g.fill(); }        // 行番号の列
-          g.strokeStyle = 'rgba(80,110,95,.55)'; g.lineWidth = line; g.beginPath(); rows();
-          if (face) for (const q of [.16, .44, .72]) { g.moveTo(...at(q, 0)); g.lineTo(...at(q, .9)); }
-          g.stroke();
-        }
-        if (face) {   // 下の辺に、シートの見出しを 5 つ並べる
-          g.strokeStyle = '#2f5d44'; g.lineWidth = line;
-          for (let j = 0; j < 5; j++) { poly(quad(.02 + j * .196, .9, .2 + j * .196, 1)); g.fillStyle = tone(j ? [212, 226, 217] : [33, 163, 102]); g.fill(); g.stroke(); }
-        }
+      // Excel の表を描くのは、表紙（手前の面と、裏から見た奥の面）だけ。横と上の面には線を入れない
+      if (!isSpine && f.a === 2) {
+        poly(quad(0, 0, 1, .1)); g.fillStyle = tone([196, 231, 206]); g.fill();       // 見出しの行
+        poly(quad(0, .1, .16, .9)); g.fillStyle = tone([228, 228, 228]); g.fill();   // 行番号の列
+        g.strokeStyle = 'rgba(80,110,95,.55)'; g.lineWidth = line; g.beginPath();
+        for (let r = 1; r < 10; r++) { g.moveTo(...at(0, r / 10)); g.lineTo(...at(1, r / 10)); }
+        for (const q of [.16, .44, .72]) { g.moveTo(...at(q, 0)); g.lineTo(...at(q, .9)); }
+        g.stroke();
+        g.strokeStyle = '#2f5d44';
+        for (let j = 0; j < 5; j++) { poly(quad(.02 + j * .196, .9, .2 + j * .196, 1)); g.fillStyle = tone(j ? [212, 226, 217] : [33, 163, 102]); g.fill(); g.stroke(); }
       }
       g.strokeStyle = isSpine ? '#0b4a27' : '#2f5d44'; g.lineWidth = line * 1.7; poly(quad()); g.stroke();
       if (!isSpine || f.a !== 2 || f.s < 0) continue;
@@ -968,8 +965,8 @@ function growNet(h) {
   if (key === netKey) return;
   netKey = key;
   const rnd = seeded('毛細血管'), segs = [], p = h.p, sign = () => rnd() < .5 ? -1 : 1;
-  // 線分を足す。d は手からの道のり。戻り値は線分の終わりの道のり
-  const add = (a, b, w, d, front) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > .3) segs.push({a, b, w, d, len, front}); return d + len; };
+  // 線分を足す。太さは、手から出る太い線（thick）と、網の細い線の 2 種類だけ。d は手からの道のり。戻り値は線分の終わりの道のり
+  const add = (a, b, d, front, thick = false) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > .3) segs.push({a, b, thick, d, len, front}); return d + len; };
   const s = {c: cubes[LEAD], V: view(cubes[LEAD]), half: cubes[LEAD].n / 2};
   const at = (s, q) => s.V.P(s.V.R(q));
   // 画面の上での、横の辺の向き
@@ -982,53 +979,49 @@ function growNet(h) {
     const mid = (lo + hi) / 2, v = at(s, [H0, mid, 0]);
     if (v[1] > h.palm[1] + (v[0] - h.palm[0]) * EX[1] / EX[0]) hi = mid; else lo = mid;
   }
-  const entry = [H0, (lo + hi) / 2, 0], reached = add(h.palm, at(s, entry), .3 * p, 0, true);
+  const entry = [H0, (lo + hi) / 2, 0], reached = add(h.palm, at(s, entry), 0, true, true);
 
   // ---- 大の箱の網。箱の面に沿った直方体の表面を、辺の向きにだけ進んで、直角に曲がる。面の端まで来たら隣の面へ回り込む
   const normal = (a, sg) => { const n = [0, 0, 0]; n[a] = sg; return n; };
   const ends = [];   // 通った曲がり角。次の血管の出どころにする
   // q から、面（軸 a、向き sg）の上を、軸 ax の向き e へ進む。steps 回曲がる
-  const walk = (q, a, sg, ax, e, H, steps, step, w, d, depth) => {
+  const walk = (q, a, sg, ax, e, H, steps, step, d, depth) => {
     q = q.slice();
     for (let k = 0; k < steps; k++) {
       let left = step * (.35 + rnd());
-      const wk = w * (1 - .55 * k / steps);
       while (left > 1e-6) {
         const room = Math.max(0, H - e * q[ax]), go = Math.min(left, room), r = q.slice();
         r[ax] += e * go;
-        d = add(at(s, q), at(s, r), wk, d, s.V.facing(normal(a, sg), q.map((v, j) => (v + r[j]) / 2)));
+        d = add(at(s, q), at(s, r), d, s.V.facing(normal(a, sg), q.map((v, j) => (v + r[j]) / 2)));
         q = r; left -= go;
         if (left > 1e-6) [a, sg, ax, e] = [ax, e, a, -sg];   // 角を回り込んで隣の面へ
       }
       ends.push({q: q.slice(), a, sg, H, d});
       const other = 3 - a - ax;
-      if (depth > 0 && rnd() < .7) walk(q, a, sg, other, sign(), H, 3, step * .5, wk * .6, d, depth - 1);
+      if (depth > 0 && rnd() < .7) walk(q, a, sg, other, sign(), H, 3, step * .5, d, depth - 1);
       if (rnd() < .55) {   // 外へ突き出て、直角に曲がる毛先
         const r = q.slice(); r[a] += sg * (.15 + rnd() * .45);
         const t = r.slice(); t[rnd() < .5 ? ax : other] += sign() * (.2 + rnd() * .5);
-        const front = s.V.facing(normal(a, sg), q), mid = add(at(s, q), at(s, r), wk * .45, d, front);
-        add(at(s, r), at(s, t), wk * .3, mid, front);
+        const front = s.V.facing(normal(a, sg), q), mid = add(at(s, q), at(s, r), d, front);
+        add(at(s, r), at(s, t), mid, front);
       }
       ax = other; e = sign();
     }
   };
   const n = s.c.n;
   // 血管が入った点から、右の面の上を上下と奥行きの向きに伸びる
-  for (const [ax, e] of [[1, -1], [1, 1], [2, -1], [2, 1]]) walk(entry, 0, 1, ax, e, H0, 7, n * .3, .12 * p, reached, 2);
+  for (const [ax, e] of [[1, -1], [1, 1], [2, -1], [2, 1]]) walk(entry, 0, 1, ax, e, H0, 7, n * .3, reached, 2);
   // 曲がり角から、ふくらみの違う血管を足す。ぴったり面に沿うものと、外を回るもの
   for (const [f, count] of [[1.004, 10], [1.09, 6], [1.17, 6]]) for (let k = 0; k < count; k++) {
     const [a, sg] = [[2, 1], [0, 1], [1, -1], [2, -1], [0, -1], [1, 1]][f < 1.05 ? k % 3 : (k + 1) % 6];
     const H = s.half * f, q = [0, 0, 0], free = [0, 1, 2].filter(j => j !== a);
     q[a] = sg * H; for (const j of free) q[j] = (rnd() * 2 - 1) * s.half;
     const from = ends.length ? ends[rnd() * ends.length | 0].d : reached;
-    walk(q, a, sg, free[rnd() * 2 | 0], sign(), H, 6, n * .28, (f < 1.05 ? .075 : .085) * p, from, 1);
+    walk(q, a, sg, free[rnd() * 2 | 0], sign(), H, 6, n * .28, from, 1);
   }
-  // 太さでまとめて、細いものから描く
-  const layers = [false, true].map(front => {
-    const by = new Map();
-    for (const e of segs) if (e.front === front) { const w = Math.max(.6, Math.round(e.w * 2) / 2); if (!by.has(w)) by.set(w, []); by.get(w).push(e); }
-    return [...by].sort((a, b) => a[0] - b[0]);
-  });
+  // 細い線を描いてから、太い線を重ねる
+  const layers = [false, true].map(front => [false, true].map(thick =>
+    [thick ? Math.max(4, .3 * p) : Math.max(1, .045 * p), segs.filter(e => e.front === front && e.thick === thick)]));
   net = {layers, max: segs.reduce((m, e) => Math.max(m, e.d + e.len), 1)};
 }
 function drawVessels(front) {
@@ -1036,7 +1029,7 @@ function drawVessels(front) {
   g.save();
   g.lineCap = 'square';
   for (const [w, list] of net.layers[+front]) {
-    g.strokeStyle = w >= 4 ? '#a90d19' : w >= 2 ? '#c4202c' : 'rgba(204,36,50,.82)';
+    g.strokeStyle = w >= 4 ? '#a90d19' : '#c4202c';
     g.lineWidth = w; g.beginPath();
     for (const e of list) {
       if (e.d >= lim) continue;
@@ -1127,7 +1120,7 @@ const spin = (x, y) => {
 const backBtn = document.getElementById('back'), past = [], KEEP = 5;
 const snapshot = () => ({
   cubes: cubes.map(c => ({only: c.only, mode: c.mode, grow: c.grow, pick: c.pick})),
-  flat: flat.checked, solo, odd: oddity.checked, level: oddLevel, grade: grade.checked, cust: cust.checked, jun: jun.checked, gyaku: gyaku.checked, cap: cap.checked, doc: docRange.value, sight, view: document.body.dataset.view || null});
+  flat: flat.checked, solo, odd: oddity.checked, level: oddLevel, grade: grade.checked, cust: cust.checked, jun: jun.checked, gyaku: gyaku.checked, cap: cap.checked, doc: docRange.value, docs: docsOn.checked, sight, view: document.body.dataset.view || null});
 // patch は、チェックボックスのように操作がもう反映されたあとで覚えるときに、反映前の値を渡す
 function remember(patch) {
   past.push({...snapshot(), ...patch});
@@ -1143,6 +1136,7 @@ const showDoc = () => { docPct.textContent = docRange.value + '%'; };
 function setDoc(v) { docRange.value = docKept = v; showDoc(); }
 docRange.addEventListener('input', showDoc);
 docRange.addEventListener('change', () => { remember({doc: docKept}); docKept = docRange.value; });
+docsOn.addEventListener('change', () => { remember({docs: !docsOn.checked}); cv.focus(); });
 // 毛細血管より下の「その他」は、たたんでおく。開け閉めするとチェック欄の高さが変わるので、置き直す
 const more = document.querySelector('.more');
 more.addEventListener('toggle', place);
@@ -1165,6 +1159,7 @@ backBtn.addEventListener('click', () => {
   jun.checked = s.jun; gyaku.checked = s.gyaku;
   setSight(s.sight);
   setDoc(s.doc);
+  docsOn.checked = s.docs;
   setView(s.view);
   backBtn.disabled = !past.length;
 });
@@ -1280,6 +1275,7 @@ document.getElementById('reset').addEventListener('click', () => {
   if (cap.checked) setCap(false);
   setSight('none');
   setDoc(0);
+  docsOn.checked = false;
   more.open = false;
   setView(null);
 });
@@ -1329,10 +1325,11 @@ function frame(now) {
   capT = cap.checked ? Math.min(1, capT + dt / 2.4) : 0;   // 毛細血管は 2.4 秒かけて伸びる
   booksOn = booksShown();
   if (docRow.hidden === booksOn) docRow.hidden = !booksOn;
-  bookT = +docRange.value >= DOC_SOLID ? Math.min(1, bookT + dt / .9) : Math.max(0, bookT - dt / .35);   // 0.9 秒かけて実体化する
+  const want = docRange.value / 10;   // 1 秒に 6 冊ずつ実体化し、戻すときは 2 倍の速さで点線に戻る
+  bookN = want > bookN ? Math.min(want, bookN + dt * 6) : Math.max(want, bookN - dt * 12);
   // 描くものが前のフレームと同じなら描き直さない（おかしさで面が多いと重いので、止まっているあいだは休む）
   const sig = JSON.stringify([cubes.map(c => [c.q.map(v => v.toFixed(5)), `${c.only}`, `${c.pick}`, c.mode, c.grow.toFixed(3)]),
-    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3), booksOn, bookT.toFixed(3),
+    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3), booksOn, bookN.toFixed(3),
     hover && [hover.text, hover.face, `${hover.idx}`, Math.min(1, (now - hover.t0) / 250).toFixed(2)]]);
   if (sig !== drawn) { render(); drawn = sig; }
 }
