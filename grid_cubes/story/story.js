@@ -146,7 +146,11 @@ put(cur);
 // 指す先。'#id'、'tag:N'（下の名札）、'sight:値'（視界パターン）、'cell:箱:x,y,z'（小箱の見えている面）、'cube:箱'、'cust:N'（顧客合意の札）
 function where(at) {
   const center = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  if (at.startsWith('#')) return {el: document.querySelector(at), p: center(document.querySelector(at))};
+  if (at.startsWith('#')) {
+    const e = document.querySelector(at), fold = e.closest('details');
+    if (fold) fold.open = true;   // たたまれた中のボタンは、開いてから指す
+    return {el: e, p: center(e)};
+  }
   const [kind, a, b] = at.split(':');
   if (kind === 'tag') { const e = document.querySelectorAll('.tag')[+a]; return {el: e, p: center(e)}; }
   if (kind === 'sight') { const e = document.querySelector(`input[name=sight][value=${a}]`); return {el: e, p: center(e)}; }
