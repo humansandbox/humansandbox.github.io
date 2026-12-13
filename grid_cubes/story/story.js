@@ -52,10 +52,10 @@ css.textContent = `
 #gc-list button{all:unset;box-sizing:border-box;display:block;width:100%;padding:6px 10px;border-radius:5px;cursor:pointer}
 #gc-list button:hover,#gc-list button:focus-visible{background:#e9e9e6}
 #gc-list small{color:#777;margin-left:6px}
-/* テロップは画面の下に出す。キューブや名札に重ならないよう、キューブを置く高さを下から縮めて帯を空ける（GC.setPad）。
-   狭い画面では 3 行になり、左下の札と「止める」ボタンとも並ぶので、帯を広げてその上に出す */
-@media (max-width:700px){#gc-cap{bottom:112px!important;font-size:16px!important}}
-#gc-cap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(940px,90%);padding:10px 18px;border-radius:8px;
+/* テロップは上の操作欄の下に出す。下に帯を空けるとキューブが小さくなるので、キューブの上の空いたところを使う。
+   狭い画面の再生中は、札と「止める」を上の端に横に並べ、そのすぐ下にテロップを出して、上の操作欄に重ねる */
+@media (max-width:700px){#gc-cap{width:96%!important;font-size:14px!important}#gc-panel.playing{flex-direction:row;align-items:center}}
+#gc-cap{position:absolute;left:50%;top:112px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(940px,90%);padding:10px 18px;border-radius:8px;
   background:rgba(20,20,24,.82);color:#fff;font:18px/1.5 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif;text-align:center;pointer-events:none;transition:opacity .3s}
 #gc-cap:empty{opacity:0}
 #gc-cap .who{display:block;font-size:13px;color:#bbb}
@@ -81,8 +81,6 @@ const cap = el('div', {id: 'gc-cap'});
 document.body.append(block, cursor, panel, hint);
 document.querySelector('main').append(cap);   // テロップは、キューブの下に空けた帯に出す
 const narrow = matchMedia('(max-width:700px)');
-// 古い index.html が手元に残っているブラウザでは setPad が無いので、キャンバスを縮めて帯を空ける
-const oldPad = el('style', {textContent: 'main>canvas{bottom:auto;height:calc(100% - 144px)}@media (max-width:700px){main>canvas{height:calc(100% - 248px)}}'});
 let playing = false;
 // 再生中と停止中を切り替える。見た目も、操作できるかどうかも、ここだけで決める
 function setMode(on) {
@@ -94,9 +92,6 @@ function setMode(on) {
   if (!on) hint.hidden = true;
   mode.classList.toggle('playing', on);
   mode.innerHTML = on ? '<span>ナレーション再生中<small>画面の操作はできません</small></span>' : '<span>操作できます<small>ナレーションは止まっています</small></span>';
-  // テロップの帯は、再生中だけ空ける
-  if (GC.setPad) GC.setPad(on ? (narrow.matches ? 248 : 144) : 0);
-  else if (on) document.head.append(oldPad); else oldPad.remove();
   if (on) stopBtn.focus();
   fitCap();
 }
@@ -108,22 +103,32 @@ function showButtons() {
   mismatchBtn.hidden = playing || !mismatch || !picked;
   mode.hidden = !full && !playing;
   panel.hidden = !full && !playing && !picked;
-  if (!full) panel.style.left = (document.querySelector('main').getBoundingClientRect().left + 16) + 'px';
+  const m = document.querySelector('main').getBoundingClientRect();
+  if (!full) panel.style.left = (m.left + 16) + 'px';
+  // 狭い画面の再生中は、下に出すとキューブに重なるので、main の上の端に出す（停止中は下のまま。上の操作欄を押せるように）
+  const up = narrow.matches && playing;
+  panel.classList.toggle('playing', playing);
+  panel.style.top = up ? (m.top + 4) + 'px' : '';
+  panel.style.bottom = up ? 'auto' : '';
 }
 new MutationObserver(showButtons).observe(document.body, {attributes: true, attributeFilter: ['data-view']});
 addEventListener('resize', showButtons);
 panel.classList.toggle('top', !full);
 // ?story の左下の札は、サイトマップの下のほうに重なる。サイトマップを札の上まで送れるように、下に余白を足す
 if (full) css.textContent += '@media (min-width:701px){nav{padding-bottom:200px}}';
-// テロップが左下の札に重ならないよう、札の右端から先だけを使う幅にする（テロップは main の真ん中にそろえてある）
+// テロップが、左の札やボタンと右上のチェック欄に重ならない幅にする（テロップは main の真ん中にそろえてある）
 function fitCap() {
-  cap.style.maxWidth = '';
-  if (!playing || narrow.matches) return;
-  const m = document.querySelector('main').getBoundingClientRect(), half = m.left + m.width / 2 - panel.getBoundingClientRect().right - 14;
-  if (half * 2 < Math.min(940, m.width * .9)) cap.style.maxWidth = Math.max(260, half * 2) + 'px';
+  cap.style.maxWidth = cap.style.top = '';
+  if (!playing) return;
+  const rect = q => document.querySelector(q).getBoundingClientRect();
+  if (narrow.matches) { cap.style.top = (rect('#gc-panel').bottom - rect('main').top + 6) + 'px'; return; }
+  const m = rect('main'), mid = m.left + m.width / 2, band = rect('#gc-panel');
+  const left = Math.max(rect('header').right, band.top < m.top + 240 ? band.right : 0);
+  const half = Math.min(mid - left, rect('.opts').left - mid) - 14;
+  cap.style.maxWidth = Math.max(300, Math.min(940, half * 2)) + 'px';
 }
 addEventListener('resize', fitCap);
-narrow.addEventListener('change', () => { if (playing) setMode(true); });
+narrow.addEventListener('change', () => { showButtons(); fitCap(); });
 // 再生中に画面を押したら、操作できないことと、止め方を知らせる
 let hintT = 0;
 function refuse() {

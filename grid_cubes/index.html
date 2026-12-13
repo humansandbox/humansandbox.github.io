@@ -284,7 +284,6 @@ const visible = i => solo === null || solo === i;
 const driver = () => solo ?? LEAD;
 // lu は線の太さの単位。1 つだけ出すときは、どの箱でも線が同じ太さになるよう、大の箱の u に合わせる
 let W = 0, H = 0, u = 20, lu = 20, dpr = 1, strings = [];
-let pad = 0;   // 下に空ける高さ。物語モードのテロップの帯のぶん
 
 function place() {
   W = cv.clientWidth; H = cv.clientHeight;
@@ -292,7 +291,6 @@ function place() {
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   dk.width = Math.ceil(W / DK); dk.height = Math.ceil(H / DK);
   drawn = '';   // 大きさを変えるとキャンバスが消えるので、次のフレームで必ず描く
-  const full = H; H -= pad;   // ここから下の置き方は、帯を除いた高さで決める。描く範囲（H）は最後に戻す
   const gut = cap.checked && !demo && visible(LEAD) ? GUT : 0;   // 毛細血管のときに、大の箱の右に人が立つ幅（u の数）
   const tall = W < H * 1.05, gap = tall ? 3.4 : 2.6;
   let top = demo ? 10 : 170;
@@ -356,7 +354,6 @@ function place() {
   for (const p of [-1, 1]) for (const r of [-1, 1]) { const v = [0, 0, 0]; v[a] = 1; v[(a+1)%3] = p; v[(a+2)%3] = r; from.push(v); }
   from.sort((v, w) => apply(m, v)[2] - apply(m, w)[2]); from.pop();
   strings = from.map(v => [v, v.map((x, k) => k === a ? -x : x)]);
-  H = full;
 }
 
 const camera = (r) => u * CAMERA / (CAMERA - r[2]);
@@ -1596,7 +1593,6 @@ if (!demo) {
     unhover() { hover = null; },
     clickCanvas(x, y) { openMenu(x, y); },
     setStory(s) { if (cap.checked) setCap(false); relOn.checked = false; showRel(); story = s; flawCache.clear(); drawn = ''; },   // 物語は箱を回すので、毛細血管は外す
-    setPad(n) { if (pad !== n) { pad = n; place(); } },
     // 「領域間で齟齬」のナレーションの出だし。ふだんの画面に戻してから、相互連関の「不整合解消前」にする
     showMismatch() { remember(); toDefault(); showMismatch(); },
   };
