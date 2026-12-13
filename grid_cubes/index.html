@@ -475,7 +475,7 @@ function draw(c) {
 // つまみは 0〜200 の 20 刻み。0〜100 が要件定義（小）、100〜200 が設計（中）の進捗で、10% を 1 冊として番号の順に実体化し、残りは未作成の点線
 const docsOn = document.getElementById('docs');
 const docRange = document.getElementById('doc'), docRow = document.getElementById('doc-row'), docPct = document.getElementById('doc-pct');
-let bookN = 0, booksOn = false;   // bookN は要件定義と設計を通して実体化した冊数（0〜20。小数は途中）、booksOn はブックを出している状態か
+let bookN = 0, booksOn = false;   // bookN は要件定義と設計を通して実体化した冊数（0〜20）、booksOn はブックを出している状態か
 const booksOf = i => Math.max(0, Math.min(10, bookN - i * 10));   // 箱 i の冊数
 const hasBooks = i => i < LEAD;   // 実装成果物（大）には出さない
 // ナレーションの再生中は出さない（物語は、大きくした小箱の表を見せる）
@@ -1408,11 +1408,10 @@ function frame(now) {
   capT = cap.checked ? Math.min(1, capT + dt / 2.4) : 0;   // 毛細血管は 2.4 秒かけて伸びる
   booksOn = booksShown();
   if (docRow.hidden === booksOn) docRow.hidden = !booksOn;
-  const want = docRange.value / 10;   // 1 秒に 6 冊ずつ実体化し、戻すときは 2 倍の速さで点線に戻る。10 冊を超える分が設計
-  bookN = want > bookN ? Math.min(want, bookN + dt * 6) : Math.max(want, bookN - dt * 12);
+  bookN = docRange.value / 10;   // つまみの値がそのまま冊数（アニメーションはしない）。10 冊を超える分が設計
   // 描くものが前のフレームと同じなら描き直さない（おかしさで面が多いと重いので、止まっているあいだは休む）
   const sig = JSON.stringify([cubes.map(c => [c.q.map(v => v.toFixed(5)), `${c.only}`, `${c.pick}`, c.mode, c.grow.toFixed(3)]),
-    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3), booksOn, bookN.toFixed(3),
+    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3), booksOn, bookN,
     hover && [hover.text, hover.face, `${hover.idx}`, Math.min(1, (now - hover.t0) / 250).toFixed(2)]]);
   if (sig !== drawn) { render(); drawn = sig; }
 }
