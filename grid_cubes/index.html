@@ -89,8 +89,13 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
 .doc{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;transition:color .35s}
 .doc[hidden]{display:none}
 .doc input{width:150px;margin:0;accent-color:#107c41}
+.doc button{all:unset;box-sizing:border-box;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;cursor:pointer;font-size:17px;color:var(--ink)}
+.doc button:hover{background:rgba(0,0,0,.08)}
+.doc button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.spot .doc button{color:#eee}
 .doc output{min-width:3em;text-align:right}
 .spot .doc{color:#eee}
+.opts .more{order:1}
 .opts summary{cursor:pointer;font-size:14px;color:#666;transition:color .35s}
 .opts summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .opts .fold{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -151,18 +156,19 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
     <output id="picked-title" aria-live="polite"></output>
     <button type="button" id="next" aria-label="次の題の小箱を選ぶ">▶</button>
   </div>
-  <label class="doc" id="doc-row" hidden title="10冊そろった姿がドキュメントの進捗100%。20%ごとに2冊ずつ実体化する">ドキュメント進捗
-    <input type="range" id="doc" min="0" max="100" step="20" value="0"><output id="doc-pct">0%</output></label>
+  <div class="doc" id="doc-row" hidden title="10冊そろった姿がドキュメントの進捗100%。20%ごとに2冊ずつ実体化する">
+    <span>Docs</span>
+    <button type="button" id="doc-less" aria-label="ドキュメントの進捗を20%減らす">◀</button>
+    <input type="range" id="doc" min="0" max="100" step="20" value="0" aria-label="ドキュメントの進捗">
+    <button type="button" id="doc-more" aria-label="ドキュメントの進捗を20%増やす">▶</button>
+    <output id="doc-pct">0%</output>
+  </div>
   </div>
   <div class="opts">
     <label><input type="checkbox" id="flat" checked> 傾き一定</label>
     <label><input type="checkbox" id="cust"> 顧客<svg class="who" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="5.2" r="4.4"/><path d="M1.6 20a8.4 8.8 0 0 1 16.8 0z"/></svg></label>
     <label><input type="checkbox" id="jun"> 順流主義<b class="flow" aria-hidden="true">→</b></label>
     <label><input type="checkbox" id="gyaku"> 逆流主義<b class="flow" aria-hidden="true">←</b></label>
-    <label title="現場の熟練者の手のひらから一本の血管が伸びて、実装成果物に張り巡らされている状態。オンのあいだは箱を回せない"><input type="checkbox" id="cap"> 毛細血管<svg class="vessel" viewBox="0 0 20 20" aria-hidden="true"><path stroke-width="2.4" d="M2 18C6 15 7 11 10 9"/><path stroke-width="1.5" d="M10 9C12 7 14 6 18 3M7 13C10 13 13 14 17 13M10 9C9 6 10 4 9 2"/><path stroke-width=".9" d="M14 5.500L18 8M13 13.500L15 17M9.500 5L6 3M5 15L2 12"/></svg></label>
-    <details class="more">
-    <summary>その他</summary>
-    <div class="fold">
     <div class="odd">
       <label><input type="checkbox" id="oddity"> おかしさ</label>
       <button type="button" id="odd-less" aria-label="ざぐりと突起を減らす">◀</button>
@@ -170,9 +176,13 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
       <button type="button" id="odd-more" aria-label="ざぐりと突起を増やす">▶</button>
     </div>
     <label class="sub" hidden title="要件定義と設計ではまだ顕在化していないので少なく、実装で多く出す"><input type="checkbox" id="grade"> 上流ほど潜伏する傾向</label>
+    <details class="more">
+    <summary>その他</summary>
+    <div class="fold">
+    <label title="小と中の要素キューブを「単一で大きく」にすると、中に Excel ブック10冊が出る"><input type="checkbox" id="docs"> ドキュメント表現</label>
+    <label title="現場の熟練者の手のひらから一本の血管が伸びて、実装成果物に張り巡らされている状態。オンのあいだは箱を回せない"><input type="checkbox" id="cap"> 熟練者<svg class="vessel" viewBox="0 0 20 20" aria-hidden="true"><path stroke-width="2.4" d="M2 18C6 15 7 11 10 9"/><path stroke-width="1.5" d="M10 9C12 7 14 6 18 3M7 13C10 13 13 14 17 13M10 9C9 6 10 4 9 2"/><path stroke-width=".9" d="M14 5.500L18 8M13 13.500L15 17M9.500 5L6 3M5 15L2 12"/></svg></label>
     </div>
     </details>
-    <label title="小と中の要素キューブを「単一で大きく」にすると、中に Excel ブック10冊が出る"><input type="checkbox" id="docs"> ドキュメント表現</label>
   </div>
   <button type="button" class="tag">要件定義</button><button type="button" class="tag">基本・詳細設計</button><button type="button" class="tag">実装成果物</button>
   <button type="button" class="btn" id="trio" hidden>3連に戻る</button>
@@ -830,7 +840,7 @@ function optsEdge() {
   const o = document.querySelector('.opts').getBoundingClientRect(), r = cv.getBoundingClientRect();
   if (!o.width) return null;
   const sub = document.getElementById('grade').closest('label');
-  return {left: o.left - r.left - 8, bottom: o.bottom - r.top + 4 + (more.open && sub.hidden ? 24 : 0)};
+  return {left: o.left - r.left - 8, bottom: o.bottom - r.top + 4 + (sub.hidden ? 24 : 0)};
 }
 // チェック欄に重なる高さ。card は札、line は札の下の括弧。重ならなければ 0
 function custClash() {
@@ -1135,9 +1145,16 @@ let docKept = docRange.value;
 const showDoc = () => { docPct.textContent = docRange.value + '%'; };
 function setDoc(v) { docRange.value = docKept = v; showDoc(); }
 docRange.addEventListener('input', showDoc);
+// ◀ ▶ は 20% ずつ
+for (const [id, step] of [['doc-less', -20], ['doc-more', 20]]) document.getElementById(id).addEventListener('click', () => {
+  const next = Math.max(0, Math.min(100, +docRange.value + step));
+  if (next === +docRange.value) return;
+  remember();
+  setDoc(next);
+});
 docRange.addEventListener('change', () => { remember({doc: docKept}); docKept = docRange.value; });
 docsOn.addEventListener('change', () => { remember({docs: !docsOn.checked}); cv.focus(); });
-// 毛細血管より下の「その他」は、たたんでおく。開け閉めするとチェック欄の高さが変わるので、置き直す
+// 「その他」（ドキュメント表現と熟練者）は、たたんでおく。開け閉めするとチェック欄の高さが変わるので、置き直す
 const more = document.querySelector('.more');
 more.addEventListener('toggle', place);
 function setView(v) {
