@@ -833,109 +833,94 @@ function drawHolder(h) {
   else { g.fillText('一人の', cx, y - fs * .6); g.fillText('有能な人材', cx, y + fs * .6); }
   g.restore();
 }
-// 血管の網を作る。置き方が変わったときだけ作り直す。乱数の種は決まっているので、同じ置き方なら同じ形になる
+// 血管の網を作る。線はすべて直線で、立方体の辺の向き（横・縦・奥）だけを使う。
+// 置き方が変わったときだけ作り直す。乱数の種は決まっているので、同じ置き方なら同じ形になる
 function growNet(h) {
   const key = JSON.stringify([cubes.map(c => [c.x, c.y]), u, lu, solo, W, H]);
   if (key === netKey) return;
   netKey = key;
-  const rnd = seeded('毛細血管'), segs = [], p = h.p;
-  const jit = k => (rnd() * 2 - 1) * k;
-  const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-  // 折れ線を、太さが w0 から w1 へ細る線分にして足す。d は手からの道のり。戻り値は各点の d
-  const add = (pts, w0, w1, d0, front) => {
-    let d = d0; const ds = [d0];
-    for (let i = 1; i < pts.length; i++) {
-      segs.push({a: pts[i - 1], b: pts[i], w: w0 + (w1 - w0) * i / (pts.length - 1), d, front: typeof front === 'function' ? front(i) : front});
-      d += dist(pts[i - 1], pts[i]); ds.push(d);
+  const rnd = seeded('毛細血管'), segs = [], p = h.p, sign = () => rnd() < .5 ? -1 : 1;
+  // 線分を足す。d は手からの道のり。戻り値は線分の終わりの道のり
+  const add = (a, b, w, d, front) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > .3) segs.push({a, b, w, d, len, front}); return d + len; };
+  const list = cubes.filter((c, i) => visible(i)).map(c => ({c, V: view(c), half: c.n / 2}))
+    .sort((s, t) => Math.hypot(s.c.x - h.palm[0], s.c.y - h.palm[1]) - Math.hypot(t.c.x - h.palm[0], t.c.y - h.palm[1]));
+  const at = (s, q) => s.V.P(s.V.R(q));
+  const tall = list.length > 1 && list.every(s => Math.abs(s.c.x - list[0].c.x) < 1);
+  // 画面の上での、横の辺の向き。縦の辺は画面でも縦
+  const m = qmat(BASE), norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const EX = norm([m[0], m[3]]), EY = [0, 1];
+  // 点 a から向き d に進んで、点 b を通る向き e の直線にぶつかる点
+  const meet = (a, d, b, e) => { const t = ((b[0] - a[0]) * e[1] - (b[1] - a[1]) * e[0]) / (d[0] * e[1] - d[1] * e[0]); return [a[0] + d[0] * t, a[1] + d[1] * t]; };
+  // 箱を少し外へふくらませた頂点の、画面の上の位置（太い血管を通す通り道を、箱の外に取るため）
+  const outline = s => [0, 1, 2, 3, 4, 5, 6, 7].map(k => at(s, [k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1].map(v => v * s.half * 1.17)));
+  const corners = list.map(outline);
+
+  // ---- 太い血管。指先から横の辺の向きに出て、通り道（横並びなら箱の上か下、縦並びなら左か右）を通り、それぞれの箱へ入る
+  const entries = list.map(() => []);
+  [[0, 0, -1], [1, 1, -1], [2, 2, -1], [3, 2, 1], [4, 1, 1], [4, 0, 1]].forEach(([finger, target, side], no) => {
+    const i = Math.min(target, list.length - 1), s = list[i], H = s.half * 1.07;
+    const shift = (list.length > target ? 0 : (no - 2.5) * .22) * s.half;   // 1 つだけのときは、入る場所をずらす
+    const q = tall ? [side < 0 ? -H : H, side * s.half * .25 + shift, side < 0 ? H : -H] : [-s.half * .45 + shift, side * H, H];
+    const end = at(s, q), tip = h.tips[finger], pts = [tip];
+    const out = [tip[0] + EX[0] * (.15 + .2 * no) * p, tip[1] + EX[1] * (.15 + .2 * no) * p];
+    const near = corners.slice(0, i + 1).flat(), gap = (.12 + .26 * i) * p;
+    if (tall) {   // 通り道は縦の直線
+      const x = side < 0 ? Math.min(...near.map(v => v[0])) - gap : Math.max(...near.map(v => v[0])) + gap;
+      pts.push(meet(tip, EX, [x, 0], EY), meet(end, EX, [x, 0], EY), end);
+    } else {      // 通り道は横の辺と同じ傾きの直線
+      const slope = EX[1] / EX[0], level = near.map(v => v[1] - slope * v[0]);
+      const c = side < 0 ? Math.min(...level) - gap : Math.max(...level) + gap, lane = [0, c];
+      pts.push(out, meet(out, EY, lane, EX), meet(end, EY, lane, EX), end);
     }
-    return ds;
-  };
-  // 枝。ふらつきながら伸びて、途中でさらに細い枝を出す
-  const twig = (from, ang, len, w, d, front, depth) => {
-    const pts = [from]; let a = ang, q = from;
-    for (let i = 0; i < 6; i++) { a += jit(.55); q = [q[0] + Math.cos(a) * len / 6, q[1] + Math.sin(a) * len / 6]; pts.push(q); }
-    const ds = add(pts, w, w * .35, d, front);
-    if (depth > 0) for (const i of [2, 4]) twig(pts[i], a + (rnd() < .5 ? -1 : 1) * (.7 + rnd() * .7), len * .55, w * .62, ds[i], front, depth - 1);
-  };
-  // way を順に通る曲線（Catmull-Rom）を細かい点にして、横にうねらせる。両端はうねらせない
-  const spline = (way, wob) => {
-    const raw = [];
-    for (let i = 0; i < way.length - 1; i++) {
-      const [a, b, c, d] = [way[i - 1] || way[i], way[i], way[i + 1], way[i + 2] || way[i + 1]];
-      const n = Math.max(3, Math.ceil(dist(b, c) / (.35 * p)));
-      for (let k = 0; k < n; k++) {
-        const t = k / n;
-        raw.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)));
-      }
-    }
-    raw.push(way[way.length - 1]);
-    const ph = rnd() * 7, ph2 = rnd() * 7;
-    return raw.map((q, i) => {
-      const o = raw[i - 1] || q, n = raw[i + 1] || q, l = dist(o, n) || 1, env = Math.min(1, i / 5, (raw.length - 1 - i) / 5);
-      const s = wob * env * (Math.sin(i * .55 + ph) + .6 * Math.sin(i * 1.35 + ph2));
-      return [q[0] - (n[1] - o[1]) / l * s, q[1] + (n[0] - o[0]) / l * s];
-    });
-  };
-  // 箱の、画面の上の輪郭。reach(a) は中心から向き a の輪郭までの長さ
-  const shapes = cubes.filter((c, i) => visible(i)).map(c => {
-    const V = view(c), k = c.n / 2;
-    const hull = convex([0, 1, 2, 3, 4, 5, 6, 7].map(m => V.P(V.R([m & 1 ? k : -k, m & 2 ? k : -k, m & 4 ? k : -k]))));
-    const mid = [hull.reduce((t, v) => t + v[0], 0) / hull.length, hull.reduce((t, v) => t + v[1], 0) / hull.length];
-    const reach = a => {
-      const dx = Math.cos(a), dy = Math.sin(a);
-      for (let i = 0; i < hull.length; i++) {
-        const q = hull[i], r = hull[(i + 1) % hull.length], ex = r[0] - q[0], ey = r[1] - q[1], det = ex * dy - ey * dx;
-        if (Math.abs(det) < 1e-9) continue;
-        const t = (ex * (q[1] - mid[1]) - ey * (q[0] - mid[0])) / det, s = (dx * (q[1] - mid[1]) - dy * (q[0] - mid[0])) / det;
-        if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6) return t;
-      }
-      return c.n * u * .7;
-    };
-    const at = (a, f) => [mid[0] + Math.cos(a) * reach(a) * f, mid[1] + Math.sin(a) * reach(a) * f];
-    return {mid, at};
-  }).sort((a, b) => dist(h.palm, a.mid) - dist(h.palm, b.mid));
-  // 太い血管。指先から、手前の箱の脇（横並びなら上か下、縦並びなら左か右）を通って、それぞれの箱へ届く
-  const tall = Math.abs(shapes[shapes.length - 1].mid[0] - shapes[0].mid[0]) < 1 && shapes.length > 1;
-  const entry = shapes.map(() => null);   // 箱に届いた点の d
-  for (const [finger, target, side] of [[0, 0, -1], [1, 1, -1], [2, 2, -1], [3, 2, 1], [4, 1, 1], [4, 0, 1]]) {
-    const i = Math.min(target, shapes.length - 1), to = shapes[i], off = tall ? [side, 0] : [0, side];
-    const tip = h.tips[finger], fa = h.angles[finger];
-    const way = [tip, [tip[0] + Math.cos(fa) * 1.1 * p, tip[1] + Math.sin(fa) * 1.1 * p]];
-    for (const s of shapes.slice(0, i)) way.push(s.at(Math.atan2(off[1], off[0]), 1.16 + jit(.06)));
-    const last = way[way.length - 1], end = Math.atan2(last[1] - to.mid[1] + off[1] * 2 * u, last[0] - to.mid[0] + off[0] * 2 * u);
-    way.push(to.at(end, 1.04));
-    const pts = spline(way, .16 * p), ds = add(pts, .27 * p, .11 * p, 0, true);
-    for (let k = 4; k < pts.length - 2; k += 3) {
-      const t = Math.atan2(pts[k + 1][1] - pts[k - 1][1], pts[k + 1][0] - pts[k - 1][0]);
-      twig(pts[k], t + (rnd() < .5 ? -1 : 1) * (.6 + rnd() * .8), (.5 + rnd() * .9) * p, .07 * p, ds[k], true, 1);
-    }
-    if (entry[i] === null || ds[ds.length - 1] < entry[i].d) entry[i] = {d: ds[ds.length - 1], a: end};
-  }
-  // 箱ごとの網。まわりを巻く輪（手前と奥を行き来する）と、面を横切る血管
-  shapes.forEach((s, i) => {
-    const {d: d0, a: a0} = entry[i];
-    const ring = [];   // 輪の上の点と d。面を横切る血管の出どころにする
-    for (const [f, w, turns] of [[1.07, .11, 3], [1.2, .065, 4], [.93, .06, 0]]) {
-      for (const dir of [-1, 1]) {
-        const ph = rnd() * 7, ph2 = rnd() * 7, N = 40;
-        const pts = Array.from({length: N + 1}, (_, k) => {
-          const a = a0 + dir * Math.PI * 1.04 * k / N, env = Math.min(1, k / 4);
-          return s.at(a, k ? f + env * (.07 * Math.sin(k * .5 + ph) + .045 * Math.sin(k * 1.3 + ph2)) : 1.04);
-        });
-        const front = turns ? k => Math.sin((a0 + dir * Math.PI * k / N) * turns + ph) > -.25 : true;
-        const ds = add(pts, w * p, w * p * .45, d0, front);
-        pts.forEach((q, k) => ring.push({q, d: ds[k]}));
-        for (let k = 3; k < N; k += 3) {
-          const out = Math.atan2(q2(pts[k], s.mid)[1], q2(pts[k], s.mid)[0]), inward = rnd() < .5;
-          twig(pts[k], (inward ? out + Math.PI : out) + jit(1), (.4 + rnd() * .8) * p, w * p * .5, ds[k], inward || front === true || front(k), 1);
+    let d = 0;
+    for (let k = 1; k < pts.length; k++) d = add(pts[k - 1], pts[k], Math.max(.1, .25 - .035 * (k - 1)) * p, d, true);
+    entries[i].push({q, d});
+  });
+
+  // ---- 箱ごとの網。箱の面に沿った直方体の表面を、辺の向きにだけ進んで、直角に曲がる。面の端まで来たら隣の面へ回り込む
+  list.forEach((s, i) => {
+    const normal = (a, sg) => { const n = [0, 0, 0]; n[a] = sg; return n; };
+    const ends = [];   // 通った曲がり角。次の血管の出どころにする
+    // q から、面（軸 a、向き sg）の上を、軸 ax の向き e へ進む。steps 回曲がる
+    const walk = (q, a, sg, ax, e, H, steps, step, w, d, depth) => {
+      q = q.slice();
+      for (let k = 0; k < steps; k++) {
+        let left = step * (.35 + rnd());
+        const wk = w * (1 - .55 * k / steps);
+        while (left > 1e-6) {
+          const room = Math.max(0, H - e * q[ax]), go = Math.min(left, room), r = q.slice();
+          r[ax] += e * go;
+          d = add(at(s, q), at(s, r), wk, d, s.V.facing(normal(a, sg), q.map((v, j) => (v + r[j]) / 2)));
+          q = r; left -= go;
+          if (left > 1e-6) [a, sg, ax, e] = [ax, e, a, -sg];   // 角を回り込んで隣の面へ
         }
+        ends.push({q: q.slice(), a, sg, H, d});
+        const other = 3 - a - ax;
+        if (depth > 0 && rnd() < .7) walk(q, a, sg, other, sign(), H, 3, step * .5, wk * .6, d, depth - 1);
+        if (rnd() < .55) {   // 外へ突き出て、直角に曲がる毛先
+          const r = q.slice(); r[a] += sg * (.15 + rnd() * .45);
+          const t = r.slice(); t[rnd() < .5 ? ax : other] += sign() * (.2 + rnd() * .5);
+          const front = s.V.facing(normal(a, sg), q), mid = add(at(s, q), at(s, r), wk * .45, d, front);
+          add(at(s, r), at(s, t), wk * .3, mid, front);
+        }
+        ax = other; e = sign();
       }
+    };
+    const n = s.c.n;
+    for (const {q, d} of entries[i]) {
+      // 入った点は、手前の面（横並び）か、手前の角（縦並び）の上にある。そこから左右と上下へ伸びる
+      const H = s.half * 1.07, a = Math.abs(q[2] - H) < 1e-9 ? 2 : 0, sg = q[a] > 0 ? 1 : -1;
+      const inward = a === 2 ? [[0, -1], [0, 1], [1, q[1] > 0 ? -1 : 1]] : [[1, -1], [1, 1], [2, 1]];
+      for (const [ax, e] of inward) walk(q, a, sg, ax, e, H, 7, n * .3, .12 * p, d, 2);
     }
-    for (let k = 0; k < 7; k++) {
-      const from = ring[rnd() * ring.length | 0], to = ring[rnd() * ring.length | 0];
-      const via = [(from.q[0] + to.q[0]) / 2 * .4 + s.mid[0] * .6 + jit(u), (from.q[1] + to.q[1]) / 2 * .4 + s.mid[1] * .6 + jit(u)];
-      const pts = spline([from.q, via, to.q], .14 * p), ds = add(pts, .065 * p, .025 * p, from.d, true);
-      for (let j = 3; j < pts.length - 2; j += 4) twig(pts[j], rnd() * 7, (.3 + rnd() * .6) * p, .035 * p, ds[j], true, 1);
+    // 曲がり角から、ふくらみの違う血管を足す。ぴったり面に沿うものと、外を回るもの
+    const d0 = Math.min(...entries[i].map(v => v.d));
+    for (const [f, count] of [[1.004, 10], [1.09, 6], [1.17, 6]]) for (let k = 0; k < count; k++) {
+      const [a, sg] = [[2, 1], [0, 1], [1, -1], [2, -1], [0, -1], [1, 1]][f < 1.05 ? k % 3 : (k + 1) % 6];
+      const H = s.half * f, q = [0, 0, 0], free = [0, 1, 2].filter(j => j !== a);
+      q[a] = sg * H; for (const j of free) q[j] = (rnd() * 2 - 1) * s.half;
+      const from = ends.length ? ends[rnd() * ends.length | 0].d : d0;
+      walk(q, a, sg, free[rnd() * 2 | 0], sign(), H, 6, n * .28, (f < 1.05 ? .075 : .085) * p, from, 1);
     }
   });
   // 太さでまとめて、細いものから描く
@@ -944,17 +929,20 @@ function growNet(h) {
     for (const e of segs) if (e.front === front) { const w = Math.max(.6, Math.round(e.w * 2) / 2); if (!by.has(w)) by.set(w, []); by.get(w).push(e); }
     return [...by].sort((a, b) => a[0] - b[0]);
   });
-  net = {layers, max: segs.reduce((m, e) => Math.max(m, e.d), 1)};
+  net = {layers, max: segs.reduce((m, e) => Math.max(m, e.d + e.len), 1)};
 }
-function q2(a, b) { return [a[0] - b[0], a[1] - b[1]]; }
 function drawVessels(front) {
   const lim = (1 - Math.pow(1 - capT, 2)) * net.max;   // 手から順に伸びる
   g.save();
-  g.lineCap = g.lineJoin = 'round';
+  g.lineCap = 'square';
   for (const [w, list] of net.layers[+front]) {
     g.strokeStyle = w >= 4 ? '#a90d19' : w >= 2 ? '#c4202c' : 'rgba(204,36,50,.82)';
     g.lineWidth = w; g.beginPath();
-    for (const e of list) if (e.d < lim) { g.moveTo(...e.a); g.lineTo(...e.b); }
+    for (const e of list) {
+      if (e.d >= lim) continue;
+      const t = Math.min(1, (lim - e.d) / e.len);
+      g.moveTo(...e.a); g.lineTo(e.a[0] + (e.b[0] - e.a[0]) * t, e.a[1] + (e.b[1] - e.a[1]) * t);
+    }
     g.stroke();
   }
   g.restore();
