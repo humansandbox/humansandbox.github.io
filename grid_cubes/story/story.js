@@ -1,4 +1,5 @@
-// 物語モード。index.html を ?story を付けて開くと読み込まれる。
+// 物語モード。index.html を ?story を付けて開くか、サイトマップの「領域間で齟齬」を選ぶと読み込まれる。
+// 「▶ 領域間で齟齬の解説」は、「領域間で齟齬」を選んでいるあいだだけ出す。?story なしで読み込んだときは、このボタンだけを左上に出す。
 // 「▶ 共通ナレーション」で画面の見方の説明を流し、「▶ 個別ケースごとの解説」で 4 本の解説から番号を選んで流す。
 // ナレーションの音声に合わせて、画面の中の作り物のカーソルが動き、ボタンを押し、箱を回す。
 // 押す・回すは、index.html が window.GC に出した口を通して、本物の操作と同じ処理を呼ぶ。
@@ -8,9 +9,10 @@
 const GC = window.GC;
 const HERE = new URL('./', import.meta.url);
 // 台本は、開くたびにサーバーへ確かめる（古い台本がブラウザに残っていると、消した音声を探しにいって無音になる）
-const {common, narrations} = await fetch(new URL('narrations.json', HERE), {cache: 'no-cache'}).then(r => r.json());
+const {common, narrations, mismatch} = await fetch(new URL('narrations.json', HERE), {cache: 'no-cache'}).then(r => r.json());
 
 // ---- 見た目
+const full = new URLSearchParams(location.search).has('story');   // ?story で開いたか
 const css = document.createElement('style');
 css.textContent = `
 #gc-block{position:fixed;inset:0;z-index:50;cursor:not-allowed}
@@ -23,6 +25,10 @@ css.textContent = `
 @keyframes gc-ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}
 #gc-panel{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font:15px/1.4 Meiryo,"メイリオ","BIZ UDPGothic",sans-serif}
 #gc-panel .row{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#gc-panel[hidden],#gc-mode[hidden]{display:none}
+/* ?story でないときは、サイトマップや名札に重ならないよう、「戻る」の下に出す */
+#gc-panel.top{top:128px;bottom:auto}
+@media (max-width:700px){#gc-panel.top{top:auto;bottom:16px;left:16px!important}}
 /* 狭い画面では、縦に並べるとテロップの帯が広がってキューブが隠れるので、横に並べる（入りきらないときだけ折り返す） */
 @media (max-width:700px){#gc-panel .row{flex-direction:row;flex-wrap:wrap}}
 #gc-mode{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:6px;font-weight:700;color:#fff;background:#77797c}
@@ -65,7 +71,8 @@ const row = el('div', {className: 'row'});
 const playBtn = el('button', {type: 'button', textContent: '▶ 共通ナレーション', hidden: !common});
 const listBtn = el('button', {type: 'button', textContent: '▶ 個別ケースごとの解説'});
 const stopBtn = el('button', {type: 'button', textContent: '■ 止める（Esc）', hidden: true});
-row.append(playBtn, listBtn, stopBtn);
+const mismatchBtn = el('button', {type: 'button', textContent: '▶ 領域間で齟齬の解説', hidden: true});
+row.append(playBtn, listBtn, mismatchBtn, stopBtn);
 const mode = el('div', {id: 'gc-mode'});
 mode.setAttribute('role', 'status');
 const hint = el('div', {id: 'gc-hint', hidden: true, textContent: '再生中は操作できません。左下の「■ 止める」か Esc キーで止めると、操作できます。'});
@@ -82,7 +89,8 @@ function setMode(on) {
   playing = on;
   block.hidden = cursor.hidden = stopBtn.hidden = !on;
   // 「個別ケースごとの解説」は、再生中も押せない形で残す（共通ナレーションの最後で、カーソルがこのボタンを指す）
-  playBtn.hidden = on || !common; listBtn.disabled = on; listBtn.classList.remove('point');
+  listBtn.disabled = on; listBtn.classList.remove('point');
+  showButtons();
   if (!on) hint.hidden = true;
   mode.classList.toggle('playing', on);
   mode.innerHTML = on ? '<span>ナレーション再生中<small>画面の操作はできません</small></span>' : '<span>操作できます<small>ナレーションは止まっています</small></span>';
@@ -92,6 +100,21 @@ function setMode(on) {
   if (on) stopBtn.focus();
   fitCap();
 }
+// どのボタンを出すか。「領域間で齟齬の解説」は、その見え方を選んでいるあいだだけ
+function showButtons() {
+  const picked = document.body.dataset.view === 'mismatch';
+  playBtn.hidden = playing || !common || !full;
+  listBtn.hidden = !full;
+  mismatchBtn.hidden = playing || !mismatch || !picked;
+  mode.hidden = !full && !playing;
+  panel.hidden = !full && !playing && !picked;
+  if (!full) panel.style.left = (document.querySelector('main').getBoundingClientRect().left + 16) + 'px';
+}
+new MutationObserver(showButtons).observe(document.body, {attributes: true, attributeFilter: ['data-view']});
+addEventListener('resize', showButtons);
+panel.classList.toggle('top', !full);
+// ?story の左下の札は、サイトマップの下のほうに重なる。サイトマップを札の上まで送れるように、下に余白を足す
+if (full) css.textContent += '@media (min-width:701px){nav{padding-bottom:200px}}';
 // テロップが左下の札に重ならないよう、札の右端から先だけを使う幅にする（テロップは main の真ん中にそろえてある）
 function fitCap() {
   cap.style.maxWidth = '';
@@ -127,6 +150,7 @@ for (const n of narrations) {
 }
 listBtn.addEventListener('click', () => { list.hidden = !list.hidden; });
 playBtn.addEventListener('click', () => { list.hidden = true; play(common); });
+mismatchBtn.addEventListener('click', () => { list.hidden = true; play(mismatch); });
 stopBtn.addEventListener('click', () => stop(true));
 
 // ---- 進行。止めるときは run.stopped を立て、待っているものは Stop を投げて抜ける
@@ -213,7 +237,10 @@ async function act(a, me) {
   if (a.t === 'click') {
     await press(me);
     if (w.cell) { GC.unhover(); GC.clickCanvas(...cur); } else w.el.click();
-    return sleep(250, me);
+    await sleep(250, me);
+    // 狭い画面では、開いた「その他」がキューブを隠すので、押したら閉じる
+    const fold = narrow.matches && w.el?.closest('details');
+    if (fold) fold.open = false;
   }
 }
 async function speak(st, me) {
@@ -241,7 +268,8 @@ async function play(n) {
   setMode(true);
   // 報告は、その報告のおかしさの割り振りを置く。共通ナレーションは、割り振りのない、ふつうの画面で流す
   GC.setStory(n.odd ? {odd: new Map(Object.entries(n.odd)), base: n.base, factor: n.factor} : null);
-  const who = n.no ? `個別ケース ${n.no}　${n.title}` : `共通ナレーション　${n.title}`;
+  if (n.rel) GC.showMismatch();   // 相互連関の「不整合解消前」から始める
+  const who = n.no ? `個別ケース ${n.no}　${n.title}` : n.rel ? `見え方　${n.title}` : `共通ナレーション　${n.title}`;
   GC.unhover();
   try {
     for (const st of n.steps) {

@@ -51,6 +51,10 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
 .opts input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .opts .vessel{width:22px;height:22px;fill:none;stroke:#c1121f;stroke-linecap:round}
 .opts .rel{width:30px;height:20px;fill:none}
+.opts .relstate{display:flex;flex-direction:column;gap:4px;margin:-2px 0 0 28px;font-size:14px}
+.opts .relstate[hidden]{display:none}
+.opts .relstate label{gap:6px}
+.opts .relstate input{width:14px;height:14px}
 .tag{all:unset;position:absolute;transform:translate(-50%,-50%);font-size:20px;white-space:nowrap;cursor:pointer;background:var(--bg);padding:0 6px;border-radius:4px;transition:color .35s}
 .tag:hover{text-decoration:underline;text-underline-offset:4px}
 .tag:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -125,8 +129,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
     <li><button type="button" data-view="mismatch">領域間で齟齬</button></li>
     <li><button type="button" data-view="ripple">前に進めることが他に「おかしさ」を生む</button></li>
     <li><button type="button" data-view="done">納品完成している</button></li>
-    <li><button type="button" data-view="impact-small">1個の違和感発見と修正の影響範囲（小）</button></li>
-    <li><button type="button" data-view="impact-large">1個の違和感発見と修正の影響範囲（大）</button></li>
+    <li><button type="button" data-view="impact">1個の違和感発見と修正の影響範囲</button></li>
     <li><button type="button" data-view="close-combat">顧客接近戦</button></li>
     <li><button type="button" data-view="asis">ASIS主体の現新比較</button></li>
     <li><button type="button" data-view="routine">定型作業・非定型作業</button></li>
@@ -188,6 +191,10 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
     <label title="要件定義と設計の要素キューブに、Excel ブックを10冊ずつ出す"><input type="checkbox" id="docs"> ドキュメント表現</label>
     <label title="現場の熟練者の手のひらから一本の血管が伸びて、実装成果物に張り巡らされている状態。オンのあいだは箱を回せない"><input type="checkbox" id="cap"> 熟練者<svg class="vessel" viewBox="0 0 20 20" aria-hidden="true"><path stroke-width="2.4" d="M2 18C6 15 7 11 10 9"/><path stroke-width="1.5" d="M10 9C12 7 14 6 18 3M7 13C10 13 13 14 17 13M10 9C9 6 10 4 9 2"/><path stroke-width=".9" d="M14 5.500L18 8M13 13.500L15 17M9.500 5L6 3M5 15L2 12"/></svg></label>
     <label title="DB設計・データ移行・UAT・ビジネスロジックの4つだけを半透明で出し、そのあいだの相互の関わりを緑とオレンジの棒で示す"><input type="checkbox" id="rel"> 相互連関<svg class="rel" viewBox="0 0 30 20" aria-hidden="true"><path stroke="#23994a" stroke-width="2" d="M4 6H15"/><path stroke="#ee8212" stroke-width="2" d="M15 14H26"/><circle fill="#23994a" cx="4" cy="6" r="3.4"/><circle fill="#23994a" cx="15" cy="6" r="3.4"/><circle fill="#ee8212" cx="15" cy="14" r="3.4"/><circle fill="#ee8212" cx="26" cy="14" r="3.4"/></svg></label>
+    <div class="relstate" id="rel-state" role="radiogroup" aria-label="不整合を解消する前か後か" hidden>
+      <label><input type="radio" name="relstate" id="rel-before"> 不整合解消前</label>
+      <label><input type="radio" name="relstate" id="rel-after" checked> 解消後</label>
+    </div>
     </div>
     </details>
   </div>
@@ -421,11 +428,15 @@ const cellOf = name => [...TOPICS].find(([, t]) => t === name)[0].split('|')[1].
 const REL = ['ビジネスロジック', 'データ移行', 'DB設計', 'UAT'].map(cellOf);
 const isRel = idx => REL.some(v => `${v}` === `${idx}`);
 const GREEN = '#23994a', ORANGE = '#ee8212';
-const LINKS = [   // [色, [REL の番号, x, y, z], …]。並んだ順に棒でつなぐ
-  [GREEN,  [0, .25, .35, .70], [1, .40, .45, .75], [2, .20, .45, .70]],
-  [ORANGE, [1, .50, .75, .45], [2, .75, .30, .45], [3, .60, .40, .45]],
+const relAfter = document.getElementById('rel-after'), relBefore = document.getElementById('rel-before'), relState = document.getElementById('rel-state');
+const showRel = () => { relState.hidden = !relOn.checked; };
+const setRelState = after => { relAfter.checked = after; relBefore.checked = !after; };
+// 玉の 5 つめが 1 のところは、相手ときれいに一致していない。「不整合解消前」では赤い × を付ける。基準は DB設計なので、× は DB設計でないほうに付ける
+const LINKS = [   // [色, [REL の番号, x, y, z, 不一致], …]。並んだ順に棒でつなぐ
+  [GREEN,  [0, .25, .35, .70, 1], [1, .40, .45, .75], [2, .20, .45, .70]],
+  [ORANGE, [1, .50, .75, .45, 1], [2, .75, .30, .45], [3, .60, .40, .45]],
   [ORANGE, [0, .70, .65, .30], [1, .75, .30, .25]],
-  [GREEN,  [2, .60, .72, .60], [3, .40, .75, .30]],
+  [GREEN,  [2, .60, .72, .60], [3, .40, .75, .30, 1]],
 ];
 function drawRelation(c, V) {
   const cs = c.n / G;
@@ -455,18 +466,59 @@ function drawRelation(c, V) {
   // 棒と玉。奥のつながりから描く。白いふちを付けて、重なっても前後が分かるようにする
   const links = LINKS.map(([color, ...nodes]) => {
     const pts = nodes.map(([i, ...at]) => V.R(cellBox(c, REL[i])[0].map((v, k) => v + at[k] * cs)));
-    return {color, pts, z: pts.reduce((sum, p) => sum + p[2], 0) / pts.length};
+    return {color, pts, bad: nodes.map(n => n[4]), z: pts.reduce((sum, p) => sum + p[2], 0) / pts.length};
   }).sort((v, w) => v.z - w.z);
-  for (const {color, pts} of links) {
+  const crosses = [];
+  for (const {color, pts, bad} of links) {
     const at = pts.map(p => V.P(p)), size = cs * camera(pts[0]);
     const bar = (width, style) => { g.strokeStyle = style; g.lineWidth = width; g.beginPath(); at.forEach((v, k) => k ? g.lineTo(...v) : g.moveTo(...v)); g.stroke(); };
     bar(Math.max(3, size * .11), '#fff'); bar(Math.max(2, size * .065), color);
     at.forEach((v, k) => {
+      const r = Math.max(2.5, cs * camera(pts[k]) * .11);
       g.fillStyle = color; g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, size * .025);
-      g.beginPath(); g.arc(...v, Math.max(2.5, cs * camera(pts[k]) * .11), 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.arc(...v, r, 0, 7); g.fill(); g.stroke();
+      if (bad[k]) crosses.push([v, Math.max(5, r * 1.2)]);
     });
   }
   paint(front, .16, 'rgba(20,20,20,.7)');
+  // 赤い × は、面の色に沈まないよう、いちばん上に描く
+  if (!relAfter.checked) for (const [[x, y], r] of crosses) {
+    g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r);
+    g.strokeStyle = '#fff'; g.lineWidth = r * .8; g.stroke();
+    g.strokeStyle = '#d5121b'; g.lineWidth = r * .46; g.stroke();
+  }
+}
+// 相互連関の題名。4 つの要素キューブの横にいつも出して、細い線で結ぶ。
+// 縦に並ぶ 3 つは箱の空いている側へ、UAT は縦の並びから張り出している側へ出す
+function drawRelLabels(c) {
+  const V = view(c), fs = Math.round(Math.max(10, Math.min(13, u * .3))), bh = fs + 7;
+  const tags = REL.map(idx => {
+    const [lo, hi] = cellBox(c, idx);
+    const xs = [0, 1, 2, 3, 4, 5, 6, 7].map(m => V.P(V.R(lo.map((v, k) => (m >> k) & 1 ? hi[k] : v)))[0]);
+    return {idx, name: titleOf(idx), mid: V.P(V.R(lo.map((v, k) => (v + hi[k]) / 2))), left: Math.min(...xs), right: Math.max(...xs)};
+  });
+  const column = tags[0].mid[0], colSide = column >= c.x - u * .2 ? -1 : 1, uatSide = tags[3].mid[0] >= column - 1 ? 1 : -1;
+  tags.forEach((t, k) => { t.side = k === 3 ? uatSide : colSide; });
+  g.save();
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? Math.min(...tags.map(t => t.left)) - 6 : Math.max(...tags.map(t => t.right)) + 6;
+    let floor = -Infinity;
+    for (const t of tags.filter(t => t.side === side).sort((v, w) => v.mid[1] - w.mid[1])) {
+      const on = `${c.pick}` === `${t.idx}`;
+      g.font = `${on ? 'bold ' : ''}${fs}px Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans",sans-serif`;
+      const w = g.measureText(t.name).width + 8, y = Math.max(t.mid[1], floor + bh + 2);
+      const x = Math.max(2, Math.min(W - w - 2, side < 0 ? edge - w : edge));
+      floor = y;
+      g.strokeStyle = 'rgba(20,20,20,.55)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(side < 0 ? x + w : x, y); g.lineTo(side < 0 ? t.left : t.right, t.mid[1]); g.stroke();
+      g.fillStyle = on ? '#cfe9fb' : '#fff'; g.beginPath();
+      g.roundRect ? g.roundRect(x, y - bh / 2, w, bh, 4) : g.rect(x, y - bh / 2, w, bh);
+      g.fill(); g.stroke();
+      g.fillStyle = '#141414'; g.fillText(t.name, x + 4, y + 1);
+    }
+  }
+  g.restore();
 }
 
 function draw(c) {
@@ -880,10 +932,11 @@ function render() {
   cubes.forEach((c, i) => { if (visible(i)) draw(c); });
   if (linked) threads(views, true);
   if (veins) drawVessels(true);
+  if (relOn.checked) cubes.forEach((c, i) => { if (visible(i)) drawRelLabels(c); });
   drawSight();
   drawCust();
   drawFlow();
-  if (hover) drawTopic(hover);
+  if (hover && !relOn.checked) drawTopic(hover);   // 相互連関では題名をいつも出しているので、浮かび上がる題は出さない
 }
 
 // ---- 視界パターン。① なし、② 要件定義と基本・詳細設計（小と中）を左上の光源から、③ 実装（大）を真上の光源から照らし、ほかは暗くする
@@ -1263,7 +1316,7 @@ const spin = (x, y) => {
 const backBtn = document.getElementById('back'), past = [], KEEP = 5;
 const snapshot = () => ({
   cubes: cubes.map(c => ({only: c.only, mode: c.mode, grow: c.grow, pick: c.pick})),
-  flat: flat.checked, solo, odd: oddity.checked, level: oddLevel, grade: grade.checked, cust: cust.checked, jun: jun.checked, gyaku: gyaku.checked, cap: cap.checked, rel: relOn.checked, doc: docRange.value, docs: docsOn.checked, sight, view: document.body.dataset.view || null});
+  flat: flat.checked, solo, odd: oddity.checked, level: oddLevel, grade: grade.checked, cust: cust.checked, jun: jun.checked, gyaku: gyaku.checked, cap: cap.checked, rel: relOn.checked, after: relAfter.checked, doc: docRange.value, docs: docsOn.checked, sight, view: document.body.dataset.view || null});
 // patch は、チェックボックスのように操作がもう反映されたあとで覚えるときに、反映前の値を渡す
 function remember(patch) {
   past.push({...snapshot(), ...patch});
@@ -1291,9 +1344,24 @@ docsOn.addEventListener('change', () => { remember({docs: !docsOn.checked}); cv.
 relOn.addEventListener('change', () => {
   remember({rel: !relOn.checked});
   closeMenu(); hover = null;
-  if (relOn.checked) cubes.forEach(c => { c.only = null; c.mode = null; c.grow = 0; c.pick = null; });
+  if (relOn.checked) { cubes.forEach(c => { c.only = null; c.mode = null; c.grow = 0; c.pick = null; }); setRelState(true); }   // オンにした直後は「解消後」
+  showRel(); place();
   cv.focus();
 });
+for (const r of [relBefore, relAfter]) r.addEventListener('change', () => { remember({after: r !== relAfter}); cv.focus(); });
+// 「領域間で齟齬」の見え方。相互連関を出して、不整合を解消する前にする
+function showMismatch() {
+  closeMenu(); hover = null;
+  setSolo(null);
+  cubes.forEach(c => { c.only = null; c.mode = null; c.grow = 0; c.pick = null; });
+  relOn.checked = true; setRelState(false); showRel();
+  more.open = !matchMedia('(max-width:700px)').matches;   // 狭い画面では、開くとキューブが隠れるので、たたんだままにする
+  setView('mismatch');
+  place(); drawn = '';
+}
+// 物語（ナレーション）の仕組みは、使うときに一度だけ読み込む
+let storyLoading = null;
+const loadStory = () => storyLoading ??= import('./story/story.js').catch(e => console.error('物語モードを読み込めない', e));
 // 「その他」（ドキュメント表現と熟練者）は、たたんでおく。開け閉めするとチェック欄の高さが変わるので、置き直す
 const more = document.querySelector('.more');
 more.addEventListener('toggle', place);
@@ -1317,7 +1385,7 @@ backBtn.addEventListener('click', () => {
   setSight(s.sight);
   setDoc(s.doc);
   docsOn.checked = s.docs;
-  relOn.checked = s.rel;
+  relOn.checked = s.rel; setRelState(s.after); showRel();
   setView(s.view);
   backBtn.disabled = !past.length;
 });
@@ -1422,8 +1490,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidd
 
 // 「デフォルトに戻す」。開いたときと同じ状態にする
 document.getElementById('reset').addEventListener('click', () => {
-  closeMenu();
   remember();   // デフォルトに戻したことも「戻る」で取り消せる
+  toDefault();
+});
+function toDefault() {
+  closeMenu();
   cubes.forEach(c => { c.q = BASE; c.only = null; c.mode = null; c.grow = 0; c.pick = null; });
   yaw = yawOf(BASE); pitch = PITCH0; vx = vy = 0;
   flat.checked = true;
@@ -1435,10 +1506,10 @@ document.getElementById('reset').addEventListener('click', () => {
   setSight('none');
   setDoc(0);
   docsOn.checked = false;
-  relOn.checked = false;
+  relOn.checked = false; setRelState(true); showRel();
   more.open = false;
   setView(null);
-});
+}
 
 cv.addEventListener('pointerdown', e => {
   if (held) return;
@@ -1488,15 +1559,15 @@ function frame(now) {
   bookN = docRange.value / 10;   // つまみの値がそのまま冊数（アニメーションはしない）。10 冊を超える分が設計
   // 描くものが前のフレームと同じなら描き直さない（おかしさで面が多いと重いので、止まっているあいだは休む）
   const sig = JSON.stringify([cubes.map(c => [c.q.map(v => v.toFixed(5)), `${c.only}`, `${c.pick}`, c.mode, c.grow.toFixed(3)]),
-    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3), booksOn, bookN, relOn.checked,
+    fade.toFixed(3), shown, custT.toFixed(3), flowT.toFixed(3), flowShown, oddLevel, oddity.checked, grade.checked, solo, W, H, dpr, u, cap.checked, capT.toFixed(3), booksOn, bookN, relOn.checked, relAfter.checked,
     hover && [hover.text, hover.face, `${hover.idx}`, Math.min(1, (now - hover.t0) / 250).toFixed(2)]]);
   if (sig !== drawn) { render(); drawn = sig; }
 }
 let drawn = '';
 
-// ---- 物語モード。?story を付けて開いたときだけ、story/story.js を読み込み、画面を動かす口を渡す。
+// ---- 物語モード。?story を付けて開いたときと、サイトマップの「領域間で齟齬」を選んだときに story/story.js を読み込み、画面を動かす口を渡す。
 // story.js は画面の中に作り物のカーソルを描き、ここの口を通して、ドラッグやクリックと同じことをする
-if (Q.has('story')) {
+if (!demo) {
   const client = ([x, y]) => { const r = cv.getBoundingClientRect(); return [r.left + x, r.top + y]; };
   window.GC = {
     // 箱 i の小箱 idx の、こちらを向いた外側の面の真ん中（画面の座標）。見えていなければ null
@@ -1524,10 +1595,12 @@ if (Q.has('story')) {
     hoverAt(x, y) { updateHover(x, y); },
     unhover() { hover = null; },
     clickCanvas(x, y) { openMenu(x, y); },
-    setStory(s) { if (cap.checked) setCap(false); relOn.checked = false; story = s; flawCache.clear(); drawn = ''; },   // 物語は箱を回すので、毛細血管は外す
+    setStory(s) { if (cap.checked) setCap(false); relOn.checked = false; showRel(); story = s; flawCache.clear(); drawn = ''; },   // 物語は箱を回すので、毛細血管は外す
     setPad(n) { if (pad !== n) { pad = n; place(); } },
+    // 「領域間で齟齬」のナレーションの出だし。ふだんの画面に戻してから、相互連関の「不整合解消前」にする
+    showMismatch() { remember(); toDefault(); showMismatch(); },
   };
-  import('./story/story.js').catch(e => console.error('物語モードを読み込めない', e));
+  if (Q.has('story')) loadStory();
 }
 
 if (demo) {
@@ -1551,8 +1624,15 @@ if (demo) {
   // サイトマップの「見え方」。押すと選んだ印を付け、body の data-view に入れる（押したあとの動きはまだ決めていない）
   const views = [...document.querySelectorAll('nav [data-view]')];
   views.forEach(b => b.addEventListener('click', () => {
-    if (document.body.dataset.view === b.dataset.view) return;
+    const now = document.body.dataset.view;
+    if (b.dataset.view === 'mismatch') {
+      if (now !== 'mismatch' || !relOn.checked || relAfter.checked) { remember(); showMismatch(); }
+      loadStory();   // ナレーションの再生ボタンを出す
+      return;
+    }
+    if (now === b.dataset.view) return;
     remember();
+    if (now === 'mismatch') { relOn.checked = false; showRel(); }
     setView(b.dataset.view);
   }));
   new ResizeObserver(place).observe(cv);
