@@ -71,5 +71,13 @@ window.SLIDES = [
   "pdf": "pdf/BRICK_プロジェクト依存関係.pdf",
   "pages": 13,
   "bytes": 889116
+ },
+ {
+  "id": "pod-propulsion",
+  "title": "ポッド推進 ― 舵をなくして、ポッドを回す",
+  "note": "",
+  "pdf": "pdf/ポッド推進_小さな発明がデファクトを変える.pdf",
+  "pages": 7,
+  "bytes": 555701
  }
 ];
