@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>プロジェクト・レイヤー配線</title>
+<style>
+/* VOICE 手で触って見せるおもちゃ（Grid Cubes と並べて使う）
+   IDEA フロント・ビジネスロジック・DB・インフラの4層に、16個の箱と配線を置く。
+        最初は箱も配線も無秩序。右ボタンで 直線化 → 分類 → 冗長・多重の排除 と進めると、絡まりが解けていく
+   PICTURE A4 横の紙。層を横線で区切る。箱は番号つきの四角、配線は両端に端子（丸）をもつ線
+   COLOUR うっすらグレーの地、白い紙と黒いインク。緑=モジュールの依存、オレンジ=データの依存、赤=外す配線
+   TYPE メイリオ（素直な角ゴシック） LAYOUT 上に題と段階ボタン、まん中に紙、下に説明 */
+:root{color-scheme:light;--bg:#f4f4f2;--line:#d6d6d2;--ink:#222;--green:#2e9e5b;--orange:#ec8a1c;--red:#d81e1e}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px) 4px}
+h1{flex:1;margin:0;font-size:18px;font-weight:700}
+.spacer{flex:1}
+.phase{display:flex;align-items:center;gap:10px}
+.phase .mid{display:flex;flex-direction:column;align-items:center;min-width:17em}
+#name{font-size:30px;font-weight:700;line-height:1.25;white-space:nowrap}
+#stat{font-size:14px;color:#666;line-height:1.3}
+.arrow{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;cursor:pointer;font-size:22px;color:var(--ink)}
+.arrow:hover{background:rgba(0,0,0,.08)}
+.arrow:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.arrow:disabled{opacity:.3;cursor:default;background:none}
+.dots{display:flex;gap:8px;margin-top:2px}
+.dots button{all:unset;box-sizing:border-box;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);cursor:pointer;background:#fff}
+.dots button[aria-current=true]{background:var(--ink)}
+.dots button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px max(3vw,16px);overflow:hidden}
+#paper{display:block;flex:none;background:#fff;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.14);font-family:inherit}
+#paper .box{cursor:default}
+#paper .box rect{fill:#fff;stroke:var(--ink);stroke-width:2.2}
+#paper .box text{font-size:30px;text-anchor:middle;fill:var(--ink);pointer-events:none}
+#paper .w{fill:none;stroke-linejoin:round;stroke-linecap:round}
+footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+#cap{margin:0;font-size:17px;text-align:center;max-width:64em;min-height:3.1em;text-wrap:balance}
+.legend{display:flex;flex-wrap:wrap;gap:2px 22px;justify-content:center;font-size:14px;color:#555}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:26px;height:12px;overflow:visible}
+.note{margin:0;font-size:13px;color:#888}
+@media (max-width:700px){
+  header{flex-wrap:wrap;padding-top:8px}
+  h1{flex:1 0 100%;font-size:16px}
+  .spacer{display:none}
+  .phase{width:100%;justify-content:center}
+  .phase .mid{min-width:0;flex:1}
+  #name{font-size:24px}
+  #cap{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>プロジェクト・レイヤー配線</h1>
+  <div class="phase">
+    <button type="button" class="arrow" id="prev" aria-label="前の段階へ">◀</button>
+    <div class="mid">
+      <output id="name" aria-live="polite"></output>
+      <span id="stat"></span>
+      <div class="dots" id="dots"></div>
+    </div>
+    <button type="button" class="arrow" id="next" aria-label="次の段階へ">▶</button>
+  </div>
+  <div class="spacer"></div>
+</header>
+<main><svg id="paper" viewBox="0 0 1188 840" role="img" aria-label="フロント、ビジネスロジック、DB、インフラの4層に、番号つきの16個の箱と配線を置いた図"></svg></main>
+<footer>
+  <p id="cap"></p>
+  <div class="legend">
+    <span><svg viewBox="0 0 26 12"><circle cx="6" cy="6" r="5" fill="#222"/></svg>依存する側</span>
+    <span><svg viewBox="0 0 26 12"><circle cx="6" cy="6" r="4.2" fill="#fff" stroke="#222" stroke-width="2"/></svg>依存される側</span>
+    <span><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="#2e9e5b" stroke-width="3" stroke-linecap="round"/></svg>モジュールの依存</span>
+    <span><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="#ec8a1c" stroke-width="3" stroke-linecap="round"/></svg>データの依存</span>
+  </div>
+  <p class="note">箱と配線は、考え方を見せるための例です。</p>
+</footer>
+<script>
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const W = 1188, H = 840, BW = 78, BH = 50, RH = 210, K = 96, N = 16;
+const CIRC = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯'.split('');
+const LAYERS = ['フロント', 'ビジネスロジック', 'DB', 'インフラ'];
+const PHASES = ['混乱', '直線化', '分類', '冗長・多重の排除'];
+const CAPS = [
+  'モジュールの依存もデータの依存も、思いつくままに結線した状態です。どの箱がどの箱に刺さっているのか、目で追えません。',
+  '箱の位置も、配線の刺さり先も、そのままです。ぐにゃぐにゃした線を、直線と直角だけにそろえました。',
+  '箱を、フロント・ビジネスロジック・DB・インフラの4つの層に置き直しました。配線は、上の層から下の層へ、または同じ層の中を向かいます。',
+  '同じ相手への二重の配線と、ほかの箱を経由すれば足りる近道の配線を外しました。34本が22本になります。'
+];
+const CLR = { M: [46, 158, 91], D: [236, 138, 28] };
+const RED = [216, 30, 30];
+
+// ---- データ。箱は 0〜15（番号は +1）。配線は a が b に依存する。M=モジュール、D=データ
+const ROW = [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
+const COLX = [210, 320, 650, 980, 210, 430, 650, 870, 1080, 320, 540, 760, 1080, 430, 650, 900];
+const rowY = r => r * RH + RH / 2;
+const POS = COLX.map((x, i) => [x, rowY(ROW[i])]);
+const COL = COLX.map((x, i) => COLX.filter((y, j) => ROW[j] === ROW[i] && y < x).length);
+const E = (a, b, t, k) => ({ a: a - 1, b: b - 1, t, k: k || null });
+const WIRES = [
+  E(1, 5, 'M'), E(2, 5, 'M'), E(2, 6, 'M'), E(3, 7, 'M'), E(4, 8, 'M'), E(4, 9, 'M'),
+  E(5, 6, 'M'), E(6, 7, 'M'), E(8, 9, 'M'),
+  E(5, 10, 'D'), E(6, 10, 'D'), E(6, 11, 'D'), E(7, 11, 'D'), E(7, 12, 'D'), E(8, 12, 'D'), E(9, 13, 'D'),
+  E(10, 14, 'D'), E(11, 14, 'D'), E(12, 15, 'D'), E(13, 16, 'D'),
+  E(5, 15, 'M'), E(9, 16, 'M'),
+  // 近道: ほかの箱を経由すれば足りる配線
+  E(1, 10, 'D', '近道'), E(2, 11, 'D', '近道'), E(3, 12, 'D', '近道'), E(4, 13, 'D', '近道'),
+  E(5, 7, 'M', '近道'), E(6, 14, 'D', '近道'), E(7, 15, 'D', '近道'),
+  // 二重: 同じ相手への重複
+  E(5, 10, 'D', '二重'), E(7, 11, 'D', '二重'), E(9, 13, 'D', '二重'), E(11, 14, 'D', '二重'), E(2, 5, 'M', '二重')
+];
+const WN = WIRES.length;
+const KEPT = WIRES.map((w, i) => i).filter(i => !WIRES[i].k);
+
+// ---- 道具
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const seg = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
+
+// 弧長で一様に K 点へ
+function resampleUniform(poly) {
+  const cum = [0];
+  for (let i = 1; i < poly.length; i++) cum.push(cum[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]));
+  const L = cum[cum.length - 1] || 1, out = new Float64Array(2 * K);
+  let s = 1;
+  for (let j = 0; j < K; j++) {
+    const d = L * j / (K - 1);
+    while (s < poly.length - 1 && cum[s] < d) s++;
+    const seglen = (cum[s] - cum[s - 1]) || 1, t = clamp((d - cum[s - 1]) / seglen, 0, 1);
+    out[2 * j] = lerp(poly[s - 1][0], poly[s][0], t);
+    out[2 * j + 1] = lerp(poly[s - 1][1], poly[s][1], t);
+  }
+  return out;
+}
+// 折れ線の角を厳密に残したまま K 点へ
+function resampleCorners(poly) {
+  const P = [poly[0]];
+  for (let i = 1; i < poly.length; i++) {
+    const p = P[P.length - 1];
+    if (Math.hypot(poly[i][0] - p[0], poly[i][1] - p[1]) > 1e-6) P.push(poly[i]);
+  }
+  const S = P.length - 1, out = new Float64Array(2 * K);
+  if (S < 1) { for (let j = 0; j < K; j++) { out[2 * j] = P[0][0]; out[2 * j + 1] = P[0][1]; } return out; }
+  const len = [];
+  let L = 0;
+  for (let i = 0; i < S; i++) { len.push(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])); L += len[i]; }
+  const n = len.map(l => Math.max(1, Math.floor((K - 1) * l / L)));
+  let sum = n.reduce((a, b) => a + b, 0);
+  while (sum < K - 1) { let b = 0; for (let i = 1; i < S; i++) if (len[i] / n[i] > len[b] / n[b]) b = i; n[b]++; sum++; }
+  while (sum > K - 1) { let b = -1; for (let i = 0; i < S; i++) if (n[i] > 1 && (b < 0 || len[i] / n[i] < len[b] / n[b])) b = i; if (b < 0) break; n[b]--; sum--; }
+  let j = 0;
+  for (let i = 0; i < S; i++) {
+    for (let k = 0; k < n[i]; k++, j++) {
+      const t = k / n[i];
+      out[2 * j] = lerp(P[i][0], P[i + 1][0], t);
+      out[2 * j + 1] = lerp(P[i][1], P[i + 1][1], t);
+    }
+  }
+  out[2 * j] = P[S][0]; out[2 * j + 1] = P[S][1];
+  return out;
+}
+function catmull(P, n = 18) {
+  const out = [], g = i => P[clamp(i, 0, P.length - 1)];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+    for (let s = 0; s < n; s++) {
+      const t = s / n, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(k => .5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+    }
+  }
+  out.push(P[P.length - 1]);
+  return out;
+}
+
+// ---- 段階 0・1: 無秩序な配置
+function chaosBoxes(seed) {
+  const R = rng(seed), out = [];
+  for (let i = 0; i < N; i++) {
+    let p;
+    for (let n = 0; n < 800; n++) {
+      p = [180 + R() * 930, 48 + R() * 744];
+      if (out.every(q => Math.abs(q[0] - p[0]) >= 118 || Math.abs(q[1] - p[1]) >= 84)) break;
+    }
+    out.push(p);
+  }
+  return out;
+}
+function sideAnchor(c, s, off) {
+  const [cx, cy] = c;
+  if (s === 0) return { x: cx + off * (BW / 2 - 8), y: cy - BH / 2, nx: 0, ny: -1 };
+  if (s === 1) return { x: cx + BW / 2, y: cy + off * (BH / 2 - 8), nx: 1, ny: 0 };
+  if (s === 2) return { x: cx + off * (BW / 2 - 8), y: cy + BH / 2, nx: 0, ny: 1 };
+  return { x: cx - BW / 2, y: cy + off * (BH / 2 - 8), nx: -1, ny: 0 };
+}
+function spaghetti(a, b, R) {
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, px = -uy, py = ux;
+  const la = 26 + R() * 34, lb = 26 + R() * 34;
+  const P = [[a.x, a.y], [a.x + a.nx * la, a.y + a.ny * la]];
+  const m = 2 + (R() < .6 ? 1 : 0);
+  for (let k = 1; k <= m; k++) {
+    const f = k / (m + 1) + (R() - .5) * .2, d = (R() < .5 ? -1 : 1) * (70 + R() * 240);
+    P.push([a.x + (b.x - a.x) * f + px * d + ux * (R() - .5) * 140, a.y + (b.y - a.y) * f + py * d + uy * (R() - .5) * 140]);
+  }
+  P.push([b.x + b.nx * lb, b.y + b.ny * lb], [b.x, b.y]);
+  P.forEach(p => { p[0] = clamp(p[0], 14, W - 14); p[1] = clamp(p[1], 14, H - 14); });
+  return resampleUniform(catmull(P));
+}
+function orthChaos(a, b, R) {
+  const a1 = { x: a.x + a.nx * 16, y: a.y + a.ny * 16 }, b1 = { x: b.x + b.nx * 16, y: b.y + b.ny * 16 };
+  const style = a.nx !== 0 ? (R() < .8 ? 0 : 1) : (R() < .8 ? 1 : 0);
+  let mid;
+  if (style === 0) { const mx = lerp(a1.x, b1.x, .25 + R() * .5); mid = [[mx, a1.y], [mx, b1.y]]; }
+  else { const my = lerp(a1.y, b1.y, .25 + R() * .5); mid = [[a1.x, my], [b1.x, my]]; }
+  return resampleCorners([[a.x, a.y], [a1.x, a1.y], ...mid, [b1.x, b1.y], [b.x, b.y]]);
+}
+
+// ---- 段階 2・3: 層に置き直した直交配線
+function crossCount(s1, s2) {
+  let c = 0;
+  for (const a of s1) for (const b of s2) {
+    if ((a[0] === a[2] && a[1] === a[3]) || (b[0] === b[2] && b[1] === b[3])) continue;
+    const av = a[0] === a[2], bv = b[0] === b[2];
+    if (av === bv) {
+      if (av && Math.abs(a[0] - b[0]) < 1) {
+        const lo = Math.max(Math.min(a[1], a[3]), Math.min(b[1], b[3])), hi = Math.min(Math.max(a[1], a[3]), Math.max(b[1], b[3]));
+        if (hi > lo + .5) c += 3;
+      }
+      continue;
+    }
+    const v = av ? a : b, h = av ? b : a;
+    if (Math.min(h[0], h[2]) < v[0] && v[0] < Math.max(h[0], h[2]) && Math.min(v[1], v[3]) < h[1] && h[1] < Math.max(v[1], v[3])) c++;
+  }
+  return c;
+}
+function layered(idxs) {
+  const O = idxs.map(i => ({ i, w: WIRES[i], ra: ROW[WIRES[i].a], rb: ROW[WIRES[i].b] }));
+  O.forEach(o => {
+    const w = o.w;
+    if (o.ra === o.rb) {
+      if (Math.abs(COL[w.a] - COL[w.b]) === 1) { o.kind = 'side'; o.sa = COLX[w.b] > COLX[w.a] ? 1 : 3; o.sb = 4 - o.sa; }
+      else { o.kind = 'over'; o.sa = o.sb = 0; }
+    } else { o.kind = o.rb === o.ra + 1 ? 'adj' : 'skip'; o.sa = 2; o.sb = 0; }
+  });
+  // 辺ごとの端子。相手の位置の順に並べる
+  const groups = new Map();
+  O.forEach((o, n) => {
+    [['a', o.sa], ['b', o.sb]].forEach(([e, s]) => {
+      const box = o.w[e], other = o.w[e === 'a' ? 'b' : 'a'], key = box * 4 + s;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ o, e, box, s, n, k: s % 2 === 0 ? COLX[other] : POS[other][1] });
+    });
+  });
+  groups.forEach(g => {
+    g.sort((p, q) => p.k - q.k || p.n - q.n);
+    const cnt = g.length;
+    g.forEach((m, j) => {
+      const vert = m.s % 2 === 0;
+      const sp = vert ? Math.min(14, (BW - 18) / Math.max(1, cnt - 1)) : Math.min(12, (BH - 14) / Math.max(1, cnt - 1));
+      const off = (j - (cnt - 1) / 2) * sp, [cx, cy] = POS[m.box];
+      m.o['p' + m.e] = m.s === 0 ? { x: cx + off, y: cy - BH / 2 } : m.s === 2 ? { x: cx + off, y: cy + BH / 2 }
+        : m.s === 1 ? { x: cx + BW / 2, y: cy + off } : { x: cx - BW / 2, y: cy + off };
+    });
+  });
+  // 帯の隙間を通る区間（トラック）
+  const freeAt = (x, r1, r2) => {
+    for (let j = 0; j < N; j++) if (ROW[j] >= r1 && ROW[j] <= r2 && Math.abs(x - COLX[j]) < BW / 2 + 10) return false;
+    return true;
+  };
+  const items = [[], [], []], usedXf = [];
+  O.forEach(o => {
+    const A = o.pa, B = o.pb;
+    if (o.kind === 'side') o.it = [];
+    else if (o.kind === 'adj') o.it = [{ o, dir: 'down', x1: A.x, x2: B.x, g: o.ra }];
+    else if (o.kind === 'over') o.it = [{ o, dir: 'up', x1: A.x, x2: B.x, g: o.ra - 1 }];
+    else if (freeAt(B.x, o.ra + 1, o.rb - 1)) o.it = [{ o, dir: 'down', x1: A.x, x2: B.x, g: o.ra }];
+    else if (freeAt(A.x, o.ra + 1, o.rb - 1)) o.it = [{ o, dir: 'down', x1: A.x, x2: B.x, g: o.rb - 1 }];
+    else {
+      let best = 1150, bc = 1e9;
+      for (let x = 170; x <= 1120; x += 4) {
+        if (!freeAt(x, o.ra + 1, o.rb - 1) || usedXf.some(u => Math.abs(u - x) < 12)) continue;
+        const c = Math.abs(x - A.x) + Math.abs(x - B.x) + .01 * Math.abs(x - B.x);
+        if (c < bc) { bc = c; best = x; }
+      }
+      usedXf.push(best); o.xf = best;
+      o.it = [{ o, dir: 'down', x1: A.x, x2: best, g: o.ra }, { o, dir: 'down', x1: best, x2: B.x, g: o.rb - 1 }];
+    }
+    o.it.forEach(t => items[t.g].push(t));
+  });
+  items.forEach((arr, g) => {
+    if (!arr.length) return;
+    const top = rowY(g) + BH / 2, bot = rowY(g + 1) - BH / 2, n = arr.length;
+    const sp = Math.min(12, (bot - top - 34) / Math.max(1, n - 1)), mid = (top + bot) / 2;
+    const ys = arr.map((_, k) => mid + (k - (n - 1) / 2) * sp);
+    const shape = (t, y) => t.dir === 'down'
+      ? [[t.x1, top, t.x1, y], [t.x1, y, t.x2, y], [t.x2, y, t.x2, bot]]
+      : [[t.x1, bot, t.x1, y], [t.x1, y, t.x2, y], [t.x2, y, t.x2, bot]];
+    const placed = [], taken = new Set();
+    [...arr].sort((p, q) => Math.abs(q.x2 - q.x1) - Math.abs(p.x2 - p.x1)).forEach(t => {
+      let best = -1, bc = 1e9;
+      ys.forEach((y, k) => {
+        if (taken.has(k)) return;
+        const s1 = shape(t, y);
+        let c = 0;
+        placed.forEach(p => { c += crossCount(s1, shape(p.t, p.y)); });
+        if (c < bc) { bc = c; best = k; }
+      });
+      taken.add(best); t.y = ys[best]; placed.push({ t, y: t.y });
+    });
+  });
+  const out = new Array(WN).fill(null);
+  O.forEach(o => {
+    const A = o.pa, B = o.pb;
+    let v;
+    if (o.kind === 'side') v = A.y === B.y ? [[A.x, A.y], [B.x, B.y]] : [[A.x, A.y], [(A.x + B.x) / 2, A.y], [(A.x + B.x) / 2, B.y], [B.x, B.y]];
+    else if (o.it.length === 1) v = [[A.x, A.y], [A.x, o.it[0].y], [B.x, o.it[0].y], [B.x, B.y]];
+    else v = [[A.x, A.y], [A.x, o.it[0].y], [o.xf, o.it[0].y], [o.xf, o.it[1].y], [B.x, o.it[1].y], [B.x, B.y]];
+    out[o.i] = resampleCorners(v);
+  });
+  return out;
+}
+
+// ---- 4つの段階の目標
+const CH = chaosBoxes(20261219);
+const Rs = rng(7), Rp = rng(23), Ro = rng(31);
+const chaosEnds = WIRES.map(w => {
+  const pick = (from, to) => {
+    const dx = to[0] - from[0], dy = to[1] - from[1];
+    const face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+    return Rs() < .55 ? face : Math.floor(Rs() * 4);
+  };
+  const sa = pick(CH[w.a], CH[w.b]), sb = pick(CH[w.b], CH[w.a]);
+  return { a: sideAnchor(CH[w.a], sa, Rs() * 1.6 - .8), b: sideAnchor(CH[w.b], sb, Rs() * 1.6 - .8) };
+});
+const L2 = layered(WIRES.map((_, i) => i));
+const L3 = layered(KEPT);
+const T = [
+  { boxes: CH, L: 0, wires: WIRES.map((w, i) => ({ pts: spaghetti(chaosEnds[i].a, chaosEnds[i].b, Rp), op: 1, red: 0 })) },
+  { boxes: CH, L: 0, wires: WIRES.map((w, i) => ({ pts: orthChaos(chaosEnds[i].a, chaosEnds[i].b, Ro), op: 1, red: 0 })) },
+  { boxes: POS, L: 1, wires: WIRES.map((w, i) => ({ pts: L2[i], op: 1, red: 0 })) },
+  { boxes: POS, L: 1, wires: WIRES.map((w, i) => w.k ? { pts: L2[i], op: 0, red: 1 } : { pts: L3[i], op: 1, red: 0 }) }
+];
+
+// ---- 描画の部品
+const svg = document.getElementById('paper');
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e);
+  return e;
+};
+const gBands = el('g', {}), gWires = el('g', {}), gBoxes = el('g', {}), gTerms = el('g', {});
+const bandRects = [], bandLabels = [];
+for (let i = 0; i < 4; i++) {
+  bandRects.push(el('rect', { x: 0, y: i * RH, width: W, height: RH, fill: i % 2 ? '#eeeeea' : '#f8f8f6', 'fill-opacity': 0 }, gBands));
+  const lab = el('text', { x: 18, y: i * RH + 36, 'font-size': 22, 'font-weight': 700, fill: '#333' }, gBands);
+  lab.textContent = LAYERS[i];
+  bandLabels.push(lab);
+}
+for (let i = 1; i < 4; i++) el('line', { x1: 0, y1: i * RH, x2: W, y2: i * RH, stroke: '#777', 'stroke-width': 1.6 }, gBands);
+const wPath = WIRES.map(() => el('path', { class: 'w' }, gWires));
+const tSrc = WIRES.map(() => el('circle', { r: 5.6 }, gTerms));
+const tDst = WIRES.map(() => el('circle', { r: 4.6, fill: '#fff', 'stroke-width': 2.4 }, gTerms));
+let hot = -1;
+const boxG = [];
+for (let i = 0; i < N; i++) {
+  const g = el('g', { class: 'box' }, gBoxes);
+  el('rect', { x: -BW / 2, y: -BH / 2, width: BW, height: BH, rx: 7 }, g);
+  const t = el('text', { x: 0, y: 1, dy: '.36em' }, g);
+  t.textContent = CIRC[i];
+  g.addEventListener('pointerenter', () => { hot = i; render(); });
+  g.addEventListener('pointerleave', () => { hot = -1; render(); });
+  boxG.push(g);
+}
+
+// ---- 状態と補間
+const clone = s => ({ boxes: s.boxes.map(b => b.slice()), L: s.L, wires: s.wires.map(w => ({ pts: w.pts.slice(), op: w.op, red: w.red })) });
+let phase = 0, S, S0, TG, t0 = 0, raf = 0;
+const DUR = 1200;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+function blend(u) {
+  const e = ease(u);
+  S.L = lerp(S0.L, TG.L, e);
+  for (let i = 0; i < N; i++) { S.boxes[i][0] = lerp(S0.boxes[i][0], TG.boxes[i][0], e); S.boxes[i][1] = lerp(S0.boxes[i][1], TG.boxes[i][1], e); }
+  for (let i = 0; i < WN; i++) {
+    const s = S0.wires[i], t = TG.wires[i], o = S.wires[i];
+    for (let k = 0; k < 2 * K; k++) o.pts[k] = lerp(s.pts[k], t.pts[k], e);
+    const out = t.op < s.op - 1e-9;
+    const ru = out ? seg(u, 0, .45) : seg(u, .4, 1), ou = out ? seg(u, .35, 1) : seg(u, 0, .5);
+    o.op = lerp(s.op, t.op, ease(ou)); o.red = lerp(s.red, t.red, ease(ru));
+  }
+}
+const mix = (c, r) => 'rgb(' + [0, 1, 2].map(k => Math.round(lerp(c[k], RED[k], r))).join(',') + ')';
+
+function render() {
+  bandRects.forEach((r, i) => r.setAttribute('fill-opacity', i % 2 ? S.L : S.L * .6));
+  bandLabels.forEach(t => t.setAttribute('opacity', (.3 + .7 * S.L).toFixed(3)));
+  for (let i = 0; i < N; i++) boxG[i].setAttribute('transform', 'translate(' + S.boxes[i][0].toFixed(1) + ' ' + S.boxes[i][1].toFixed(1) + ')');
+  for (let i = 0; i < WN; i++) {
+    const w = WIRES[i], o = S.wires[i], p = o.pts, inc = hot >= 0 && (w.a === hot || w.b === hot);
+    const dim = hot < 0 ? 1 : inc ? 1 : .12, col = mix(CLR[w.t], o.red), op = (o.op * dim).toFixed(3);
+    let d = 'M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+    for (let k = 1; k < K; k++) d += 'L' + p[2 * k].toFixed(1) + ' ' + p[2 * k + 1].toFixed(1);
+    const pa = wPath[i];
+    pa.setAttribute('d', d); pa.setAttribute('stroke', col); pa.setAttribute('opacity', op);
+    pa.setAttribute('stroke-width', inc ? 3.8 : 2.3);
+    tSrc[i].setAttribute('cx', p[0].toFixed(1)); tSrc[i].setAttribute('cy', p[1].toFixed(1)); tSrc[i].setAttribute('fill', col); tSrc[i].setAttribute('opacity', op);
+    tDst[i].setAttribute('cx', p[2 * K - 2].toFixed(1)); tDst[i].setAttribute('cy', p[2 * K - 1].toFixed(1)); tDst[i].setAttribute('stroke', col); tDst[i].setAttribute('opacity', op);
+  }
+}
+function tick(now) {
+  const u = Math.min(1, (now - t0) / DUR);
+  blend(u); render();
+  raf = u < 1 ? requestAnimationFrame(tick) : 0;
+}
+
+// ---- 操作
+const nameEl = document.getElementById('name'), statEl = document.getElementById('stat'), capEl = document.getElementById('cap');
+const prev = document.getElementById('prev'), next = document.getElementById('next'), dotsEl = document.getElementById('dots');
+const dots = PHASES.map((n, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.setAttribute('aria-label', (i + 1) + '段階め ' + n);
+  b.addEventListener('click', () => go(i));
+  dotsEl.appendChild(b);
+  return b;
+});
+function ui() {
+  nameEl.textContent = PHASES[phase];
+  statEl.textContent = 'BOX 16 ・ 配線 ' + (phase === 3 ? KEPT.length : WN) + ' 本';
+  capEl.textContent = CAPS[phase];
+  prev.disabled = phase === 0; next.disabled = phase === 3;
+  dots.forEach((b, i) => b.setAttribute('aria-current', i === phase ? 'true' : 'false'));
+  svg.setAttribute('data-phase', phase);
+}
+function go(p, instant) {
+  phase = clamp(p, 0, 3); ui();
+  TG = T[phase];
+  if (instant || reduce.matches) { S = clone(TG); render(); return; }
+  S0 = clone(S); t0 = performance.now();
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+prev.addEventListener('click', () => go(phase - 1));
+next.addEventListener('click', () => go(phase + 1));
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') { go(phase - 1); e.preventDefault(); }
+  if (e.key === 'ArrowRight') { go(phase + 1); e.preventDefault(); }
+});
+function fit() {
+  const m = document.querySelector('main'), cs = getComputedStyle(m);
+  const aw = m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const ah = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const w = Math.max(240, Math.min(aw, ah * 297 / 210));
+  svg.style.width = w + 'px'; svg.style.height = (w * 210 / 297) + 'px';
+}
+new ResizeObserver(fit).observe(document.querySelector('main'));
+S = clone(T[0]);
+const q = new URLSearchParams(location.search).get('p');
+fit();
+go(q !== null && /^[0-3]$/.test(q) ? +q : 0, true);
+window.LW = { go, get phase() { return phase; }, T, WIRES };
+</script>
+</body>
+</html>
