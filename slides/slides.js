@@ -77,7 +77,7 @@ window.SLIDES = [
   "title": "ポッド推進 ― 舵をなくして、ポッドを回す",
   "note": "",
   "pdf": "pdf/ポッド推進_小さな発明がデファクトを変える.pdf",
-  "pages": 7,
-  "bytes": 555701
+  "pages": 9,
+  "bytes": 650768
  }
 ];
