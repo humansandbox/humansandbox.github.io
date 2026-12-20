@@ -78,6 +78,6 @@ window.SLIDES = [
   "note": "",
   "pdf": "pdf/ポッド推進_小さな発明がデファクトを変える.pdf",
   "pages": 9,
-  "bytes": 650768
+  "bytes": 651281
  }
 ];
