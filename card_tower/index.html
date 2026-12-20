@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>トランプタワー</title>
+<style>
+/* VOICE 手で触って見せるおもちゃ（Grid Cubes、レイヤー配線と並べて使う）
+   IDEA 機能を1つ作ったり直したりするとき、私たちは下の段の全部を疑わず「たぶんこうだろう」で積んでいる。
+        トランプタワー3つの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
+        1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者が、触ったカードの下を順にたどって見る ／ 4 番外編：熟練工が1階から積む
+        2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1と4にはオーバーレイが無い
+   PICTURE ラシャ（緑のフェルト）の机にカードを立てる。カードは薄い辺に小さな面を斜めに足して、トランプらしく見える程度に描く
+   COLOUR 緑のフェルト、白いカード、腐ったカードは黄緑と茶、熟練者がたどった下の段は青緑
+   TYPE メイリオ LAYOUT 上に題と4つの切り替え、まん中に机、下に説明 */
+:root{color-scheme:light;--bg:#f4f4f2;--ink:#222}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px) 4px;flex-wrap:wrap}
+h1{flex:1 1 auto;margin:0;font-size:17px;font-weight:700;white-space:nowrap}
+.opt{display:flex;flex-wrap:wrap;border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;background:#fff}
+.opt button{all:unset;box-sizing:border-box;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.opt button+button{border-left:1.5px solid var(--ink)}
+.opt button[aria-pressed=true]{background:var(--ink);color:#fff}
+.opt button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px max(3vw,16px);overflow:hidden}
+#stage{display:block;width:100%;height:100%;max-width:calc((100vh - 200px) * 1700 / 860 + 40px);background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18);font-family:inherit;touch-action:none}
+body[data-mode="1"] #stage,body[data-mode="4"] #stage{touch-action:auto}
+footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
+#name{font-size:22px;font-weight:700;line-height:1.3;text-align:center}
+#cap{margin:0;font-size:16px;text-align:center;max-width:62em;min-height:3.1em;text-wrap:balance}
+#stat{font-size:14px;color:#555;min-height:1.5em;text-align:center}
+.note{margin:0;font-size:13px;color:#888;text-align:center}
+
+/* 場面の出し分け */
+#sceneA,#sceneB,#dark,#rim,#tagsRot{display:none}
+body[data-mode="1"] #sceneA,body[data-mode="2"] #sceneA,body[data-mode="3"] #sceneA{display:inline}
+body[data-mode="4"] #sceneB{display:inline}
+body[data-mode="1"] #tagsRot{display:inline}
+body[data-mode="2"] #dark,body[data-mode="3"] #dark,body[data-mode="2"] #rim,body[data-mode="3"] #rim{display:inline}
+body[data-mode="2"] #stage,body[data-mode="3"] #stage{cursor:none}
+#sceneA .cap .edge{stroke:#ffd23f;stroke-width:2.6}
+body[data-mode="3"] .card.anc .edge{stroke:#20e3cf;stroke-width:2.4}
+.ring{display:none}
+body[data-mode="1"] .ring,.ring.on{display:inline}
+.ring circle{fill:none;stroke:#ff5a4d;stroke-width:3;stroke-dasharray:7 5;transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.18);opacity:.55}}
+.stink path{fill:none;stroke:#b9d36a;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:stink 2.6s ease-out infinite}
+.stink path:nth-child(2){animation-delay:.8s}
+.stink path:nth-child(3){animation-delay:1.7s}
+@keyframes stink{0%{opacity:0;transform:translateY(0)}30%{opacity:.8}100%{opacity:0;transform:translateY(-26px)}}
+@media (max-width:700px){
+  h1{flex:1 0 100%;font-size:16px;white-space:normal}
+  #cap{font-size:14px}
+  #name{font-size:18px}
+}
+</style>
+</head>
+<body data-mode="1">
+<header>
+  <h1>トランプタワー（下の段を知らないまま積む）</h1>
+  <div class="opt" role="group" aria-label="見え方">
+    <button type="button" data-m="1" aria-pressed="true">1 全部が見えている</button>
+    <button type="button" data-m="2" aria-pressed="false">2 一部が見えている</button>
+    <button type="button" data-m="3" aria-pressed="false">3 熟練者によって一部が見えている</button>
+    <button type="button" data-m="4" aria-pressed="false">4 熟練者の作業空間（番外編）</button>
+  </div>
+</header>
+<main>
+<svg id="stage" viewBox="0 0 1700 860" role="img" aria-label="トランプタワー">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2b7058"/><stop offset="1" stop-color="#123a2d"/></radialGradient>
+    <radialGradient id="hg"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset=".7" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter>
+    <mask id="lightmask" maskUnits="userSpaceOnUse" x="0" y="0" width="1700" height="860">
+      <rect width="1700" height="860" fill="#fff"/>
+      <g id="ancMask" fill="#000" stroke="#000" stroke-width="9" stroke-linejoin="round" filter="url(#soft)"></g>
+      <circle id="hole" cx="817" cy="300" r="98" fill="url(#hg)"/>
+    </mask>
+  </defs>
+  <rect width="1700" height="860" fill="url(#felt)"/>
+  <rect y="770" width="1700" height="90" fill="#0f3025"/>
+  <rect y="770" width="1700" height="3" fill="#0a241b"/>
+
+  <g id="sceneA" aria-hidden="true"></g>
+  <g id="tagsRot"></g>
+  <g id="sceneB" aria-hidden="true"></g>
+
+  <rect id="dark" width="1700" height="860" fill="#000" fill-opacity=".975" mask="url(#lightmask)"/>
+  <circle id="rim" cx="817" cy="300" r="98" fill="none" stroke="#ffe9b0" stroke-opacity=".28" stroke-width="2"/>
+</svg>
+</main>
+<footer>
+  <output id="name" aria-live="polite"></output>
+  <p id="cap"></p>
+  <div id="stat" aria-live="polite"></div>
+  <p class="note" id="note"></p>
+</footer>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const svg=$('#stage');
+const W=1700,H=860,GY=770;
+const CL=88,CT=4,TH=22*Math.PI/180,HALF=CL*Math.sin(TH),FH=CL*Math.cos(TH),D=2*HALF,FL=FH+CT;
+const U=[12,-9];
+const R=98;                              // 懐中電灯の半径（カード1枚ぶんくらい）
+const SUIT=['♠','♥','♦','♣'],RANK=['A','K','Q','J','10','9','8','7'];
+
+const MODES={
+  1:{name:'1 全部が見えている状態',
+     cap:'下の段まで全部が見えています。ふつうは、こうは見えません。腐ったカードの上に、そうと知らないまま上の階を積んでいます。',
+     note:'カードの数と並びは、考え方を見せるための例です。'},
+  2:{name:'2 一部が見えている状態',
+     cap:'見えるのは手元のカード1枚ぶんだけです。その下に何があるのかは見えないまま、「たぶんこうだろう」で上に積んでいきます。',
+     note:'マウス（または指）を動かして、懐中電灯で照らします。'},
+  3:{name:'3 熟練者によって一部が見えている状態',
+     cap:'熟練者は、いま触っている1枚が何に乗っているのかを、一番下の段まで順にたどって確かめます。腐ったカードがあれば、その途中で見つかります。',
+     note:'マウス（または指）を動かして、カードに光を当てます。'},
+  4:{name:'4 熟練者の作業空間（番外編）',
+     cap:'「頂点にタンポポの花を載せてほしい」と頼んだ人の目は、台座の1枚にしか向いていません。熟練工の目はピラミッド全体に向いています。話しかけにくい空気ですが、4階のピラミッドを狂いなく積むには、それだけの集中が要ります。',
+     note:'黄色の範囲が頼んだ人の視野、水色の範囲が熟練者の視野です。'}
+};
+
+/* ---------- タワーの組み立て ---------- */
+let uid=0;
+function mkTower(N,x0,rot,withCapTag){
+  const cards=[],lam=[],hor=[];
+  for(let f=0;f<N;f++){
+    const k=N-f,yb=GY-f*FL;lam[f]=[];hor[f]=[];
+    for(let j=0;j<k;j++){
+      const cx=x0+(j-(k-1)/2)*D;
+      const l={id:uid++,kind:'L',f,j,side:'l',x1:cx-HALF,y1:yb,x2:cx,y2:yb-FH,par:[]};
+      const r={id:uid++,kind:'L',f,j,side:'r',x1:cx+HALF,y1:yb,x2:cx,y2:yb-FH,par:[]};
+      l.par.push(r);r.par.push(l);
+      if(f>0){l.par.push(hor[f-1][j]);r.par.push(hor[f-1][j]);}
+      lam[f][j]=[l,r];cards.push(l,r);
+    }
+    for(let j=0;j<k-1;j++){
+      const cx=x0+(j-(k-2)/2)*D,y=yb-FH-CT/2;
+      const h={id:uid++,kind:'H',f,j,x1:cx-CL/2,y1:y,x2:cx+CL/2,y2:y,par:[...lam[f][j],...lam[f][j+1]]};
+      hor[f][j]=h;cards.push(h);
+    }
+  }
+  const yTop=GY-(N-1)*FL-FH-CT/2;
+  const cap={id:uid++,kind:'H',cap:true,f:N-1,j:0,x1:x0-CL/2,y1:yTop,x2:x0+CL/2,y2:yTop,par:[...lam[N-1][0]]};
+  cards.push(cap);
+  if(rot){const c=cards.find(c=>c.kind==='L'&&c.f===rot.f&&c.j===rot.j&&c.side===rot.side);c.rot=true;}
+  cards.forEach(geom);
+  return {N,x0,cards,cap,rot:cards.find(c=>c.rot)||null};
+}
+function geom(c){
+  let a=[c.x1,c.y1],b=[c.x2,c.y2];
+  if(a[0]>b[0])[a,b]=[b,a];
+  const dx=(b[0]-a[0])/CL,dy=(b[1]-a[1])/CL,nx=-dy,ny=dx,t=c.rot?CT*1.7:CT;
+  const p=(pt,s)=>[pt[0]+nx*t/2*s,pt[1]+ny*t/2*s];
+  c.edge=[p(a,1),p(b,1),p(b,-1),p(a,-1)];
+  c.face=[a,b,[b[0]+U[0],b[1]+U[1]],[a[0]+U[0],a[1]+U[1]]];
+  c.mat=[dx,dy,U[0]/63,U[1]/63,a[0],a[1]];
+  c.cx=(a[0]+b[0])/2;c.cy=(a[1]+b[1])/2;c.a=a;c.b=b;
+  const f1=q=>q.map(v=>v.toFixed(1)).join(',');
+  c.mpath='M'+c.edge.map(f1).join('L')+'ZM'+c.face.map(f1).join('L')+'Z';
+}
+function cardMarkup(c){
+  const s=c.id%4,red=s===1||s===2,r=RANK[(c.id*3)%8],ink=red?'#c8322b':'#26262c';
+  const m=c.mat.map(v=>+v.toFixed(3)).join(' ');
+  const art=c.rot
+    ?`<rect width="88" height="63" rx="5" fill="#9ba35c" stroke="#59602b" stroke-width="2"/><text x="44" y="46" font-size="44" text-anchor="middle" fill="#5d5a2c" opacity=".75">${SUIT[s]}</text><circle cx="18" cy="17" r="7" fill="#42391a" opacity=".85"/><circle cx="62" cy="38" r="9" fill="#3b3a17" opacity=".85"/><circle cx="40" cy="14" r="4" fill="#42391a"/><circle cx="76" cy="14" r="5" fill="#59602b"/>`
+    :`<rect width="88" height="63" rx="5" fill="#fffef8" stroke="#a9a493" stroke-width="2"/><text x="44" y="46" font-size="44" text-anchor="middle" fill="${ink}">${SUIT[s]}</text><text x="9" y="19" font-size="16" font-weight="700" fill="${ink}">${r}</text><text x="79" y="57" font-size="16" font-weight="700" text-anchor="end" fill="${ink}">${r}</text>`;
+  const ed=c.edge.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
+  return `<g class="card${c.rot?' rot':''}${c.cap?' cap':''}" id="c${c.id}"><g transform="matrix(${m})">${art}</g><polygon class="edge" points="${ed}" fill="${c.rot?'#6c7739':'#faf6ea'}" stroke="${c.rot?'#363b19':'#7b7767'}" stroke-width="1"/></g>`;
+}
+function shadow(x0,N){return `<ellipse cx="${x0}" cy="${GY+4}" rx="${N*D/2+34}" ry="9" fill="#000" opacity=".28"/>`;}
+function pill(x,y,text,fill){
+  const w=text.length*15+24;
+  return `<g><rect x="${x-w/2}" y="${y-14}" width="${w}" height="28" rx="14" fill="${fill}" stroke="#fff" stroke-width="1.6"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${text}</text></g>`;
+}
+function pillW(text){return text.length*15+24;}
+
+/* ---------- 3つのタワー（5・7・6階） ---------- */
+const TOWERS=[
+  mkTower(5,249,{f:1,j:3,side:'r'}),
+  mkTower(7,817,{f:2,j:4,side:'r'}),
+  mkTower(6,1418,{f:1,j:0,side:'l'})
+];
+const ALL=TOWERS.flatMap(t=>t.cards);
+const byId=new Map(ALL.map(c=>[c.id,c]));
+
+(function drawA(){
+  let s='',tags='';
+  for(const t of TOWERS){
+    s+=shadow(t.x0,t.N);
+    s+=t.cards.map(cardMarkup).join('');
+    const c=t.rot;
+    // 腐ったカードの湯気と輪
+    s+=`<g class="stink" transform="translate(${c.cx.toFixed(1)},${(c.cy-26).toFixed(1)})"><path d="M-8 0q4-7 0-13t0-13"/><path d="M0 0q4-7 0-13t0-13"/><path d="M8 0q4-7 0-13t0-13"/></g>`;
+    s+=`<g class="ring" id="ring${c.id}"><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="34"/></g>`;
+    // 札（全部が見えている状態だけ）
+    const left=c.side==='l';
+    const edge=t.x0+(left?-1:1)*((t.N-1)/2*D+HALF+14);
+    const txt='腐ったカード',w=pillW(txt);
+    const px=edge+(left?-(20+w/2):(20+w/2));
+    tags+=`<line x1="${c.cx.toFixed(1)}" y1="${c.cy.toFixed(1)}" x2="${(px+(left?w/2:-w/2)).toFixed(1)}" y2="${c.cy.toFixed(1)}" stroke="#ff9d93" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+    tags+=pill(px,c.cy,txt,'#b3261e');
+    const cp=t.cap,txt2='今回の機能',py=cp.cy-54;
+    tags+=`<line x1="${cp.cx}" y1="${py+16}" x2="${cp.cx}" y2="${cp.cy-12}" stroke="#ffd23f" stroke-width="2.6"/>`;
+    tags+=pill(cp.cx,py,txt2,'#a8730a');
+  }
+  $('#sceneA').innerHTML=s;
+  $('#tagsRot').innerHTML=tags;
+})();
+
+/* ---------- 懐中電灯（2・3） ---------- */
+const hole=$('#hole'),rim=$('#rim'),ancMask=$('#ancMask'),stat=$('#stat');
+let pos={x:817,y:TOWERS[1].cap.cy+10},mode=1,ancSet=new Set(),raf=0;
+const pt=svg.createSVGPoint();
+function toSvg(e){pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();return m?pt.matrixTransform(m.inverse()):{x:pos.x,y:pos.y};}
+function segDist(c,p){
+  const ax=c.a[0],ay=c.a[1],bx=c.b[0],by=c.b[1],dx=bx-ax,dy=by-ay;
+  let t=((p.x-ax)*dx+(p.y-ay)*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));
+  return Math.hypot(p.x-(ax+t*dx),p.y-(ay+t*dy));
+}
+function ancestors(c){const set=new Set(),st=[c];while(st.length){const x=st.pop();if(set.has(x))continue;set.add(x);x.par.forEach(q=>st.push(q));}return set;}
+function updateLight(){
+  raf=0;
+  for(const el of [hole,rim]){el.setAttribute('cx',pos.x.toFixed(1));el.setAttribute('cy',pos.y.toFixed(1));}
+  if(mode===2){
+    const n=ALL.filter(c=>segDist(c,pos)<=R).length;
+    stat.textContent=`全部で${ALL.length}枚のうち、いま見えているのは${n}枚です。`;
+  }else if(mode===3){
+    let best=null,bd=40;
+    for(const c of ALL){const d=segDist(c,pos);if(d<bd){bd=d;best=c;}}
+    const next=best?ancestors(best):new Set();
+    if(next.size!==ancSet.size||[...next].some(c=>!ancSet.has(c))){
+      for(const c of ancSet){const g=$('#c'+c.id);if(g)g.classList.remove('anc');}
+      for(const c of next){const g=$('#c'+c.id);if(g)g.classList.add('anc');}
+      ancMask.innerHTML=[...next].map(c=>`<path d="${c.mpath}"/>`).join('');
+      for(const t of TOWERS){const r=$('#ring'+t.rot.id);r.classList.toggle('on',next.has(t.rot));}
+      ancSet=next;
+    }
+    if(!best)stat.textContent='カードに光を当ててください。';
+    else{
+      const hit=[...next].some(c=>c.rot);
+      stat.textContent=`${best.f+1}段ぶん、${next.size}枚をたどりました。`+(hit?'途中に腐ったカードがあります。':'途中に腐ったカードはありません。');
+    }
+  }
+}
+function schedule(){if(!raf)raf=requestAnimationFrame(updateLight);}
+svg.addEventListener('pointermove',e=>{pos=toSvg(e);if(mode===2||mode===3)schedule();});
+svg.addEventListener('pointerdown',e=>{pos=toSvg(e);if(mode===2||mode===3)schedule();});
+
+/* ---------- 4 熟練者の作業空間（静止画） ---------- */
+const PX=950,EX=330;
+const PY=mkTower(4,PX,null);
+(function drawB(){
+  const cp=PY.cap,eyeE=[EX+30,GY-262],eyeC=[1500,GY-205];
+  let s='';
+  // 熟練工の視野：ピラミッド全体
+  s+=`<polygon points="${eyeE.join(',')} ${PX-178},392 ${PX-178},780" fill="#8fd0ff" fill-opacity=".14"/>`;
+  s+=`<rect x="${PX-178}" y="392" width="356" height="388" rx="20" fill="#8fd0ff" fill-opacity=".1" stroke="#8fd0ff" stroke-width="3" stroke-dasharray="10 7"/>`;
+  s+=shadow(PX,4);
+  s+=PY.cards.map(cardMarkup).join('');
+  // 載せる予定のタンポポ
+  let petals='';for(let i=0;i<20;i++)petals+=`<ellipse cx="0" cy="-16" rx="5.4" ry="17" fill="#ffd11a" stroke="#d9a400" stroke-width="1" transform="rotate(${i*18})"/>`;
+  s+=`<g opacity=".6" transform="translate(${cp.cx},${cp.cy-4})"><path d="M0 0q-5-42 3-84" fill="none" stroke="#3f8a3c" stroke-width="5" stroke-linecap="round"/><ellipse cx="-14" cy="-10" rx="16" ry="5" fill="#3f8a3c" transform="rotate(-25 -14 -10)"/><ellipse cx="14" cy="-14" rx="16" ry="5" fill="#3f8a3c" transform="rotate(25 14 -14)"/><g transform="translate(3 -100)">${petals}<circle r="9" fill="#f0a500"/></g></g>`;
+  // 頼んだ人の視野：台座の1枚だけ
+  s+=`<polygon points="${eyeC.join(',')} ${cp.cx+50},${cp.cy-22} ${cp.cx+50},${cp.cy+24}" fill="#ffd23f" fill-opacity=".3"/>`;
+  s+=`<ellipse cx="${cp.cx}" cy="${cp.cy}" rx="64" ry="26" fill="none" stroke="#ffd23f" stroke-width="3.2"/>`;
+  s+=pill(PX,818,'熟練者の視野：ピラミッド全体','#2a6fa8');
+  s+=pill(1300,640,'頼んだ人の視野：台座の1枚だけ','#a8730a');
+  // 熟練工（険しい顔）
+  s+=`<g>
+    <ellipse cx="${EX}" cy="${GY+4}" rx="56" ry="9" fill="#000" opacity=".3"/>
+    <rect x="${EX-26}" y="${GY-112}" width="22" height="112" rx="6" fill="#2b3a55"/><rect x="${EX+4}" y="${GY-112}" width="22" height="112" rx="6" fill="#2b3a55"/>
+    <path d="M${EX-42} ${GY-212}h84l8 104h-100z" fill="#4d6a5a" stroke="#34493d" stroke-width="2"/>
+    <circle cx="${EX}" cy="${GY-260}" r="44" fill="#f0cfae" stroke="#b58f6c" stroke-width="2.4"/>
+    <path d="M${EX-45} ${GY-268}a45 45 0 0 1 90 0z" fill="#1d1d22"/>
+    <rect x="${EX-45}" y="${GY-286}" width="90" height="14" rx="4" fill="#fff" stroke="#b9b3a3"/>
+    <line x1="${EX-34}" y1="${GY-266}" x2="${EX-8}" y2="${GY-252}" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+    <line x1="${EX+34}" y1="${GY-266}" x2="${EX+8}" y2="${GY-252}" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+    <line x1="${EX-4}" y1="${GY-276}" x2="${EX-4}" y2="${GY-258}" stroke="#a9805e" stroke-width="2.4"/><line x1="${EX+4}" y1="${GY-276}" x2="${EX+4}" y2="${GY-258}" stroke="#a9805e" stroke-width="2.4"/>
+    <line x1="${EX-26}" y1="${GY-248}" x2="${EX-10}" y2="${GY-247}" stroke="#222" stroke-width="3.4" stroke-linecap="round"/><line x1="${EX+26}" y1="${GY-248}" x2="${EX+10}" y2="${GY-247}" stroke="#222" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M${EX-17} ${GY-222}q17-13 34 0" fill="none" stroke="#7a4b3a" stroke-width="4" stroke-linecap="round"/>
+  </g>`;
+  // 熟練工の吹き出し
+  const tx=40,ty=222,tw=680,th=178,ls=['タンポポを載せるためには、その土台の','4階の1組も、3階の2組も、2階の3組も、1階の4組も','傾きも、並びも、腐ったカードがないかも','考慮して……'];
+  s+=`<path d="M${tx+16} ${ty}h${tw-32}a16 16 0 0 1 16 16v${th-32}a16 16 0 0 1-16 16h-${tw-32-240}l-60 52-20-52h-${240-16-0}a16 16 0 0 1-16-16v-${th-32}a16 16 0 0 1 16-16z" fill="#fffef8" stroke="#7b7767" stroke-width="2.4"/>`;
+  ls.forEach((t,i)=>{s+=`<text x="${tx+24}" y="${ty+40+i*38}" font-size="25" font-weight="700" fill="#222">${t}</text>`;});
+  // 頼んだ人と吹き出し
+  s+=`<g>
+    <ellipse cx="1500" cy="${GY+4}" rx="38" ry="8" fill="#000" opacity=".3"/>
+    <rect x="1481" y="${GY-100}" width="17" height="100" rx="6" fill="#33405c"/><rect x="1502" y="${GY-100}" width="17" height="100" rx="6" fill="#33405c"/>
+    <path d="M1464 ${GY-176}h72l6 82h-84z" fill="#3d6fb6" stroke="#2c5189" stroke-width="2"/>
+    <circle cx="1500" cy="${GY-205}" r="24" fill="#f0cfae" stroke="#b58f6c" stroke-width="2"/>
+    <path d="M1476 ${GY-211}a24 24 0 0 1 48 0z" fill="#5b3a1e"/>
+    <circle cx="1491" cy="${GY-203}" r="2.6" fill="#222"/><circle cx="1509" cy="${GY-203}" r="2.6" fill="#222"/>
+    <path d="M1492 ${GY-192}q8 6 16 0" fill="none" stroke="#7a4b3a" stroke-width="2.4" stroke-linecap="round"/>
+    <g transform="translate(0 -90)"><path d="M1250 440h400a16 16 0 0 1 16 16v78a16 16 0 0 1-16 16h-100l-40 40-14-40h-246a16 16 0 0 1-16-16v-78a16 16 0 0 1 16-16z" fill="#fffef8" stroke="#7b7767" stroke-width="2.4"/>
+    <text x="1450" y="486" text-anchor="middle" font-size="25" font-weight="700" fill="#222">頂点に</text>
+    <text x="1450" y="520" text-anchor="middle" font-size="25" font-weight="700" fill="#222">タンポポの花を載せてほしい</text></g>
+  </g>`;
+  $('#sceneB').innerHTML=s;
+})();
+
+/* ---------- 切り替え ---------- */
+function setMode(m){
+  mode=m;
+  document.body.dataset.mode=m;
+  document.querySelectorAll('.opt button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));
+  $('#name').textContent=MODES[m].name;
+  $('#cap').textContent=MODES[m].cap;
+  $('#note').textContent=MODES[m].note;
+  for(const c of ancSet){const g=$('#c'+c.id);if(g)g.classList.remove('anc');}
+  ancSet=new Set();ancMask.innerHTML='';
+  TOWERS.forEach(t=>$('#ring'+t.rot.id).classList.remove('on'));
+  if(m===1)stat.textContent=`腐ったカードは${TOWERS.length}か所にあります。`;
+  else if(m===2||m===3){stat.textContent='';updateLight();}
+  else stat.textContent='';
+  history.replaceState(null,'','?m='+m);
+}
+document.querySelectorAll('.opt button').forEach(b=>b.addEventListener('click',()=>setMode(+b.dataset.m)));
+addEventListener('keydown',e=>{
+  if(e.key>='1'&&e.key<='4')setMode(+e.key);
+  else if(e.key==='ArrowRight')setMode(mode%4+1);
+  else if(e.key==='ArrowLeft')setMode((mode+2)%4+1);
+});
+const q=+new URLSearchParams(location.search).get('m');
+setMode(q>=1&&q<=4?q:1);
+window.CT={setMode,TOWERS,PY,ALL,set pos(p){pos=p;schedule();}};
+})();
+</script>
+</body>
+</html>
