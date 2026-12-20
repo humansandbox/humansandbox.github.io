@@ -6,20 +6,26 @@
 <title>プロジェクト・レイヤー配線</title>
 <style>
 /* VOICE 手で触って見せるおもちゃ（Grid Cubes と並べて使う）
-   IDEA フロント・ビジネスロジック・DB・インフラの4層に、16個の箱と配線を置く。
-        最初は箱も配線も無秩序。右ボタンで 直線化 → 分類 → 冗長・多重の排除 と進めると、絡まりが解けていく
+   IDEA 3段（フロント・ビジネスロジック・DB）か、4段（インフラを足す）の層に、16個の箱と配線を置く。
+        箱は、どの段階でも自分の層から出ない。右ボタンで 直線化 → 分類 → 冗長・多重の排除 と進めると、絡まりが解けていく
+        分類では、DB 以外の層に「モジュールA」「モジュールB」の四角があり、箱はその中に入る
    PICTURE A4 横の紙。層を横線で区切る。箱は番号つきの四角、配線は両端に端子（丸）をもつ線
    COLOUR うっすらグレーの地、白い紙と黒いインク。緑=モジュールの依存、オレンジ=データの依存、赤=外す配線
-   TYPE メイリオ（素直な角ゴシック） LAYOUT 上に題と段階ボタン、まん中に紙、下に説明 */
+   TYPE メイリオ（素直な角ゴシック） LAYOUT 上に題と段階ボタンと層の数、まん中に紙、下に説明 */
 :root{color-scheme:light;--bg:#f4f4f2;--line:#d6d6d2;--ink:#222;--green:#2e9e5b;--orange:#ec8a1c;--red:#d81e1e}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px) 4px}
-h1{flex:1;margin:0;font-size:18px;font-weight:700}
-.spacer{flex:1}
+h1{flex:1 1 0;margin:0;font-size:17px;font-weight:700;white-space:nowrap}
+.optwrap{flex:1 1 0;display:flex;justify-content:flex-end}
+.opt{display:flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.opt button{all:unset;box-sizing:border-box;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.opt button+button{border-left:1.5px solid var(--ink)}
+.opt button[aria-pressed=true]{background:var(--ink);color:#fff}
+.opt button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 .phase{display:flex;align-items:center;gap:10px}
-.phase .mid{display:flex;flex-direction:column;align-items:center;min-width:17em}
+.phase .mid{display:flex;flex-direction:column;align-items:center;min-width:15em}
 #name{font-size:30px;font-weight:700;line-height:1.25;white-space:nowrap}
 #stat{font-size:14px;color:#666;line-height:1.3}
 .arrow{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;cursor:pointer;font-size:22px;color:var(--ink)}
@@ -36,6 +42,7 @@ main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:cen
 #paper .box rect{fill:#fff;stroke:var(--ink);stroke-width:2.2}
 #paper .box text{font-size:30px;text-anchor:middle;fill:var(--ink);pointer-events:none}
 #paper .w{fill:none;stroke-linejoin:round;stroke-linecap:round}
+#paper .modlab{font-size:16px;font-weight:700;fill:#444;paint-order:stroke;stroke:#fff;stroke-width:4;stroke-linejoin:round;pointer-events:none}
 footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-items:center;gap:4px}
 #cap{margin:0;font-size:17px;text-align:center;max-width:64em;min-height:3.1em;text-wrap:balance}
 .legend{display:flex;flex-wrap:wrap;gap:2px 22px;justify-content:center;font-size:14px;color:#555}
@@ -45,7 +52,7 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
 @media (max-width:700px){
   header{flex-wrap:wrap;padding-top:8px}
   h1{flex:1 0 100%;font-size:16px}
-  .spacer{display:none}
+  .optwrap{flex:1 0 100%;justify-content:center;order:3}
   .phase{width:100%;justify-content:center}
   .phase .mid{min-width:0;flex:1}
   #name{font-size:24px}
@@ -65,9 +72,14 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
     </div>
     <button type="button" class="arrow" id="next" aria-label="次の段階へ">▶</button>
   </div>
-  <div class="spacer"></div>
+  <div class="optwrap">
+    <div class="opt" role="group" aria-label="層の数">
+      <button type="button" data-m="3" aria-pressed="true">3段（インフラなし）</button>
+      <button type="button" data-m="4" aria-pressed="false">4段（インフラあり）</button>
+    </div>
+  </div>
 </header>
-<main><svg id="paper" viewBox="0 0 1188 840" role="img" aria-label="フロント、ビジネスロジック、DB、インフラの4層に、番号つきの16個の箱と配線を置いた図"></svg></main>
+<main><svg id="paper" viewBox="0 0 1188 840" role="img"></svg></main>
 <footer>
   <p id="cap"></p>
   <div class="legend">
@@ -75,46 +87,41 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
     <span><svg viewBox="0 0 26 12"><circle cx="6" cy="6" r="4.2" fill="#fff" stroke="#222" stroke-width="2"/></svg>依存される側</span>
     <span><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="#2e9e5b" stroke-width="3" stroke-linecap="round"/></svg>モジュールの依存</span>
     <span><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="#ec8a1c" stroke-width="3" stroke-linecap="round"/></svg>データの依存</span>
+    <span><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="20" y2="6" stroke="#888" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="6" r="4.2" fill="#fff" stroke="#888" stroke-width="2"/></svg>丸のない端は、どこにもつながっていない</span>
   </div>
   <p class="note">箱と配線は、考え方を見せるための例です。</p>
 </footer>
 <script>
 'use strict';
 const NS = 'http://www.w3.org/2000/svg';
-const W = 1188, H = 840, BW = 78, BH = 50, RH = 210, K = 96, N = 16;
+const W = 1188, H = 840, BW = 78, BH = 50, K = 96, N = 16;
 const CIRC = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯'.split('');
-const LAYERS = ['フロント', 'ビジネスロジック', 'DB', 'インフラ'];
 const PHASES = ['混乱', '直線化', '分類', '冗長・多重の排除'];
-const CAPS = [
-  'モジュールの依存もデータの依存も、思いつくままに結線した状態です。どの箱がどの箱に刺さっているのか、目で追えません。',
-  '箱の位置も、配線の刺さり先も、そのままです。ぐにゃぐにゃした線を、直線と直角だけにそろえました。',
-  '箱を、フロント・ビジネスロジック・DB・インフラの4つの層に置き直しました。配線は、上の層から下の層へ、または同じ層の中を向かいます。',
-  '同じ相手への二重の配線と、ほかの箱を経由すれば足りる近道の配線を外しました。34本が22本になります。'
-];
+const PRE = { 'フロント': 'f', 'ビジネスロジック': 'b', 'DB': 'd', 'インフラ': 'i' };
+const MOD_X = [[48, 620], [660, 1140]], MOD_NAME = ['モジュールA', 'モジュールB'];
 const CLR = { M: [46, 158, 91], D: [236, 138, 28] };
 const RED = [216, 30, 30];
 
-// ---- データ。箱は 0〜15（番号は +1）。配線は a が b に依存する。M=モジュール、D=データ
-const ROW = [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
-const COLX = [210, 320, 650, 980, 210, 430, 650, 870, 1080, 320, 540, 760, 1080, 430, 650, 900];
-const rowY = r => r * RH + RH / 2;
-const POS = COLX.map((x, i) => [x, rowY(ROW[i])]);
-const COL = COLX.map((x, i) => COLX.filter((y, j) => ROW[j] === ROW[i] && y < x).length);
-const E = (a, b, t, k) => ({ a: a - 1, b: b - 1, t, k: k || null });
-const WIRES = [
-  E(1, 5, 'M'), E(2, 5, 'M'), E(2, 6, 'M'), E(3, 7, 'M'), E(4, 8, 'M'), E(4, 9, 'M'),
-  E(5, 6, 'M'), E(6, 7, 'M'), E(8, 9, 'M'),
-  E(5, 10, 'D'), E(6, 10, 'D'), E(6, 11, 'D'), E(7, 11, 'D'), E(7, 12, 'D'), E(8, 12, 'D'), E(9, 13, 'D'),
-  E(10, 14, 'D'), E(11, 14, 'D'), E(12, 15, 'D'), E(13, 16, 'D'),
-  E(5, 15, 'M'), E(9, 16, 'M'),
-  // 近道: ほかの箱を経由すれば足りる配線
-  E(1, 10, 'D', '近道'), E(2, 11, 'D', '近道'), E(3, 12, 'D', '近道'), E(4, 13, 'D', '近道'),
-  E(5, 7, 'M', '近道'), E(6, 14, 'D', '近道'), E(7, 15, 'D', '近道'),
-  // 二重: 同じ相手への重複
-  E(5, 10, 'D', '二重'), E(7, 11, 'D', '二重'), E(9, 13, 'D', '二重'), E(11, 14, 'D', '二重'), E(2, 5, 'M', '二重')
-];
-const WN = WIRES.length;
-const KEPT = WIRES.map((w, i) => i).filter(i => !WIRES[i].k);
+// ---- 2つの構成。箱の名前は 層の頭文字 + 層の中の並び順（f0, b3, d1, i2 …）。
+// counts は、各層の [モジュールAの箱数, モジュールBの箱数]（DB は [箱数]）。配線は「a が b に依存する」。
+// kept は残る配線、dup は kept と同じ相手・同じ色で重なる配線（多重）、dang は上の端がどの箱にもつながっていない配線（冗長）。
+const MODES = {
+  3: {
+    layers: ['フロント', 'ビジネスロジック', 'DB'], counts: [[3, 2], [4, 3], [4]], seedNum: 11, seedChaos: 20261219,
+    kept: 'f0 b0, f1 b0, f1 b1, f2 b2, f3 b4, f4 b5, f4 b6, b0 b1, b2 b3, b3 b4, b5 b6, b1 b5, b0 d0, b1 d0, b1 d1, b2 d1, b3 d2, b4 d2, b5 d3, b6 d3, f2 d1',
+    dup: 'f1 b0, f4 b5, b0 d0, b4 d2, b6 d3, b2 b3',
+    dang: 'b1, b3, b4, d1, d2, d3'
+  },
+  4: {
+    layers: ['フロント', 'ビジネスロジック', 'DB', 'インフラ'], counts: [[2, 2], [3, 2], [3], [2, 2]], seedNum: 5, seedChaos: 20261220,
+    kept: 'f0 b0, f1 b1, f1 b2, f2 b3, f3 b4, f2 b2, b0 b1, b2 b3, b3 b4, b0 d0, b1 d0, b2 d1, b3 d1, b4 d2, d0 i0, d1 i1, d1 i2, d2 i3, b1 i0, b4 i3, i0 i1, i2 i3',
+    dup: 'f1 b1, b2 b3, b0 d0, d1 i1, d2 i3, i2 i3',
+    dang: 'b2, b4, d1, d2, i1'
+  }
+};
+// 現在の構成（setMode が入れ替える）
+let MODE = 3, DEF, nL, BHt, DBL, SLOTS, ROW, POS, COLX, COL, NUMS, WIRES, WN, KEPT, CH, T, NDANG, NDUP;
+const rowY = l => l * BHt + BHt / 2 + 10;
 
 // ---- 道具
 function rng(seed) {
@@ -185,14 +192,62 @@ function catmull(P, n = 18) {
   return out;
 }
 
-// ---- 段階 0・1: 無秩序な配置
+// ---- 構成の組み立て
+function buildData(mode) {
+  MODE = mode; DEF = MODES[mode];
+  nL = DEF.layers.length; BHt = H / nL; DBL = DEF.layers.indexOf('DB');
+  SLOTS = [];
+  DEF.counts.forEach((cs, l) => {
+    let k = 0;
+    cs.forEach((n, m) => { for (let j = 0; j < n; j++, k++) SLOTS.push({ id: SLOTS.length, layer: l, mod: cs.length > 1 ? m : -1, name: PRE[DEF.layers[l]] + k }); });
+  });
+  if (SLOTS.length !== N) throw new Error('箱の数が ' + N + ' になっていません');
+  ROW = SLOTS.map(s => s.layer);
+  // 分類したときの位置。モジュールの四角が、層をまたいで同じ場所に並ぶ
+  POS = new Array(N);
+  DEF.counts.forEach((cs, l) => {
+    const ids = SLOTS.filter(s => s.layer === l);
+    let off = 0;
+    cs.forEach((n, m) => {
+      const [x0, x1] = cs.length > 1 ? MOD_X[m] : [200, 1120];
+      for (let j = 0; j < n; j++) POS[ids[off + j].id] = [x0 + (j + .5) * (x1 - x0) / n, rowY(l)];
+      off += n;
+    });
+  });
+  COLX = POS.map(p => p[0]);
+  COL = COLX.map((x, i) => COLX.filter((y, j) => ROW[j] === ROW[i] && y < x).length);
+  // 箱の番号は、層の並び順とは無関係に、乱数で振る
+  const R = rng(DEF.seedNum), perm = [...Array(N).keys()];
+  for (let i = N - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  NUMS = perm;
+  // 配線
+  const id = {};
+  SLOTS.forEach(s => { id[s.name] = s.id; });
+  const parse = s => s.trim().split(/\s*,\s*/).map(t => t.split(' ').map(n => { if (!(n in id)) throw new Error('箱の名前がありません: ' + n); return id[n]; }));
+  const typ = (a, b) => (ROW[b] === DBL || (a >= 0 && ROW[a] === DBL)) ? 'D' : 'M';
+  WIRES = [];
+  parse(DEF.kept).forEach(([a, b]) => WIRES.push({ a, b, t: typ(a, b), k: null }));
+  parse(DEF.dup).forEach(([a, b]) => {
+    if (!WIRES.some(w => !w.k && w.a === a && w.b === b)) throw new Error('多重の元になる配線がありません');
+    WIRES.push({ a, b, t: typ(a, b), k: '多重' });
+  });
+  parse(DEF.dang).forEach(([b]) => WIRES.push({ a: -1, b, t: typ(-1, b), k: '冗長' }));
+  WN = WIRES.length;
+  KEPT = WIRES.map((w, i) => i).filter(i => !WIRES[i].k);
+  NDANG = WIRES.filter(w => w.k === '冗長').length;
+  NDUP = WIRES.filter(w => w.k === '多重').length;
+}
+
+// ---- 段階 0・1: 層の中での無秩序な配置
 function chaosBoxes(seed) {
   const R = rng(seed), out = [];
   for (let i = 0; i < N; i++) {
+    const y0 = ROW[i] * BHt + 42, y1 = (ROW[i] + 1) * BHt - 42;
     let p;
-    for (let n = 0; n < 800; n++) {
-      p = [180 + R() * 930, 48 + R() * 744];
-      if (out.every(q => Math.abs(q[0] - p[0]) >= 118 || Math.abs(q[1] - p[1]) >= 84)) break;
+    for (let n = 0; n < 1200; n++) {
+      const sx = n < 800 ? 118 : 100, sy = n < 800 ? 84 : 70;
+      p = [235 + R() * 895, y0 + R() * (y1 - y0)];
+      if (out.every(q => Math.abs(q[0] - p[0]) >= sx || Math.abs(q[1] - p[1]) >= sy)) break;
     }
     out.push(p);
   }
@@ -204,6 +259,12 @@ function sideAnchor(c, s, off) {
   if (s === 1) return { x: cx + BW / 2, y: cy + off * (BH / 2 - 8), nx: 1, ny: 0 };
   if (s === 2) return { x: cx + off * (BW / 2 - 8), y: cy + BH / 2, nx: 0, ny: 1 };
   return { x: cx - BW / 2, y: cy + off * (BH / 2 - 8), nx: -1, ny: 0 };
+}
+// どこにもつながらない側の端。箱からしばらく離れた、宙の一点
+function freeEnd(c, R) {
+  const ang = R() * Math.PI * 2, d = 100 + R() * 150, ax = Math.cos(ang), ay = Math.sin(ang);
+  const horiz = Math.abs(ax) > Math.abs(ay);
+  return { x: clamp(c[0] + ax * d, 24, W - 24), y: clamp(c[1] + ay * d, 24, H - 24), nx: horiz ? (ax > 0 ? 1 : -1) : 0, ny: horiz ? 0 : (ay > 0 ? 1 : -1) };
 }
 function spaghetti(a, b, R) {
   const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, px = -uy, py = ux;
@@ -227,7 +288,7 @@ function orthChaos(a, b, R) {
   return resampleCorners([[a.x, a.y], [a1.x, a1.y], ...mid, [b1.x, b1.y], [b.x, b.y]]);
 }
 
-// ---- 段階 2・3: 層に置き直した直交配線
+// ---- 段階 2・3: 層とモジュールに置き直した直交配線
 function crossCount(s1, s2) {
   let c = 0;
   for (const a of s1) for (const b of s2) {
@@ -246,10 +307,11 @@ function crossCount(s1, s2) {
   return c;
 }
 function layered(idxs) {
-  const O = idxs.map(i => ({ i, w: WIRES[i], ra: ROW[WIRES[i].a], rb: ROW[WIRES[i].b] }));
+  const O = idxs.map(i => { const w = WIRES[i]; return { i, w, ra: w.a < 0 ? -1 : ROW[w.a], rb: ROW[w.b] }; });
   O.forEach(o => {
     const w = o.w;
-    if (o.ra === o.rb) {
+    if (w.a < 0) { o.kind = 'dang'; o.sb = 0; }
+    else if (o.ra === o.rb) {
       if (Math.abs(COL[w.a] - COL[w.b]) === 1) { o.kind = 'side'; o.sa = COLX[w.b] > COLX[w.a] ? 1 : 3; o.sb = 4 - o.sa; }
       else { o.kind = 'over'; o.sa = o.sb = 0; }
     } else { o.kind = o.rb === o.ra + 1 ? 'adj' : 'skip'; o.sa = 2; o.sb = 0; }
@@ -257,10 +319,10 @@ function layered(idxs) {
   // 辺ごとの端子。相手の位置の順に並べる
   const groups = new Map();
   O.forEach((o, n) => {
-    [['a', o.sa], ['b', o.sb]].forEach(([e, s]) => {
-      const box = o.w[e], other = o.w[e === 'a' ? 'b' : 'a'], key = box * 4 + s;
+    (o.kind === 'dang' ? [['b', o.sb]] : [['a', o.sa], ['b', o.sb]]).forEach(([e, s]) => {
+      const box = o.w[e], other = o.w[e === 'a' ? 'b' : 'a'], key = box * 4 + s, ref = other < 0 ? box : other;
       if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push({ o, e, box, s, n, k: s % 2 === 0 ? COLX[other] : POS[other][1] });
+      groups.get(key).push({ o, e, box, s, n, k: s % 2 === 0 ? COLX[ref] : POS[ref][1] });
     });
   });
   groups.forEach(g => {
@@ -274,15 +336,15 @@ function layered(idxs) {
         : m.s === 1 ? { x: cx + BW / 2, y: cy + off } : { x: cx - BW / 2, y: cy + off };
     });
   });
-  // 帯の隙間を通る区間（トラック）
+  // 層と層の隙間を通る区間（トラック）
   const freeAt = (x, r1, r2) => {
     for (let j = 0; j < N; j++) if (ROW[j] >= r1 && ROW[j] <= r2 && Math.abs(x - COLX[j]) < BW / 2 + 10) return false;
     return true;
   };
-  const items = [[], [], []], usedXf = [];
+  const items = Array.from({ length: nL - 1 }, () => []), usedXf = [];
   O.forEach(o => {
     const A = o.pa, B = o.pb;
-    if (o.kind === 'side') o.it = [];
+    if (o.kind === 'side' || o.kind === 'dang') o.it = [];
     else if (o.kind === 'adj') o.it = [{ o, dir: 'down', x1: A.x, x2: B.x, g: o.ra }];
     else if (o.kind === 'over') o.it = [{ o, dir: 'up', x1: A.x, x2: B.x, g: o.ra - 1 }];
     else if (freeAt(B.x, o.ra + 1, o.rb - 1)) o.it = [{ o, dir: 'down', x1: A.x, x2: B.x, g: o.ra }];
@@ -301,8 +363,9 @@ function layered(idxs) {
   });
   items.forEach((arr, g) => {
     if (!arr.length) return;
-    const top = rowY(g) + BH / 2, bot = rowY(g + 1) - BH / 2, n = arr.length;
-    const sp = Math.min(12, (bot - top - 34) / Math.max(1, n - 1)), mid = (top + bot) / 2;
+    // 箱の列と、モジュールの四角（上端の題字）を避けた帯の中に、横線を並べる
+    const top = rowY(g) + BH / 2, bot = rowY(g + 1) - BH / 2, lo = top + 20, hi = bot - 40, n = arr.length;
+    const sp = Math.min(12, (hi - lo) / Math.max(1, n - 1)), mid = (lo + hi) / 2;
     const ys = arr.map((_, k) => mid + (k - (n - 1) / 2) * sp);
     const shape = (t, y) => t.dir === 'down'
       ? [[t.x1, top, t.x1, y], [t.x1, y, t.x2, y], [t.x2, y, t.x2, bot]]
@@ -324,7 +387,8 @@ function layered(idxs) {
   O.forEach(o => {
     const A = o.pa, B = o.pb;
     let v;
-    if (o.kind === 'side') v = A.y === B.y ? [[A.x, A.y], [B.x, B.y]] : [[A.x, A.y], [(A.x + B.x) / 2, A.y], [(A.x + B.x) / 2, B.y], [B.x, B.y]];
+    if (o.kind === 'dang') v = [[B.x, B.y - 58 - 12 * (o.i % 3)], [B.x, B.y]];
+    else if (o.kind === 'side') v = A.y === B.y ? [[A.x, A.y], [B.x, B.y]] : [[A.x, A.y], [(A.x + B.x) / 2, A.y], [(A.x + B.x) / 2, B.y], [B.x, B.y]];
     else if (o.it.length === 1) v = [[A.x, A.y], [A.x, o.it[0].y], [B.x, o.it[0].y], [B.x, B.y]];
     else v = [[A.x, A.y], [A.x, o.it[0].y], [o.xf, o.it[0].y], [o.xf, o.it[1].y], [B.x, o.it[1].y], [B.x, B.y]];
     out[o.i] = resampleCorners(v);
@@ -333,25 +397,37 @@ function layered(idxs) {
 }
 
 // ---- 4つの段階の目標
-const CH = chaosBoxes(20261219);
-const Rs = rng(7), Rp = rng(23), Ro = rng(31);
-const chaosEnds = WIRES.map(w => {
+function makeTargets() {
+  CH = chaosBoxes(DEF.seedChaos);
+  const Rs = rng(7 + MODE), Rp = rng(23 + MODE), Ro = rng(31 + MODE);
   const pick = (from, to) => {
     const dx = to[0] - from[0], dy = to[1] - from[1];
     const face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
     return Rs() < .55 ? face : Math.floor(Rs() * 4);
   };
-  const sa = pick(CH[w.a], CH[w.b]), sb = pick(CH[w.b], CH[w.a]);
-  return { a: sideAnchor(CH[w.a], sa, Rs() * 1.6 - .8), b: sideAnchor(CH[w.b], sb, Rs() * 1.6 - .8) };
-});
-const L2 = layered(WIRES.map((_, i) => i));
-const L3 = layered(KEPT);
-const T = [
-  { boxes: CH, L: 0, wires: WIRES.map((w, i) => ({ pts: spaghetti(chaosEnds[i].a, chaosEnds[i].b, Rp), op: 1, red: 0 })) },
-  { boxes: CH, L: 0, wires: WIRES.map((w, i) => ({ pts: orthChaos(chaosEnds[i].a, chaosEnds[i].b, Ro), op: 1, red: 0 })) },
-  { boxes: POS, L: 1, wires: WIRES.map((w, i) => ({ pts: L2[i], op: 1, red: 0 })) },
-  { boxes: POS, L: 1, wires: WIRES.map((w, i) => w.k ? { pts: L2[i], op: 0, red: 1 } : { pts: L3[i], op: 1, red: 0 }) }
-];
+  const ends = WIRES.map(w => {
+    if (w.a < 0) {
+      const f = freeEnd(CH[w.b], Rs), sb = pick(CH[w.b], [f.x, f.y]);
+      return { a: f, b: sideAnchor(CH[w.b], sb, Rs() * 1.6 - .8) };
+    }
+    const sa = pick(CH[w.a], CH[w.b]), sb = pick(CH[w.b], CH[w.a]);
+    return { a: sideAnchor(CH[w.a], sa, Rs() * 1.6 - .8), b: sideAnchor(CH[w.b], sb, Rs() * 1.6 - .8) };
+  });
+  const L2 = layered(WIRES.map((_, i) => i));
+  const L3 = layered(KEPT);
+  T = [
+    { boxes: CH, M: 0, wires: WIRES.map((w, i) => ({ pts: spaghetti(ends[i].a, ends[i].b, Rp), op: 1, red: 0 })) },
+    { boxes: CH, M: 0, wires: WIRES.map((w, i) => ({ pts: orthChaos(ends[i].a, ends[i].b, Ro), op: 1, red: 0 })) },
+    { boxes: POS, M: 1, wires: WIRES.map((w, i) => ({ pts: L2[i], op: 1, red: 0 })) },
+    { boxes: POS, M: 1, wires: WIRES.map((w, i) => w.k ? { pts: L2[i], op: 0, red: 1 } : { pts: L3[i], op: 1, red: 0 }) }
+  ];
+}
+const capOf = p => [
+  'モジュールの依存もデータの依存も、思いつくままに結線した状態です。どの箱がどの箱に刺さっているのか、目で追えません。',
+  '箱の位置も、配線の刺さり先も、そのままです。ぐにゃぐにゃした線を、直線と直角だけにそろえました。',
+  'DB以外の各層には、モジュールAとモジュールBという機能のまとまりがあります。箱を自分の層から出さずに、そのまとまりの四角の中へ並べ直しました。',
+  '上の端がどの箱にもつながっていない配線（冗長）が' + NDANG + '本、同じ箱から同じ箱へ同じ色で重なっている配線（多重）が' + NDUP + '本ありました。この' + (NDANG + NDUP) + '本を外し、' + WN + '本が' + KEPT.length + '本になります。'
+][p];
 
 // ---- 描画の部品
 const svg = document.getElementById('paper');
@@ -361,39 +437,52 @@ const el = (tag, attrs, parent) => {
   (parent || svg).appendChild(e);
   return e;
 };
-const gBands = el('g', {}), gWires = el('g', {}), gBoxes = el('g', {}), gTerms = el('g', {});
-const bandRects = [], bandLabels = [];
-for (let i = 0; i < 4; i++) {
-  bandRects.push(el('rect', { x: 0, y: i * RH, width: W, height: RH, fill: i % 2 ? '#eeeeea' : '#f8f8f6', 'fill-opacity': 0 }, gBands));
-  const lab = el('text', { x: 18, y: i * RH + 36, 'font-size': 22, 'font-weight': 700, fill: '#333' }, gBands);
-  lab.textContent = LAYERS[i];
-  bandLabels.push(lab);
-}
-for (let i = 1; i < 4; i++) el('line', { x1: 0, y1: i * RH, x2: W, y2: i * RH, stroke: '#777', 'stroke-width': 1.6 }, gBands);
-const wPath = WIRES.map(() => el('path', { class: 'w' }, gWires));
-const tSrc = WIRES.map(() => el('circle', { r: 5.6 }, gTerms));
-const tDst = WIRES.map(() => el('circle', { r: 4.6, fill: '#fff', 'stroke-width': 2.4 }, gTerms));
-let hot = -1;
-const boxG = [];
-for (let i = 0; i < N; i++) {
-  const g = el('g', { class: 'box' }, gBoxes);
-  el('rect', { x: -BW / 2, y: -BH / 2, width: BW, height: BH, rx: 7 }, g);
-  const t = el('text', { x: 0, y: 1, dy: '.36em' }, g);
-  t.textContent = CIRC[i];
-  g.addEventListener('pointerenter', () => { hot = i; render(); });
-  g.addEventListener('pointerleave', () => { hot = -1; render(); });
-  boxG.push(g);
+let wPath, tSrc, tDst, boxG, modRect, modLab, hot = -1;
+function buildSvg() {
+  svg.replaceChildren();
+  svg.setAttribute('aria-label', DEF.layers.join('、') + 'の' + nL + '層に、番号つきの16個の箱と配線を置いた図');
+  const gBands = el('g', {}), gMods = el('g', {}), gWires = el('g', {}), gLabs = el('g', {}), gBoxes = el('g', {}), gTerms = el('g', {});
+  for (let i = 0; i < nL; i++) {
+    el('rect', { x: 0, y: i * BHt, width: W, height: BHt, fill: i % 2 ? '#efefeb' : '#f9f9f7' }, gBands);
+    const lab = el('text', { x: 18, y: i * BHt + 36, 'font-size': 22, 'font-weight': 700, fill: '#333' }, gBands);
+    lab.textContent = DEF.layers[i];
+  }
+  for (let i = 1; i < nL; i++) el('line', { x1: 0, y1: i * BHt, x2: W, y2: i * BHt, stroke: '#777', 'stroke-width': 1.6 }, gBands);
+  modRect = []; modLab = [];
+  DEF.counts.forEach((cs, l) => {
+    if (cs.length < 2) return;
+    cs.forEach((n, m) => {
+      const [x0, x1] = MOD_X[m], y0 = rowY(l) - BH / 2 - 34, y1 = rowY(l) + BH / 2 + 16;
+      modRect.push(el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 10, fill: '#fff', 'fill-opacity': .8, stroke: '#8c8c88', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, gMods));
+      const t = el('text', { x: x0 + 12, y: y0 + 22, class: 'modlab' }, gLabs);
+      t.textContent = MOD_NAME[m];
+      modLab.push(t);
+    });
+  });
+  wPath = WIRES.map(() => el('path', { class: 'w' }, gWires));
+  tSrc = WIRES.map(() => el('circle', { r: 5.6 }, gTerms));
+  tDst = WIRES.map(() => el('circle', { r: 4.6, fill: '#fff', 'stroke-width': 2.4 }, gTerms));
+  boxG = [];
+  for (let i = 0; i < N; i++) {
+    const g = el('g', { class: 'box' }, gBoxes);
+    el('rect', { x: -BW / 2, y: -BH / 2, width: BW, height: BH, rx: 7 }, g);
+    const t = el('text', { x: 0, y: 1, dy: '.36em' }, g);
+    t.textContent = CIRC[NUMS[i]];
+    g.addEventListener('pointerenter', () => { hot = i; render(); });
+    g.addEventListener('pointerleave', () => { hot = -1; render(); });
+    boxG.push(g);
+  }
 }
 
 // ---- 状態と補間
-const clone = s => ({ boxes: s.boxes.map(b => b.slice()), L: s.L, wires: s.wires.map(w => ({ pts: w.pts.slice(), op: w.op, red: w.red })) });
+const clone = s => ({ boxes: s.boxes.map(b => b.slice()), M: s.M, wires: s.wires.map(w => ({ pts: w.pts.slice(), op: w.op, red: w.red })) });
 let phase = 0, S, S0, TG, t0 = 0, raf = 0;
 const DUR = 1200;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 function blend(u) {
   const e = ease(u);
-  S.L = lerp(S0.L, TG.L, e);
+  S.M = lerp(S0.M, TG.M, e);
   for (let i = 0; i < N; i++) { S.boxes[i][0] = lerp(S0.boxes[i][0], TG.boxes[i][0], e); S.boxes[i][1] = lerp(S0.boxes[i][1], TG.boxes[i][1], e); }
   for (let i = 0; i < WN; i++) {
     const s = S0.wires[i], t = TG.wires[i], o = S.wires[i];
@@ -406,8 +495,8 @@ function blend(u) {
 const mix = (c, r) => 'rgb(' + [0, 1, 2].map(k => Math.round(lerp(c[k], RED[k], r))).join(',') + ')';
 
 function render() {
-  bandRects.forEach((r, i) => r.setAttribute('fill-opacity', i % 2 ? S.L : S.L * .6));
-  bandLabels.forEach(t => t.setAttribute('opacity', (.3 + .7 * S.L).toFixed(3)));
+  modRect.forEach(r => r.setAttribute('opacity', S.M.toFixed(3)));
+  modLab.forEach(t => t.setAttribute('opacity', S.M.toFixed(3)));
   for (let i = 0; i < N; i++) boxG[i].setAttribute('transform', 'translate(' + S.boxes[i][0].toFixed(1) + ' ' + S.boxes[i][1].toFixed(1) + ')');
   for (let i = 0; i < WN; i++) {
     const w = WIRES[i], o = S.wires[i], p = o.pts, inc = hot >= 0 && (w.a === hot || w.b === hot);
@@ -417,7 +506,8 @@ function render() {
     const pa = wPath[i];
     pa.setAttribute('d', d); pa.setAttribute('stroke', col); pa.setAttribute('opacity', op);
     pa.setAttribute('stroke-width', inc ? 3.8 : 2.3);
-    tSrc[i].setAttribute('cx', p[0].toFixed(1)); tSrc[i].setAttribute('cy', p[1].toFixed(1)); tSrc[i].setAttribute('fill', col); tSrc[i].setAttribute('opacity', op);
+    tSrc[i].setAttribute('cx', p[0].toFixed(1)); tSrc[i].setAttribute('cy', p[1].toFixed(1)); tSrc[i].setAttribute('fill', col);
+    tSrc[i].setAttribute('opacity', w.a < 0 ? 0 : op);
     tDst[i].setAttribute('cx', p[2 * K - 2].toFixed(1)); tDst[i].setAttribute('cy', p[2 * K - 1].toFixed(1)); tDst[i].setAttribute('stroke', col); tDst[i].setAttribute('opacity', op);
   }
 }
@@ -430,6 +520,7 @@ function tick(now) {
 // ---- 操作
 const nameEl = document.getElementById('name'), statEl = document.getElementById('stat'), capEl = document.getElementById('cap');
 const prev = document.getElementById('prev'), next = document.getElementById('next'), dotsEl = document.getElementById('dots');
+const optBtns = [...document.querySelectorAll('.opt button')];
 const dots = PHASES.map((n, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.setAttribute('aria-label', (i + 1) + '段階め ' + n);
@@ -440,20 +531,29 @@ const dots = PHASES.map((n, i) => {
 function ui() {
   nameEl.textContent = PHASES[phase];
   statEl.textContent = 'BOX 16 ・ 配線 ' + (phase === 3 ? KEPT.length : WN) + ' 本';
-  capEl.textContent = CAPS[phase];
+  capEl.textContent = capOf(phase);
   prev.disabled = phase === 0; next.disabled = phase === 3;
   dots.forEach((b, i) => b.setAttribute('aria-current', i === phase ? 'true' : 'false'));
+  optBtns.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === MODE)));
   svg.setAttribute('data-phase', phase);
+  svg.setAttribute('data-mode', MODE);
 }
 function go(p, instant) {
   phase = clamp(p, 0, 3); ui();
   TG = T[phase];
-  if (instant || reduce.matches) { S = clone(TG); render(); return; }
+  if (instant || reduce.matches) { cancelAnimationFrame(raf); raf = 0; S = clone(TG); render(); return; }
   S0 = clone(S); t0 = performance.now();
   if (!raf) raf = requestAnimationFrame(tick);
 }
+function setMode(m) {
+  cancelAnimationFrame(raf); raf = 0; hot = -1;
+  buildData(m); makeTargets(); buildSvg();
+  S = clone(T[phase]);
+  go(phase, true);
+}
 prev.addEventListener('click', () => go(phase - 1));
 next.addEventListener('click', () => go(phase + 1));
+optBtns.forEach(b => b.addEventListener('click', () => { if (+b.dataset.m !== MODE) setMode(+b.dataset.m); }));
 addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { go(phase - 1); e.preventDefault(); }
   if (e.key === 'ArrowRight') { go(phase + 1); e.preventDefault(); }
@@ -466,11 +566,11 @@ function fit() {
   svg.style.width = w + 'px'; svg.style.height = (w * 210 / 297) + 'px';
 }
 new ResizeObserver(fit).observe(document.querySelector('main'));
-S = clone(T[0]);
-const q = new URLSearchParams(location.search).get('p');
+const qs = new URLSearchParams(location.search), qp = qs.get('p'), qm = qs.get('m');
+phase = qp !== null && /^[0-3]$/.test(qp) ? +qp : 0;
 fit();
-go(q !== null && /^[0-3]$/.test(q) ? +q : 0, true);
-window.LW = { go, get phase() { return phase; }, T, WIRES };
+setMode(qm === '4' ? 4 : 3);
+window.LW = { go, setMode, get phase() { return phase; }, get mode() { return MODE; }, get T() { return T; }, get WIRES() { return WIRES; }, get NUMS() { return NUMS; } };
 </script>
 </body>
 </html>
