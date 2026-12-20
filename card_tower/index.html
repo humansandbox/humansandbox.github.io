@@ -8,7 +8,7 @@
 /* VOICE 手で触って見せるおもちゃ（Grid Cubes、レイヤー配線と並べて使う）
    IDEA 機能を1つ作ったり直したりするとき、私たちは下の段の全部を疑わず「たぶんこうだろう」で積んでいる。
         トランプタワー3つの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
-        1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者が、触ったカードの下を順にたどって見る ／ 4 番外編：熟練工が1階から積む
+        1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える ／ 4 番外編：熟練工が1階から積む
         2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1と4にはオーバーレイが無い
    PICTURE ラシャ（緑のフェルト）の机にカードを立てる。カードは薄い辺に小さな面を斜めに足して、トランプらしく見える程度に描く
    COLOUR 緑のフェルト、白いカード、腐ったカードは黄緑と茶、熟練者がたどった下の段は青緑
@@ -41,9 +41,8 @@ body[data-mode="1"] #tagsRot{display:inline}
 body[data-mode="2"] #dark,body[data-mode="3"] #dark,body[data-mode="2"] #rim,body[data-mode="3"] #rim{display:inline}
 body[data-mode="2"] #stage,body[data-mode="3"] #stage{cursor:none}
 #sceneA .cap .edge{stroke:#ffd23f;stroke-width:2.6}
-body[data-mode="3"] .card.anc .edge{stroke:#20e3cf;stroke-width:2.4}
 .ring{display:none}
-body[data-mode="1"] .ring,.ring.on{display:inline}
+body[data-mode="1"] .ring{display:inline}
 .ring circle{fill:none;stroke:#ff5a4d;stroke-width:3;stroke-dasharray:7 5;transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.18);opacity:.55}}
 .stink path{fill:none;stroke:#b9d36a;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:stink 2.6s ease-out infinite}
@@ -72,10 +71,8 @@ body[data-mode="1"] .ring,.ring.on{display:inline}
   <defs>
     <radialGradient id="felt" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2b7058"/><stop offset="1" stop-color="#123a2d"/></radialGradient>
     <radialGradient id="hg"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset=".7" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter>
     <mask id="lightmask" maskUnits="userSpaceOnUse" x="0" y="0" width="1700" height="860">
       <rect width="1700" height="860" fill="#fff"/>
-      <g id="ancMask" fill="#000" stroke="#000" stroke-width="9" stroke-linejoin="round" filter="url(#soft)"></g>
       <circle id="hole" cx="817" cy="300" r="98" fill="url(#hg)"/>
     </mask>
   </defs>
@@ -116,8 +113,8 @@ const MODES={
      cap:'見えるのは手元のカード1枚ぶんだけです。その下に何があるのかは見えないまま、「たぶんこうだろう」で上に積んでいきます。',
      note:'マウス（または指）を動かして、懐中電灯で照らします。'},
   3:{name:'3 熟練者によって一部が見えている状態',
-     cap:'熟練者は、いま触っている1枚が何に乗っているのかを、一番下の段まで順にたどって確かめます。腐ったカードがあれば、その途中で見つかります。',
-     note:'マウス（または指）を動かして、カードに光を当てます。'},
+     cap:'熟練者は、2よりも広い範囲が見えています。手元の1枚だけでなく、その周りのカードも目に入ります。',
+     note:'光の円の半径は2の2.5倍です。マウス（または指）を動かして照らします。'},
   4:{name:'4 熟練者の作業空間（番外編）',
      cap:'「頂点にタンポポの花を載せてほしい」と頼んだ人の目は、台座の1枚にしか向いていません。熟練工の目はピラミッド全体に向いています。話しかけにくい空気ですが、4階のピラミッドを狂いなく積むには、それだけの集中が要ります。',
      note:'黄色の範囲が頼んだ人の視野、水色の範囲が熟練者の視野です。'}
@@ -212,8 +209,8 @@ const byId=new Map(ALL.map(c=>[c.id,c]));
 })();
 
 /* ---------- 懐中電灯（2・3） ---------- */
-const hole=$('#hole'),rim=$('#rim'),ancMask=$('#ancMask'),stat=$('#stat');
-let pos={x:817,y:TOWERS[1].cap.cy+10},mode=1,ancSet=new Set(),raf=0;
+const hole=$('#hole'),rim=$('#rim'),stat=$('#stat');
+let pos={x:817,y:TOWERS[1].cap.cy+10},mode=1,raf=0;
 const pt=svg.createSVGPoint();
 function toSvg(e){pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();return m?pt.matrixTransform(m.inverse()):{x:pos.x,y:pos.y};}
 function segDist(c,p){
@@ -221,29 +218,13 @@ function segDist(c,p){
   let t=((p.x-ax)*dx+(p.y-ay)*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));
   return Math.hypot(p.x-(ax+t*dx),p.y-(ay+t*dy));
 }
-function ancestors(c){const set=new Set(),st=[c];while(st.length){const x=st.pop();if(set.has(x))continue;set.add(x);x.par.forEach(q=>st.push(q));}return set;}
 function updateLight(){
   raf=0;
-  for(const el of [hole,rim]){el.setAttribute('cx',pos.x.toFixed(1));el.setAttribute('cy',pos.y.toFixed(1));}
-  if(mode===2){
-    const n=ALL.filter(c=>segDist(c,pos)<=R).length;
+  const r=mode===3?R*2.5:R;
+  for(const el of [hole,rim]){el.setAttribute('cx',pos.x.toFixed(1));el.setAttribute('cy',pos.y.toFixed(1));el.setAttribute('r',r);}
+  if(mode===2||mode===3){
+    const n=ALL.filter(c=>segDist(c,pos)<=r).length;
     stat.textContent=`全部で${ALL.length}枚のうち、いま見えているのは${n}枚です。`;
-  }else if(mode===3){
-    let best=null,bd=40;
-    for(const c of ALL){const d=segDist(c,pos);if(d<bd){bd=d;best=c;}}
-    const next=best?ancestors(best):new Set();
-    if(next.size!==ancSet.size||[...next].some(c=>!ancSet.has(c))){
-      for(const c of ancSet){const g=$('#c'+c.id);if(g)g.classList.remove('anc');}
-      for(const c of next){const g=$('#c'+c.id);if(g)g.classList.add('anc');}
-      ancMask.innerHTML=[...next].map(c=>`<path d="${c.mpath}"/>`).join('');
-      for(const t of TOWERS){const r=$('#ring'+t.rot.id);r.classList.toggle('on',next.has(t.rot));}
-      ancSet=next;
-    }
-    if(!best)stat.textContent='カードに光を当ててください。';
-    else{
-      const hit=[...next].some(c=>c.rot);
-      stat.textContent=`${best.f+1}段ぶん、${next.size}枚をたどりました。`+(hit?'途中に腐ったカードがあります。':'途中に腐ったカードはありません。');
-    }
   }
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(updateLight);}
@@ -311,9 +292,6 @@ function setMode(m){
   $('#name').textContent=MODES[m].name;
   $('#cap').textContent=MODES[m].cap;
   $('#note').textContent=MODES[m].note;
-  for(const c of ancSet){const g=$('#c'+c.id);if(g)g.classList.remove('anc');}
-  ancSet=new Set();ancMask.innerHTML='';
-  TOWERS.forEach(t=>$('#ring'+t.rot.id).classList.remove('on'));
   if(m===1)stat.textContent=`腐ったカードは${TOWERS.length}か所にあります。`;
   else if(m===2||m===3){stat.textContent='';updateLight();}
   else stat.textContent='';
