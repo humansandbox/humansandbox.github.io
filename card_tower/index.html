@@ -8,8 +8,8 @@
 /* VOICE 手で触って見せるおもちゃ（Grid Cubes、レイヤー配線と並べて使う）
    IDEA 機能を1つ作ったり直したりするとき、私たちは下の段の全部を疑わず「たぶんこうだろう」で積んでいる。
         トランプタワー3つの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
-        1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える ／ 4 番外編：熟練工が1階から積む
-        2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1と4にはオーバーレイが無い
+        1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える 
+        2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1にはオーバーレイが無い
    PICTURE ラシャ（緑のフェルト）の机にカードを立てる。カードは薄い辺に小さな面を斜めに足して、トランプらしく見える程度に描く
    COLOUR 緑のフェルト、白いカード、腐ったカードは黄緑と茶、熟練者がたどった下の段は青緑
    TYPE メイリオ LAYOUT 上に題と4つの切り替え、まん中に机、下に説明 */
@@ -26,7 +26,7 @@ h1{flex:1 1 auto;margin:0;font-size:17px;font-weight:700;white-space:nowrap}
 .opt button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px max(3vw,16px);overflow:hidden}
 #stage{display:block;width:100%;height:100%;max-width:calc((100vh - 200px) * 1700 / 860 + 40px);background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18);font-family:inherit;touch-action:none}
-body[data-mode="1"] #stage,body[data-mode="4"] #stage{touch-action:auto}
+body[data-mode="1"] #stage{touch-action:auto}
 footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
 #name{font-size:22px;font-weight:700;line-height:1.3;text-align:center}
 #cap{margin:0;font-size:16px;text-align:center;max-width:62em;min-height:3.1em;text-wrap:balance}
@@ -34,9 +34,8 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
 .note{margin:0;font-size:13px;color:#888;text-align:center}
 
 /* 場面の出し分け */
-#sceneA,#sceneB,#dark,#rim,#tagsRot{display:none}
+#sceneA,#dark,#rim,#tagsRot{display:none}
 body[data-mode="1"] #sceneA,body[data-mode="2"] #sceneA,body[data-mode="3"] #sceneA{display:inline}
-body[data-mode="4"] #sceneB{display:inline}
 body[data-mode="1"] #tagsRot{display:inline}
 body[data-mode="2"] #dark,body[data-mode="3"] #dark,body[data-mode="2"] #rim,body[data-mode="3"] #rim{display:inline}
 body[data-mode="2"] #stage,body[data-mode="3"] #stage{cursor:none}
@@ -63,7 +62,6 @@ body[data-mode="1"] .ring{display:inline}
     <button type="button" data-m="1" aria-pressed="true">1 全部が見えている</button>
     <button type="button" data-m="2" aria-pressed="false">2 一部が見えている</button>
     <button type="button" data-m="3" aria-pressed="false">3 熟練者によって一部が見えている</button>
-    <button type="button" data-m="4" aria-pressed="false">4 熟練者の作業空間（番外編）</button>
   </div>
 </header>
 <main>
@@ -82,7 +80,6 @@ body[data-mode="1"] .ring{display:inline}
 
   <g id="sceneA" aria-hidden="true"></g>
   <g id="tagsRot"></g>
-  <g id="sceneB" aria-hidden="true"></g>
 
   <rect id="dark" width="1700" height="860" fill="#000" fill-opacity=".975" mask="url(#lightmask)"/>
   <circle id="rim" cx="817" cy="300" r="98" fill="none" stroke="#ffe9b0" stroke-opacity=".28" stroke-width="2"/>
@@ -114,10 +111,7 @@ const MODES={
      note:'マウス（または指）を動かして、懐中電灯で照らします。'},
   3:{name:'3 熟練者によって一部が見えている状態',
      cap:'熟練者は、2よりも広い範囲が見えています。手元の1枚だけでなく、その周りのカードも目に入ります。',
-     note:'光の円の半径は2の2.5倍です。マウス（または指）を動かして照らします。'},
-  4:{name:'4 熟練者の作業空間（番外編）',
-     cap:'「頂点にタンポポの花を載せてほしい」と頼んだ人の目は、台座の1枚にしか向いていません。熟練工の目はピラミッド全体に向いています。話しかけにくい空気ですが、4階のピラミッドを狂いなく積むには、それだけの集中が要ります。',
-     note:'黄色の範囲が頼んだ人の視野、水色の範囲が熟練者の視野です。'}
+     note:'光の円の半径は2の2.5倍です。マウス（または指）を動かして照らします。'}
 };
 
 /* ---------- タワーの組み立て ---------- */
@@ -231,57 +225,6 @@ function schedule(){if(!raf)raf=requestAnimationFrame(updateLight);}
 svg.addEventListener('pointermove',e=>{pos=toSvg(e);if(mode===2||mode===3)schedule();});
 svg.addEventListener('pointerdown',e=>{pos=toSvg(e);if(mode===2||mode===3)schedule();});
 
-/* ---------- 4 熟練者の作業空間（静止画） ---------- */
-const PX=950,EX=330;
-const PY=mkTower(4,PX,null);
-(function drawB(){
-  const cp=PY.cap,eyeE=[EX+20,GY-205],eyeC=[1500,GY-205];
-  let s='';
-  // 熟練工の視野：ピラミッド全体
-  s+=`<polygon points="${eyeE.join(',')} ${PX-178},392 ${PX-178},780" fill="#8fd0ff" fill-opacity=".14"/>`;
-  s+=`<rect x="${PX-178}" y="392" width="356" height="388" rx="20" fill="#8fd0ff" fill-opacity=".1" stroke="#8fd0ff" stroke-width="3" stroke-dasharray="10 7"/>`;
-  s+=shadow(PX,4);
-  s+=PY.cards.map(cardMarkup).join('');
-  // 載せる予定のタンポポ
-  let petals='';for(let i=0;i<20;i++)petals+=`<ellipse cx="0" cy="-16" rx="5.4" ry="17" fill="#ffd11a" stroke="#d9a400" stroke-width="1" transform="rotate(${i*18})"/>`;
-  s+=`<g opacity=".6" transform="translate(${cp.cx},${cp.cy-4})"><path d="M0 0q-5-42 3-84" fill="none" stroke="#3f8a3c" stroke-width="5" stroke-linecap="round"/><ellipse cx="-14" cy="-10" rx="16" ry="5" fill="#3f8a3c" transform="rotate(-25 -14 -10)"/><ellipse cx="14" cy="-14" rx="16" ry="5" fill="#3f8a3c" transform="rotate(25 14 -14)"/><g transform="translate(3 -100)">${petals}<circle r="9" fill="#f0a500"/></g></g>`;
-  // 頼んだ人の視野：台座の1枚だけ
-  s+=`<polygon points="${eyeC.join(',')} ${cp.cx+50},${cp.cy-22} ${cp.cx+50},${cp.cy+24}" fill="#ffd23f" fill-opacity=".3"/>`;
-  s+=`<ellipse cx="${cp.cx}" cy="${cp.cy}" rx="64" ry="26" fill="none" stroke="#ffd23f" stroke-width="3.2"/>`;
-  s+=pill(PX,818,'熟練者の視野：ピラミッド全体','#2a6fa8');
-  s+=pill(1300,640,'頼んだ人の視野：台座の1枚だけ','#a8730a');
-  // 熟練工（頼んだ人と同じ背丈・同じ描き方。少しつらそうな顔）
-  s+=`<g>
-    <ellipse cx="${EX}" cy="${GY+4}" rx="38" ry="8" fill="#000" opacity=".3"/>
-    <rect x="${EX-19}" y="${GY-100}" width="17" height="100" rx="6" fill="#2b3a55"/><rect x="${EX+2}" y="${GY-100}" width="17" height="100" rx="6" fill="#2b3a55"/>
-    <path d="M${EX-36} ${GY-176}h72l6 82h-84z" fill="#4d6a5a" stroke="#34493d" stroke-width="2"/>
-    <circle cx="${EX}" cy="${GY-205}" r="24" fill="#f0cfae" stroke="#b58f6c" stroke-width="2"/>
-    <path d="M${EX-24} ${GY-211}a24 24 0 0 1 48 0z" fill="#1d1d22"/>
-    <line x1="${EX-14}" y1="${GY-209}" x2="${EX-5}" y2="${GY-214}" stroke="#222" stroke-width="2.6" stroke-linecap="round"/>
-    <line x1="${EX+14}" y1="${GY-209}" x2="${EX+5}" y2="${GY-214}" stroke="#222" stroke-width="2.6" stroke-linecap="round"/>
-    <circle cx="${EX-9}" cy="${GY-202}" r="2.6" fill="#222"/><circle cx="${EX+9}" cy="${GY-202}" r="2.6" fill="#222"/>
-    <path d="M${EX-8} ${GY-188}q8-6 16 0" fill="none" stroke="#7a4b3a" stroke-width="2.4" stroke-linecap="round"/>
-  </g>`;
-  // 熟練工の吹き出し
-  const tx=40,ty=296,tw=680,th=178,ls=['タンポポを載せるためには、その土台の','4階の1組も、3階の2組も、2階の3組も、1階の4組も','傾きも、並びも、腐ったカードがないかも','考慮して……'];
-  s+=`<path d="M${tx+16} ${ty}h${tw-32}a16 16 0 0 1 16 16v${th-32}a16 16 0 0 1-16 16h-${tw-32-240}l-60 52-20-52h-${240-16-0}a16 16 0 0 1-16-16v-${th-32}a16 16 0 0 1 16-16z" fill="#fffef8" stroke="#7b7767" stroke-width="2.4"/>`;
-  ls.forEach((t,i)=>{s+=`<text x="${tx+24}" y="${ty+40+i*38}" font-size="25" font-weight="700" fill="#222">${t}</text>`;});
-  // 頼んだ人と吹き出し
-  s+=`<g>
-    <ellipse cx="1500" cy="${GY+4}" rx="38" ry="8" fill="#000" opacity=".3"/>
-    <rect x="1481" y="${GY-100}" width="17" height="100" rx="6" fill="#33405c"/><rect x="1502" y="${GY-100}" width="17" height="100" rx="6" fill="#33405c"/>
-    <path d="M1464 ${GY-176}h72l6 82h-84z" fill="#3d6fb6" stroke="#2c5189" stroke-width="2"/>
-    <circle cx="1500" cy="${GY-205}" r="24" fill="#f0cfae" stroke="#b58f6c" stroke-width="2"/>
-    <path d="M1476 ${GY-211}a24 24 0 0 1 48 0z" fill="#5b3a1e"/>
-    <circle cx="1491" cy="${GY-203}" r="2.6" fill="#222"/><circle cx="1509" cy="${GY-203}" r="2.6" fill="#222"/>
-    <path d="M1492 ${GY-192}q8 6 16 0" fill="none" stroke="#7a4b3a" stroke-width="2.4" stroke-linecap="round"/>
-    <g transform="translate(0 -90)"><path d="M1250 440h400a16 16 0 0 1 16 16v78a16 16 0 0 1-16 16h-100l-40 40-14-40h-246a16 16 0 0 1-16-16v-78a16 16 0 0 1 16-16z" fill="#fffef8" stroke="#7b7767" stroke-width="2.4"/>
-    <text x="1450" y="486" text-anchor="middle" font-size="25" font-weight="700" fill="#222">頂点に</text>
-    <text x="1450" y="520" text-anchor="middle" font-size="25" font-weight="700" fill="#222">タンポポの花を載せてほしい</text></g>
-  </g>`;
-  $('#sceneB').innerHTML=s;
-})();
-
 /* ---------- 切り替え ---------- */
 function setMode(m){
   mode=m;
@@ -297,13 +240,13 @@ function setMode(m){
 }
 document.querySelectorAll('.opt button').forEach(b=>b.addEventListener('click',()=>setMode(+b.dataset.m)));
 addEventListener('keydown',e=>{
-  if(e.key>='1'&&e.key<='4')setMode(+e.key);
-  else if(e.key==='ArrowRight')setMode(mode%4+1);
-  else if(e.key==='ArrowLeft')setMode((mode+2)%4+1);
+  if(e.key>='1'&&e.key<='3')setMode(+e.key);
+  else if(e.key==='ArrowRight')setMode(mode%3+1);
+  else if(e.key==='ArrowLeft')setMode((mode+1)%3+1);
 });
 const q=+new URLSearchParams(location.search).get('m');
-setMode(q>=1&&q<=4?q:1);
-window.CT={setMode,TOWERS,PY,ALL,set pos(p){pos=p;schedule();}};
+setMode(q>=1&&q<=3?q:1);
+window.CT={setMode,TOWERS,ALL,set pos(p){pos=p;schedule();}};
 })();
 </script>
 </body>

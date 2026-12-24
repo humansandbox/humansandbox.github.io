@@ -42,6 +42,11 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://humansandbox.github.io/card_tower_2f/</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://humansandbox.github.io/room_runner/</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
