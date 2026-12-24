@@ -3,69 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>トランプタワー（2階の顧客とエンジニア）</title>
+<title>トランプタワー（2階の顧客と開発者）</title>
 <style>
-/* VOICE トランプタワーの4を切り離した静止画。説明は置かず、顧客のひとことだけを出す
-   IDEA 顧客は2階から、1階に立つタワーの突き出した最上階だけを見ている。エンジニアも同じ2階にいるが、視野は吹き抜けの下の1階まで届く
-   PICTURE 2階建ての断面。床に吹き抜けがあり、タワーは1階から立って最上階だけが2階の高さに出る。最上階の上に、タンポポを挿した鉢
-   COLOUR 緑のフェルト、白いカード、黄色が顧客の視野、水色がエンジニアの視野
-   TYPE メイリオ LAYOUT 画面いっぱいに図だけ */
+/* VOICE トランプタワーの4を切り離した静止画。説明は置かず、顧客のひとことと「顧客」「開発者」だけを出す
+   IDEA 顧客は2階から、1階に立つタワーの突き出した最上階だけを見ている。開発者も同じ2階にいるが、視野は吹き抜けの下の1階まで届く
+   PICTURE 2階建ての断面。1階にも床板。吹き抜けはタワーぎりぎりの幅。2階から1階へおりる階段は左。最上階の上に、タンポポを挿した鉢
+            右上のボタンで、通常と大規模を切り替える。大規模は1階が画面の8割で、とにかく大きなタワー
+   COLOUR 緑のフェルト、白いカード、黄色が顧客の視野、水色が開発者の視野
+   TYPE メイリオ LAYOUT 画面いっぱいに図だけ。右上に切り替え */
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:#0f3025;display:flex;align-items:center;justify-content:center;overflow:hidden;font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
 #stage{display:block;width:100%;height:100%;max-width:calc(100vh * 1700 / 860);font-family:inherit}
+.size{position:fixed;top:10px;right:12px;display:flex;border:1.5px solid #e9f3ee;border-radius:16px;overflow:hidden;background:rgba(10,36,27,.8)}
+.size button{all:unset;box-sizing:border-box;padding:5px 14px;font-size:14px;color:#e9f3ee;cursor:pointer;white-space:nowrap}
+.size button+button{border-left:1.5px solid #e9f3ee}
+.size button[aria-pressed=true]{background:#e9f3ee;color:#0f3025;font-weight:700}
+.size button:focus-visible{outline:2px solid #ffd23f;outline-offset:-4px}
 </style>
 </head>
 <body>
-<svg id="stage" viewBox="0 0 1700 860" role="img" aria-label="2階にいる顧客とエンジニアの視野。顧客は「頂点にタンポポの花を載せてほしい」と言っている">
+<svg id="stage" viewBox="0 0 1700 860" role="img" aria-label="2階にいる顧客と開発者の視野。顧客は「頂点にタンポポの花を載せてほしい」と言っている">
   <defs>
     <radialGradient id="felt" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2b7058"/><stop offset="1" stop-color="#123a2d"/></radialGradient>
   </defs>
   <rect width="1700" height="860" fill="url(#felt)"/>
-  <rect y="770" width="1700" height="90" fill="#0f3025"/>
-  <rect y="770" width="1700" height="3" fill="#0a241b"/>
   <g id="scene"></g>
 </svg>
+<div class="size" role="group" aria-label="大きさ">
+  <button type="button" data-s="normal" aria-pressed="true">通常</button>
+  <button type="button" data-s="large" aria-pressed="false">大規模</button>
+</div>
 <script>
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);
-const GY=770;
-const CL=88,CT=4,TH=22*Math.PI/180,HALF=CL*Math.sin(TH),FH=CL*Math.cos(TH),D=2*HALF,FL=FH+CT;
-const U=[12,-9];
+const TH=22*Math.PI/180;
 const SUIT=['♠','♥','♦','♣'],RANK=['A','K','Q','J','10','9','8','7'];
+const PRESETS={
+  normal:{N:4, CL:125,GY:820,PX:850,CX:1480,ps:1,   stepRun:30,stepN:12,fs:24},
+  large: {N:20,CL:0,  GY:840,PX:850,CX:1560,ps:0.44,stepRun:16,stepN:22,fs:22,FY:170}
+};
 
-let uid=0;
-function mkTower(N,x0){
+function build(P){
+  const GY=P.GY,N=P.N;
+  let CL=P.CL;
+  // 大規模は、1階の高さが画面の8割になるように、カードの大きさを逆算する
+  if(P.FY){const need=(GY-P.FY)/(N-1);CL=need/(Math.cos(TH)+4/88);}
+  const u=CL/88,CT=4*u,HALF=CL*Math.sin(TH),FH=CL*Math.cos(TH),D=2*HALF,FL=FH+CT;
+  const U=[12*u,-9*u];
+  const FY=GY-(N-1)*FL;
+  const PX=P.PX;
+  let uid=0;
   const cards=[],lam=[],hor=[];
+  function geom(c){
+    let a=[c.x1,c.y1],b=[c.x2,c.y2];
+    if(a[0]>b[0])[a,b]=[b,a];
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,nx=-dy,ny=dx;
+    const p=(pt,s)=>[pt[0]+nx*CT/2*s,pt[1]+ny*CT/2*s];
+    c.edge=[p(a,1),p(b,1),p(b,-1),p(a,-1)];
+    c.mat=[(b[0]-a[0])/88,(b[1]-a[1])/88,U[0]/63,U[1]/63,a[0],a[1]];
+    c.cx=(a[0]+b[0])/2;c.cy=(a[1]+b[1])/2;
+  }
   for(let f=0;f<N;f++){
     const k=N-f,yb=GY-f*FL;lam[f]=[];hor[f]=[];
     for(let j=0;j<k;j++){
-      const cx=x0+(j-(k-1)/2)*D;
-      const l={id:uid++,kind:'L',x1:cx-HALF,y1:yb,x2:cx,y2:yb-FH};
-      const r={id:uid++,kind:'L',x1:cx+HALF,y1:yb,x2:cx,y2:yb-FH};
+      const cx=PX+(j-(k-1)/2)*D;
+      const l={id:uid++,x1:cx-HALF,y1:yb,x2:cx,y2:yb-FH};
+      const r={id:uid++,x1:cx+HALF,y1:yb,x2:cx,y2:yb-FH};
       lam[f][j]=[l,r];cards.push(l,r);
     }
     for(let j=0;j<k-1;j++){
-      const cx=x0+(j-(k-2)/2)*D,y=yb-FH-CT/2;
-      const h={id:uid++,kind:'H',x1:cx-CL/2,y1:y,x2:cx+CL/2,y2:y};
+      const cx=PX+(j-(k-2)/2)*D,y=yb-FH-CT/2;
+      const h={id:uid++,x1:cx-CL/2,y1:y,x2:cx+CL/2,y2:y};
       hor[f][j]=h;cards.push(h);
     }
   }
-  const yTop=GY-(N-1)*FL-FH-CT/2;
-  const cap={id:uid++,kind:'H',x1:x0-CL/2,y1:yTop,x2:x0+CL/2,y2:yTop};
+  const yTop=FY-FH-CT/2;
+  const cap={id:uid++,x1:PX-CL/2,y1:yTop,x2:PX+CL/2,y2:yTop};
   cards.push(cap);
   cards.forEach(geom);
-  return {cards,cap};
-}
-function geom(c){
-  let a=[c.x1,c.y1],b=[c.x2,c.y2];
-  if(a[0]>b[0])[a,b]=[b,a];
-  const dx=(b[0]-a[0])/CL,dy=(b[1]-a[1])/CL,nx=-dy,ny=dx,t=CT;
-  const p=(pt,s)=>[pt[0]+nx*t/2*s,pt[1]+ny*t/2*s];
-  c.edge=[p(a,1),p(b,1),p(b,-1),p(a,-1)];
-  c.mat=[dx,dy,U[0]/63,U[1]/63,a[0],a[1]];
-  c.cx=(a[0]+b[0])/2;c.cy=(a[1]+b[1])/2;
+  return {P,u,CL,CT,D,FH,FL,FY,GY,PX,yTop,cards,cap,half:N*D/2};
 }
 function cardMarkup(c){
   const s=c.id%4,red=s===1||s===2,r=RANK[(c.id*3)%8],ink=red?'#c8322b':'#26262c';
@@ -74,55 +93,90 @@ function cardMarkup(c){
   const ed=c.edge.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
   return `<g><g transform="matrix(${m})">${art}</g><polygon points="${ed}" fill="#faf6ea" stroke="#7b7767" stroke-width="1"/></g>`;
 }
-function person(x,b,o){
+function person(x,b,ps,o){
   const f=o.eng
     ?`<line x1="${x-14}" y1="${b-209}" x2="${x-5}" y2="${b-214}" stroke="#222" stroke-width="2.6" stroke-linecap="round"/><line x1="${x+14}" y1="${b-209}" x2="${x+5}" y2="${b-214}" stroke="#222" stroke-width="2.6" stroke-linecap="round"/><circle cx="${x-9}" cy="${b-202}" r="2.6" fill="#222"/><circle cx="${x+9}" cy="${b-202}" r="2.6" fill="#222"/><path d="M${x-8} ${b-188}q8-6 16 0" fill="none" stroke="#7a4b3a" stroke-width="2.4" stroke-linecap="round"/>`
     :`<circle cx="${x-9}" cy="${b-203}" r="2.6" fill="#222"/><circle cx="${x+9}" cy="${b-203}" r="2.6" fill="#222"/><path d="M${x-8} ${b-192}q8 6 16 0" fill="none" stroke="#7a4b3a" stroke-width="2.4" stroke-linecap="round"/>`;
-  return `<g><ellipse cx="${x}" cy="${b+4}" rx="38" ry="8" fill="#000" opacity=".3"/>
+  return `<g transform="translate(${x} ${b}) scale(${ps}) translate(${-x} ${-b})"><ellipse cx="${x}" cy="${b+4}" rx="38" ry="8" fill="#000" opacity=".3"/>
     <rect x="${x-19}" y="${b-100}" width="17" height="100" rx="6" fill="${o.pants}"/><rect x="${x+2}" y="${b-100}" width="17" height="100" rx="6" fill="${o.pants}"/>
     <path d="M${x-36} ${b-176}h72l6 82h-84z" fill="${o.body}" stroke="${o.edge}" stroke-width="2"/>
     <circle cx="${x}" cy="${b-205}" r="24" fill="#f0cfae" stroke="#b58f6c" stroke-width="2"/>
     <path d="M${x-24} ${b-211}a24 24 0 0 1 48 0z" fill="${o.hair}"/>${f}</g>`;
 }
-
-const PX=950,EX=400,CX=1500;
-const FY=GY-3*FL;                         // 2階の床の高さ（タワーの最上階の下端）
-const OPEN=190;                           // 吹き抜けの半幅
-const T=mkTower(4,PX),cp=T.cap;
-const eyeE=[EX+24,FY-205],eyeC=[CX,FY-205];
-const L=540,Rr=PX+OPEN,TOP=392;
-let s='';
-// 建物：2階の部屋、1階の部屋、吹き抜けのある床
-s+=`<rect x="0" y="8" width="1700" height="${FY-8}" fill="#fff" fill-opacity=".06"/>`;
-s+=`<rect x="0" y="${FY}" width="1700" height="${GY-FY}" fill="#000" fill-opacity=".28"/>`;
-s+=`<rect x="0" y="${FY}" width="${L}" height="18" fill="#c9b48a" stroke="#8a7650" stroke-width="2"/><rect x="${Rr}" y="${FY}" width="${1700-Rr}" height="18" fill="#c9b48a" stroke="#8a7650" stroke-width="2"/>`;
-// エンジニアの視野：吹き抜けの下の1階まで、タワー全体
-s+=`<polygon points="${eyeE.join(',')} ${PX-178},${TOP} ${PX-178},780" fill="#6cc4ff" fill-opacity=".42"/>`;
-s+=`<rect x="${PX-178}" y="${TOP}" width="356" height="${780-TOP}" rx="20" fill="#8fd0ff" fill-opacity=".1" stroke="#8fd0ff" stroke-width="3" stroke-dasharray="10 7"/>`;
-s+=`<ellipse cx="${PX}" cy="${GY+4}" rx="${4*D/2+34}" ry="9" fill="#000" opacity=".28"/>`;
-s+=T.cards.map(cardMarkup).join('');
-// 鉢に刺さったタンポポ（最上段のカードの上）
-let petals='';for(let i=0;i<20;i++)petals+=`<ellipse cx="0" cy="-16" rx="5.4" ry="17" fill="#ffd11a" stroke="#d9a400" stroke-width="1" transform="rotate(${i*18})"/>`;
-s+=`<g transform="translate(${cp.cx},${cp.cy-3})">
-  <path d="M0 -38q-6-46 3-92" fill="none" stroke="#3f8a3c" stroke-width="5" stroke-linecap="round"/>
-  <ellipse cx="-15" cy="-62" rx="17" ry="5" fill="#3f8a3c" transform="rotate(-28 -15 -62)"/><ellipse cx="15" cy="-76" rx="17" ry="5" fill="#3f8a3c" transform="rotate(28 15 -76)"/>
-  <g transform="translate(3 -146)">${petals}<circle r="9" fill="#f0a500"/></g>
-  <path d="M-26 -42h52l-8 40h-36z" fill="#b5553a" stroke="#7d3624" stroke-width="2" stroke-linejoin="round"/>
-  <rect x="-30" y="-50" width="60" height="12" rx="3" fill="#c9674a" stroke="#7d3624" stroke-width="2"/>
-  <ellipse cx="0" cy="-50" rx="27" ry="4" fill="#4a3322"/>
-</g>`;
-// 顧客の視野：1階から突き出した最上階だけ
-s+=`<polygon points="${eyeC.join(',')} ${PX+70},${TOP} ${PX+70},${FY}" fill="#ffd23f" fill-opacity=".3"/>`;
-s+=`<rect x="${PX-70}" y="${TOP}" width="140" height="${FY-TOP}" rx="14" fill="none" stroke="#ffd23f" stroke-width="3.2"/>`;
-// エンジニア（少しつらそうな顔）と顧客
-s+=person(EX,FY,{eng:1,body:'#4d6a5a',edge:'#34493d',pants:'#2b3a55',hair:'#1d1d22'});
-s+=person(CX,FY,{eng:0,body:'#3d6fb6',edge:'#2c5189',pants:'#33405c',hair:'#5b3a1e'});
-function tag(x,y,t,fill){const w=t.length*22+30;return `<g><rect x="${x-w/2}" y="${y-18}" width="${w}" height="36" rx="18" fill="${fill}" stroke="#fff" stroke-width="1.6"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">${t}</text></g>`;}
-s+=tag(EX,FY+48,'開発者','#2a6fa8')+tag(CX,FY+48,'顧客','#a8730a');
-s+=`<g transform="translate(0 -347)"><path d="M1250 440h400a16 16 0 0 1 16 16v78a16 16 0 0 1-16 16h-100l-40 40-14-40h-246a16 16 0 0 1-16-16v-78a16 16 0 0 1 16-16z" fill="#fffef8" stroke="#7b7767" stroke-width="2.4"/>
-  <text x="1450" y="486" text-anchor="middle" font-size="25" font-weight="700" fill="#222">頂点に</text>
-  <text x="1450" y="520" text-anchor="middle" font-size="25" font-weight="700" fill="#222">タンポポの花を載せてほしい</text></g>`;
-$('#scene').innerHTML=s;
+const WOOD='#c9b48a',WOODE='#8a7650';
+function render(name){
+  const P=PRESETS[name],T=build(P),{u,CL,FY,GY,PX,half,cap,yTop}=T,ps=P.ps;
+  const Lt=PX-half-8,Rt=PX+half+8;               // タワーの外側の枠
+  const L=PX-half-14,R=PX+half+14;               // 吹き抜け（タワーぎりぎり）
+  const eyeH=205*ps,headTop=FY-229*ps;
+  const EX=L-260,CX=P.CX;
+  const eyeE=[EX+24*ps,FY-eyeH],eyeC=[CX,FY-eyeH];
+  const TOPt=yTop-CL*0.3,hw=CL/2+10,TOPc=yTop-T.CT-10*u;
+  // 階段（左、2階から1階へ）
+  const rise=(GY-FY)/P.stepN,run=P.stepRun,S0=40,S1=S0+run*P.stepN;
+  const need=18+229*ps+14,openEnd=S0+Math.min(1,need/(GY-FY))*(S1-S0);
+  let st=`M${S0} ${FY}`;
+  for(let i=1;i<=P.stepN;i++)st+=`L${S0+(i-1)*run} ${FY+i*rise}L${S0+i*run} ${FY+i*rise}`;
+  st+=`L${S0} ${GY}Z`;
+  let s='';
+  // 部屋
+  s+=`<rect x="0" y="8" width="1700" height="${FY-8}" fill="#fff" fill-opacity=".06"/>`;
+  s+=`<rect x="0" y="${FY}" width="1700" height="${GY-FY}" fill="#000" fill-opacity=".28"/>`;
+  s+=`<path d="${st}" fill="#a58d62" stroke="${WOODE}" stroke-width="2" stroke-linejoin="round"/>`;
+  // 開発者の視野：吹き抜けの縁ごしに、1階のタワーまで
+  const m=(FY-eyeE[1])/(L-eyeE[0]),xhit=Math.min(Rt,L+(GY-FY)/m);
+  s+=`<polygon points="${eyeE.join(',')} ${Lt},${TOPt} ${Rt},${TOPt} ${Rt},${GY} ${xhit.toFixed(1)},${GY}" fill="#6cc4ff" fill-opacity=".42"/>`;
+  s+=`<rect x="${Lt}" y="${TOPt}" width="${Rt-Lt}" height="${GY+6-TOPt}" rx="${20*u}" fill="#8fd0ff" fill-opacity=".1" stroke="#8fd0ff" stroke-width="3" stroke-dasharray="10 7"/>`;
+  // 床板：1階、2階（吹き抜けと階段のところは開ける）
+  s+=`<rect x="0" y="${GY}" width="1700" height="20" fill="${WOOD}" stroke="${WOODE}" stroke-width="2"/><rect x="0" y="${GY+20}" width="1700" height="${860-GY-20}" fill="#0f3025"/>`;
+  const slab=(a,b)=>`<rect x="${a}" y="${FY}" width="${b-a}" height="18" fill="${WOOD}" stroke="${WOODE}" stroke-width="2"/>`;
+  s+=slab(0,S0)+slab(openEnd,L)+slab(R,1700);
+  // タワー
+  s+=`<ellipse cx="${PX}" cy="${GY+3}" rx="${half+30}" ry="${6+4*u}" fill="#000" opacity=".28"/>`;
+  s+=T.cards.map(cardMarkup).join('');
+  // 鉢に刺さったタンポポ（最上段のカードの上）
+  let petals='';for(let i=0;i<20;i++)petals+=`<ellipse cx="0" cy="-16" rx="5.4" ry="17" fill="#ffd11a" stroke="#d9a400" stroke-width="1" transform="rotate(${i*18})"/>`;
+  const uf=u*0.85;
+  s+=`<g transform="translate(${cap.cx},${cap.cy-3*uf}) scale(${uf})">
+    <path d="M0 -38q-6-46 3-92" fill="none" stroke="#3f8a3c" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="-15" cy="-62" rx="17" ry="5" fill="#3f8a3c" transform="rotate(-28 -15 -62)"/><ellipse cx="15" cy="-76" rx="17" ry="5" fill="#3f8a3c" transform="rotate(28 15 -76)"/>
+    <g transform="translate(3 -146)">${petals}<circle r="9" fill="#f0a500"/></g>
+    <path d="M-26 -42h52l-8 40h-36z" fill="#b5553a" stroke="#7d3624" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="-30" y="-50" width="60" height="12" rx="3" fill="#c9674a" stroke="#7d3624" stroke-width="2"/>
+    <ellipse cx="0" cy="-50" rx="27" ry="4" fill="#4a3322"/>
+  </g>`;
+  // 顧客の視野：突き出した最上階だけ
+  s+=`<polygon points="${eyeC.join(',')} ${PX+hw},${TOPc} ${PX+hw},${FY}" fill="#ffd23f" fill-opacity=".3"/>`;
+  s+=`<rect x="${PX-hw}" y="${TOPc}" width="${2*hw}" height="${FY-TOPc}" rx="${14*u}" fill="none" stroke="#ffd23f" stroke-width="3.2"/>`;
+  // 人
+  s+=person(EX,FY,ps,{eng:1,body:'#4d6a5a',edge:'#34493d',pants:'#2b3a55',hair:'#1d1d22'});
+  s+=person(CX,FY,ps,{eng:0,body:'#3d6fb6',edge:'#2c5189',pants:'#33405c',hair:'#5b3a1e'});
+  // 名前（白文字、頭の上）
+  const lab=(x,t)=>`<text x="${x}" y="${headTop-10*Math.max(ps,.6)}" text-anchor="middle" font-size="${P.fs}" font-weight="700" fill="#fff">${t}</text>`;
+  s+=lab(EX,'開発者')+lab(CX,'顧客');
+  // 顧客の吹き出し
+  const ink='fill="#fffef8" stroke="#7b7767" stroke-width="2.4"';
+  if(name==='normal'){
+    const bw=416,bh=110,bx=CX-bw+190,tipx=CX+38,tipy=headTop-40,by=tipy-44-bh;
+    s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="16" ${ink}/>`;
+    s+=`<polygon points="${tipx-70},${by+bh-1} ${tipx-18},${by+bh-1} ${tipx},${tipy}" ${ink} stroke-linejoin="round"/><line x1="${tipx-68}" y1="${by+bh}" x2="${tipx-20}" y2="${by+bh}" stroke="#fffef8" stroke-width="4"/>`;
+    s+=`<text x="${bx+bw/2}" y="${by+44}" text-anchor="middle" font-size="25" font-weight="700" fill="#222">頂点に</text><text x="${bx+bw/2}" y="${by+80}" text-anchor="middle" font-size="25" font-weight="700" fill="#222">タンポポの花を載せてほしい</text>`;
+  }else{
+    const bw=300,bh=64,bx=CX-60-bw,by=4,tipx=CX-14,tipy=FY-eyeH+4;
+    s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="12" ${ink}/>`;
+    s+=`<polygon points="${bx+bw-1},${by+bh/2-10} ${bx+bw-1},${by+bh/2+10} ${tipx},${tipy}" ${ink} stroke-linejoin="round"/><line x1="${bx+bw}" y1="${by+bh/2-8}" x2="${bx+bw}" y2="${by+bh/2+8}" stroke="#fffef8" stroke-width="4"/>`;
+    s+=`<text x="${bx+bw/2}" y="${by+26}" text-anchor="middle" font-size="20" font-weight="700" fill="#222">頂点に</text><text x="${bx+bw/2}" y="${by+53}" text-anchor="middle" font-size="20" font-weight="700" fill="#222">タンポポの花を載せてほしい</text>`;
+  }
+  $('#scene').innerHTML=s;
+}
+function setSize(n){
+  render(n);
+  document.querySelectorAll('.size button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===n)));
+  history.replaceState(null,'','?size='+n);
+}
+document.querySelectorAll('.size button').forEach(b=>b.addEventListener('click',()=>setSize(b.dataset.s)));
+const q=new URLSearchParams(location.search).get('size');
+setSize(q==='large'?'large':'normal');
 })();
 </script>
 </body>
