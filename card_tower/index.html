@@ -10,6 +10,7 @@
         1つの8階建ての台形のトランプタワーの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
         上辺には16個のPCを置ける点があり、そのうちランダムな10個にPCを置く。PCを押すと、そのPCのデータの道（上から下へ、枝分かれし、ところどころ合流する光る線）が出入りする
         下方のプルダウンで、アニメーションを選ぶ：デフォルト状態（動かない）／機能的汚染／データ的汚染。選ぶと3コマ目から始まり、コマ送りで 1→2→3→1… と巡る
+        ナレーションは、画像の下の帯に大きなテロップで出し、大事な語に色をつける
         基本方針：アニメーションとは、基本的にコマ送りである。必要な場合を除いて、動くアニメ（線が伸びる、点滅、脈打つ、淡く出る）にはしない。光の線も、動かさずに出し入れするだけ
         1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える
         2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1にはオーバーレイが無い。マウスカーソルは、円の中央に残す
@@ -32,12 +33,15 @@ h1{flex:1 1 auto;margin:0;font-size:17px;font-weight:700;white-space:nowrap}
 .pill:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .pill[aria-pressed=true]{background:#5a3000;color:#fff}
 main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px max(3vw,16px);overflow:hidden}
-#stage{display:block;width:100%;height:100%;max-width:calc((100vh - 280px) * 1700 / 860 + 40px);background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18);font-family:inherit;touch-action:none}
+#wrap{position:relative;flex:none;width:100%;container-type:inline-size;background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+#stage{display:block;width:100%;height:100%;font-family:inherit;touch-action:none}
+/* テロップ：画像の下の帯に、大きな文字で */
+#cap{position:absolute;left:0;right:0;bottom:0;height:23%;margin:0;padding:0 3.5%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;font-size:2.75cqw;line-height:1.4;font-weight:700;color:#fff;text-shadow:0 2px 5px #000,0 0 2px #000;text-wrap:balance;white-space:pre-line;pointer-events:none}
+#cap b{font-weight:800}
+#cap .y{color:#ffd84a}#cap .g{color:#63e69b}#cap .r{color:#ff6d6d}
 body[data-mode="1"] #stage{touch-action:auto}
 footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
 #name{font-size:22px;font-weight:700;line-height:1.3;text-align:center}
-#cap{margin:0;font-size:16px;text-align:center;max-width:62em;min-height:3.1em;text-wrap:balance;white-space:pre-line}
-body.story #cap{min-height:4.7em}
 #stat{font-size:14px;color:#555;min-height:1.5em;text-align:center}
 .note{margin:0;font-size:13px;color:#888;text-align:center}
 #animBox{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -81,7 +85,6 @@ body.roads-on #dim{opacity:1}
 .res.show{display:inline}
 @media (max-width:700px){
   h1{flex:1 0 100%;font-size:16px;white-space:normal}
-  #cap{font-size:14px}
   #name{font-size:18px}
 }
 </style>
@@ -96,31 +99,34 @@ body.roads-on #dim{opacity:1}
   </div>
 </header>
 <main>
-<svg id="stage" viewBox="0 0 1700 860" role="img" aria-label="トランプタワー">
+<div id="wrap">
+<svg id="stage" viewBox="0 0 1700 1000" role="img" aria-label="トランプタワー">
   <defs>
     <radialGradient id="felt" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2b7058"/><stop offset="1" stop-color="#123a2d"/></radialGradient>
     <radialGradient id="hg"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset=".7" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-    <mask id="lightmask" maskUnits="userSpaceOnUse" x="0" y="0" width="1700" height="860">
-      <rect width="1700" height="860" fill="#fff"/>
+    <mask id="lightmask" maskUnits="userSpaceOnUse" x="0" y="0" width="1700" height="1000">
+      <rect width="1700" height="1000" fill="#fff"/>
       <circle id="hole" cx="850" cy="300" r="88" fill="url(#hg)"/>
     </mask>
-    <filter id="blur" filterUnits="userSpaceOnUse" x="0" y="0" width="1700" height="860"><feGaussianBlur stdDeviation="4.5"/></filter>
+    <filter id="blur" filterUnits="userSpaceOnUse" x="0" y="0" width="1700" height="1000"><feGaussianBlur stdDeviation="4.5"/></filter>
   </defs>
-  <rect width="1700" height="860" fill="url(#felt)"/>
-  <rect y="770" width="1700" height="90" fill="#0f3025"/>
+  <rect width="1700" height="1000" fill="url(#felt)"/>
+  <rect y="770" width="1700" height="230" fill="#0f3025"/>
   <rect y="770" width="1700" height="3" fill="#0a241b"/>
 
   <g id="sceneA" aria-hidden="true"></g>
-  <rect id="dim" width="1700" height="860" fill="#06140f" fill-opacity=".62"/>
+  <rect id="dim" width="1700" height="1000" fill="#06140f" fill-opacity=".62"/>
   <g id="roads"></g>
   <g id="resid"></g>
   <g id="pcs"></g>
   <g id="marks"></g>
   <g id="tagsRot"></g>
 
-  <rect id="dark" width="1700" height="860" fill="#000" fill-opacity=".975" mask="url(#lightmask)"/>
+  <rect id="dark" width="1700" height="1000" fill="#000" fill-opacity=".975" mask="url(#lightmask)"/>
   <circle id="rim" cx="850" cy="300" r="88" fill="none" stroke="#ffe9b0" stroke-opacity=".28" stroke-width="2"/>
 </svg>
+<p id="cap" aria-live="polite"><span id="capT"></span></p>
+</div>
 </main>
 <footer>
   <div id="animBox">
@@ -132,7 +138,6 @@ body.roads-on #dim{opacity:1}
     </select>
   </div>
   <output id="name" aria-live="polite"></output>
-  <p id="cap"></p>
   <div id="storyBar" hidden>
     <button type="button" id="sPrev">◀ 前のコマ</button>
     <span id="sNo" aria-live="polite">1 / 3</span>
@@ -146,7 +151,16 @@ body.roads-on #dim{opacity:1}
 'use strict';
 const $=s=>document.querySelector(s);
 const svg=$('#stage');
-const W=1700,H=860,GY=770;
+const wrap=$('#wrap'),mainEl=$('main');
+function fit(){                                  // 1700:1000 の画面を、まん中の枠にぴったり収める
+  const cs=getComputedStyle(mainEl);
+  const aw=mainEl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const ah=mainEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const k=Math.max(0.1,Math.min(aw/1700,ah/1000));
+  wrap.style.width=(1700*k).toFixed(1)+'px';wrap.style.height=(1000*k).toFixed(1)+'px';
+}
+new ResizeObserver(fit).observe(mainEl);addEventListener('resize',fit);fit();
+const W=1700,H=1000,GY=770;
 const u=0.95;                            // 大きさの倍率（88pxのカードを0.95倍）
 const CL=88*u,CT=4*u,TH=22*Math.PI/180,HALF=CL*Math.sin(TH),FH=CL*Math.cos(TH),D=2*HALF,FL=FH+CT;
 const U=[12*u,-9*u];
@@ -380,16 +394,16 @@ const TAG={
   func:'機能的汚染：プログラムのある個所を直すと他が壊れる',
   data:'データ的汚染：状態が染み出す、DBに不正な状態が残る'
 };
-const STORY={
+const STORY={                                  // <b class="y|g|r">…</b>：黄・緑・赤の強調（文字は変えない）
   func:[
-    '単一の機能のためにやったことが、単一の機能の改善として成功とみなされるが、',
-    'その通り道は、別の機能がごくまれに用いるコースと重なっており、',
-    '時間差で、実は別の機能が阻害されていたということが発覚する。\nデスマーチ的な状況では、１．スパゲティコードの依存の見えにくさ × ２．潜伏期間を経て発覚することがある、という２つが複合する。'
+    '単一の機能のためにやったことが、単一の機能の<b class="g">改善として成功</b>とみなされるが、',
+    'その<b class="y">通り道</b>は、別の機能が<b class="y">ごくまれに用いるコースと重なって</b>おり、',
+    '時間差で、実は<b class="r">別の機能が阻害されていた</b>ということが発覚する。\nデスマーチ的な状況では、<b class="y">１．スパゲティコードの依存の見えにくさ</b> × <b class="y">２．潜伏期間を経て発覚することがある</b>、という２つが複合する。'
   ],
   data:[
-    'ひとつの機能が、データの道を通る。',
-    '通ったあと、道すじの一部のカードにデータが残る。',
-    '遠く離れた別の機能が、その道を通ると、残っていたデータに出会い、思わぬ動きをする。'
+    'ひとつの機能が、<b class="y">データの道</b>を通る。',
+    '通ったあと、道すじの一部のカードに<b class="y">データが残る</b>。',
+    '遠く離れた別の機能が、その道を通ると、<b class="r">残っていたデータ</b>に出会い、思わぬ動きをする。'
   ]
 };
 let dataP=1;                                   // 道が重なるカードがあり、できるだけ離れた2つのPCを選ぶ
@@ -402,6 +416,19 @@ function mark(i,kind2){
     ?`<g><circle cx="${x}" cy="${y}" r="10" fill="#2fbf71" stroke="#fff" stroke-width="1.8"/><path d="M${x-5} ${y}l3.6 4 6-8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
     :`<g><circle cx="${x}" cy="${y}" r="10" fill="#e53935" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">!</text></g>`;
 }
+function bang(c){                              // 不具合が起きた場所：カードのそばに、赤い丸のビックリマーク
+  const x=c.cx+34,y=c.cy-34;
+  return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="19" fill="#e53935" stroke="#fff" stroke-width="3.2"/><text x="${x.toFixed(1)}" y="${(y+9).toFixed(1)}" text-anchor="middle" font-size="27" font-weight="800" fill="#fff">!</text></g>`;
+}
+function fixed(c){                             // 直したカード：丸で囲み、「修正した」の矢印を添える
+  const left=c.cx>300,sx=c.cx+(left?-135:135),sy=c.cy>520?c.cy-125:c.cy+105;                // 下の段のカードは、上に出す（テロップに重ねない）
+  const dx=c.cx-sx,dy=c.cy-sy,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,ex=c.cx-ux*40,ey=c.cy-uy*40,ang=Math.atan2(uy,ux)*180/Math.PI;
+  return `<g><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="36" fill="none" stroke="#2fe08a" stroke-width="5"/>
+    <line x1="${(sx+ux*28).toFixed(1)}" y1="${(sy+uy*22).toFixed(1)}" x2="${(ex-ux*12).toFixed(1)}" y2="${(ey-uy*12).toFixed(1)}" stroke="#2fe08a" stroke-width="6" stroke-linecap="round"/>
+    <polygon points="0,0 -26,-14 -26,14" fill="#2fe08a" transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${ang.toFixed(1)})"/>
+    <rect x="${(sx-82).toFixed(1)}" y="${(sy-26).toFixed(1)}" width="164" height="52" rx="12" fill="#14875a" stroke="#fff" stroke-width="3"/>
+    <text x="${sx.toFixed(1)}" y="${(sy+10).toFixed(1)}" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">修正した</text></g>`;
+}
 function frame(n){                             // どのコマも、前のコマに頼らず、そのコマの絵を毎回ぜんぶ決める。3コマ目の次は1コマ目に戻る
   const L=STORY[kind].length;n=((n%L)+L)%L;sIdx=n;
   clearAll();
@@ -409,16 +436,17 @@ function frame(n){                             // どのコマも、前のコマ
   if(kind==='func'){
     const A=best.A,B=best.B;
     setRoad(A,true,0);mk=mark(A,'ok');
+    if(n===0)mk+=fixed(rot);                     // 「いい感じに直した」瞬間
     if(n>=1)setRoad(B,true,1);
-    if(n>=2){mk+=mark(B,'ng');pcEl[B].classList.add('bad');}
+    if(n>=2){mk+=mark(B,'ng')+bang(rot);pcEl[B].classList.add('bad');}
   }else{
     if(n===0)setRoad(dataP,true,0);
     if(n>=1)showResidue(dataP,0);
-    if(n===2){setRoad(dataQ,true,1);mk=mark(dataQ,'ng');pcEl[dataQ].classList.add('bad');}
+    if(n===2){setRoad(dataQ,true,1);mk=mark(dataQ,'ng')+bang(residues[dataP][0].card);pcEl[dataQ].classList.add('bad');}
   }
   $('#marks').innerHTML=mk;
   $('#name').textContent=TAG[kind];
-  $('#cap').textContent=STORY[kind][n];
+  $('#capT').innerHTML=STORY[kind][n];
   $('#sNo').textContent=`${n+1} / ${L}`;
 }
 function selectAnim(v){                        // none：動かない／func・data：3コマ目から始める
@@ -428,7 +456,7 @@ function selectAnim(v){                        // none：動かない／func・d
     frame(STORY[v].length-1);
   }else{
     kind=null;clearAll();document.body.classList.remove('story');$('#storyBar').hidden=true;
-    $('#name').textContent=MODES[mode].name;$('#cap').textContent=MODES[mode].cap;
+    $('#name').textContent=MODES[mode].name;$('#capT').textContent=MODES[mode].cap;
   }
 }
 $('#anim').addEventListener('change',e=>selectAnim(e.target.value));
@@ -464,7 +492,7 @@ function setMode(m){
   mode=m;
   document.body.dataset.mode=m;
   document.querySelectorAll('.opt button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));
-  if(!kind){$('#name').textContent=MODES[m].name;$('#cap').textContent=MODES[m].cap;}
+  if(!kind){$('#name').textContent=MODES[m].name;$('#capT').textContent=MODES[m].cap;}
   $('#note').textContent=MODES[m].note;
   if(m===1)stat.textContent=`誤った実装（腐ったカード）は${rots.length}か所あります。`;
   else{stat.textContent='';updateLight();}
