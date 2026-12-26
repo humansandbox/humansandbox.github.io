@@ -9,7 +9,7 @@
    IDEA 機能を1つ作ったり直したりするとき、私たちは下の段の全部を疑わず「たぶんこうだろう」で積んでいる。
         1つの8階建ての台形のトランプタワーの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
         上辺には16個のPCを置ける点があり、そのうちランダムな10個にPCを置く。PCを押すと、そのPCのデータの道（上から下へ、枝分かれし、ところどころ合流する光る線）が出入りする
-        下方のプルダウンで、アニメーションを選ぶ：デフォルト状態（動かない）／機能的汚染／データ的汚染。選ぶと3コマ目から始まり、コマ送りで 1→2→3→1… と巡る
+        下方のプルダウンで、アニメーションを選ぶ：デフォルト状態（動かない）／機能的汚染／データ的汚染。選ぶと1コマ目から始まり、コマ送りで 1→2→3→1… と巡る
         ナレーションは、画像の下の帯に大きなテロップで出し、大事な語に色をつける
         基本方針：アニメーションとは、基本的にコマ送りである。必要な場合を除いて、動くアニメ（線が伸びる、点滅、脈打つ、淡く出る）にはしない。光の線も、動かさずに出し入れするだけ
         1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える
@@ -36,7 +36,7 @@ main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:cen
 #wrap{position:relative;flex:none;width:100%;container-type:inline-size;background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18)}
 #stage{display:block;width:100%;height:100%;font-family:inherit;touch-action:none}
 /* テロップ：画像の下の帯に、大きな文字で */
-#cap{position:absolute;left:0;right:0;bottom:0;height:23%;margin:0;padding:0 3.5%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;font-size:2.75cqw;line-height:1.4;font-weight:700;color:#fff;text-shadow:0 2px 5px #000,0 0 2px #000;text-wrap:balance;white-space:pre-line;pointer-events:none}
+#cap{position:absolute;left:0;right:0;bottom:0;height:23%;margin:0;padding:0 3.5%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;font-size:2.35cqw;line-height:1.4;font-weight:700;color:#fff;text-shadow:0 2px 5px #000,0 0 2px #000;text-wrap:balance;white-space:pre-line;pointer-events:none}
 #cap b{font-weight:800}
 #cap .y{color:#ffd84a}#cap .g{color:#63e69b}#cap .r{color:#ff6d6d}
 body[data-mode="1"] #stage{touch-action:auto}
@@ -168,13 +168,13 @@ const R=88;                              // 懐中電灯の半径（カード1�
 
 const MODES={
   1:{name:'1 全部が見えている状態',
-     cap:'下の段まで全部が見えています。ふつうは、こうは見えません。腐ったカードの上に、そうと知らないまま上の階を積んでいます。',
+     cap:'PCのアイコンをクリックすると各ユースケースの経路が表示されます。',
      note:'PCを押すと、そのPCのデータの道が出入りします。カードの数と並びは、考え方を見せるための例です。'},
   2:{name:'2 一部が見えている状態',
-     cap:'見えるのは手元のカード1枚ぶんだけです。その下に何があるのかは見えないまま、「たぶんこうだろう」で上に積んでいきます。',
+     cap:'見えるのは手元の1箇所ぶんだけです。その下に何があるのかは見えないまま、「たぶんこうだろう」で上に積んでいきます。',
      note:'マウス（または指）を動かして、懐中電灯で照らします。'},
   3:{name:'3 熟練者によって一部が見えている状態',
-     cap:'熟練者は、2よりも広い範囲が見えています。手元の1枚だけでなく、その周りのカードも目に入ります。',
+     cap:'熟練者は、2よりも広い範囲が見えています。手元の1箇所だけでなく、その周りの箇所も目に入ります。',
      note:'光の円の半径は2の2.5倍です。マウス（または指）を動かして照らします。'}
 };
 
@@ -402,7 +402,7 @@ const STORY={                                  // <b class="y|g|r">…</b>：黄
   ],
   data:[
     'ひとつの機能が、<b class="y">データの道</b>を通る。',
-    '通ったあと、道すじの一部のカードに<b class="y">データが残る</b>。',
+    '通ったあと、経路の一部の箇所に<b class="y">データが残る</b>。',
     '遠く離れた別の機能が、その道を通ると、<b class="r">残っていたデータ</b>に出会い、思わぬ動きをする。'
   ]
 };
@@ -449,11 +449,11 @@ function frame(n){                             // どのコマも、前のコマ
   $('#capT').innerHTML=STORY[kind][n];
   $('#sNo').textContent=`${n+1} / ${L}`;
 }
-function selectAnim(v){                        // none：動かない／func・data：3コマ目から始める
+function selectAnim(v){                        // none：動かない／func・data：1コマ目から始める
   $('#anim').value=v;
   if(v==='func'||v==='data'){
     kind=v;document.body.classList.add('story');$('#storyBar').hidden=false;
-    frame(STORY[v].length-1);
+    frame(0);
   }else{
     kind=null;clearAll();document.body.classList.remove('story');$('#storyBar').hidden=true;
     $('#name').textContent=MODES[mode].name;$('#capT').textContent=MODES[mode].cap;
