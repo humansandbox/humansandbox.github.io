@@ -9,9 +9,10 @@
    IDEA 機能を1つ作ったり直したりするとき、私たちは下の段の全部を疑わず「たぶんこうだろう」で積んでいる。
         1つの8階建ての台形のトランプタワーの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
         上辺には16個のPCを置ける点があり、そのうちランダムな10個にPCを置く。PCを押すと、そのPCのデータの道（上から下へ、枝分かれし、ところどころ合流する光る線）が出入りする
-        「片方を直すと、遠いところが壊れる。」を押すと、離れた2つのPCの道が順に出て、腐ったカードで重なる3コマの話が流れる（コマ送りもできる）
+        下方のプルダウンで、アニメーションを選ぶ：デフォルト状態（動かない）／機能的汚染／データ的汚染。選ぶと3コマ目から始まり、コマ送りで 1→2→3→1… と巡る
+        基本方針：アニメーションとは、基本的にコマ送りである。必要な場合を除いて、動くアニメ（線が伸びる、点滅、脈打つ、淡く出る）にはしない。光の線も、動かさずに出し入れするだけ
         1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える
-        2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1にはオーバーレイが無い
+        2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1にはオーバーレイが無い。マウスカーソルは、円の中央に残す
    PICTURE ラシャ（緑のフェルト）の机にカードを立てる。カードは薄い辺に小さな面を斜めに足し、トランプの模様は描かない。古びて、歯抜けと点線がまじる
    COLOUR 緑のフェルト、古びて黄ばんだカード、腐ったカードは黄緑と茶。データの道は黄・緑・青の順に、あとは橙・桃・水色…
    TYPE メイリオ LAYOUT 上に題と切り替え、まん中に机、下に説明 */
@@ -31,7 +32,7 @@ h1{flex:1 1 auto;margin:0;font-size:17px;font-weight:700;white-space:nowrap}
 .pill:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .pill[aria-pressed=true]{background:#5a3000;color:#fff}
 main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px max(3vw,16px);overflow:hidden}
-#stage{display:block;width:100%;height:100%;max-width:calc((100vh - 230px) * 1700 / 860 + 40px);background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18);font-family:inherit;touch-action:none}
+#stage{display:block;width:100%;height:100%;max-width:calc((100vh - 280px) * 1700 / 860 + 40px);background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18);font-family:inherit;touch-action:none}
 body[data-mode="1"] #stage{touch-action:auto}
 footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
 #name{font-size:22px;font-weight:700;line-height:1.3;text-align:center}
@@ -39,6 +40,9 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
 body.story #cap{min-height:4.7em}
 #stat{font-size:14px;color:#555;min-height:1.5em;text-align:center}
 .note{margin:0;font-size:13px;color:#888;text-align:center}
+#animBox{display:flex;align-items:center;gap:8px;font-size:14px}
+#animBox select{font:inherit;font-size:14px;padding:5px 10px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);max-width:92vw}
+#animBox select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #storyBar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
 #storyBar[hidden]{display:none}
 #storyBar button{all:unset;box-sizing:border-box;padding:4px 12px;font-size:13px;cursor:pointer;white-space:nowrap;border:1.5px solid var(--ink);border-radius:16px;background:#fff}
@@ -52,40 +56,32 @@ body.story #cap{min-height:4.7em}
 body[data-mode="1"] #sceneA,body[data-mode="2"] #sceneA,body[data-mode="3"] #sceneA,
 body[data-mode="1"] #pcs,body[data-mode="2"] #pcs,body[data-mode="3"] #pcs{display:inline}
 body[data-mode="1"] #tagsRot,body[data-mode="1"] #roads,body[data-mode="1"] #dim,body[data-mode="1"] #marks,body[data-mode="1"] #resid,body[data-mode="1"] #refs{display:inline}
-body.sf #resid,body.sf #refs{display:none}
 body[data-mode="2"] #dark,body[data-mode="3"] #dark,body[data-mode="2"] #rim,body[data-mode="3"] #rim{display:inline}
-body[data-mode="2"] #stage,body[data-mode="3"] #stage{cursor:none}
-body:not([data-mode="1"]) #story,body:not([data-mode="1"]) #story2,body:not([data-mode="1"]) #clearRes{display:none}
-#clearRes[hidden]{display:none}
-.ring circle{fill:none;stroke:#ff5a4d;stroke-width:3;stroke-dasharray:7 5;transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.18);opacity:.55}}
+body:not([data-mode="1"]) #animBox{display:none}
+.ring circle{fill:none;stroke:#ff5a4d;stroke-width:3;stroke-dasharray:7 5}
 
 /* PCのアイコン */
 .pc{cursor:pointer;outline:none}
-.pc .sel{fill:none;stroke:var(--c,#fff);stroke-width:2.6;opacity:0;transition:opacity .2s}
+.pc .sel{fill:none;stroke:var(--c,#fff);stroke-width:2.6;opacity:0}
 .pc.on .sel{opacity:1}
 .pc:focus-visible .sel{opacity:1;stroke:#fff;stroke-dasharray:4 3}
-.pc .scr{fill:#79c7ff;transition:fill .3s}
+.pc .scr{fill:#79c7ff}
 .pc.bad .scr{fill:#ff4d4d}
-.pc.bad{animation:blink .6s ease-in-out 4}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
 
 /* データの道（光る線） */
-#dim{opacity:0;transition:opacity .4s;pointer-events:none}
+#dim{opacity:0;pointer-events:none}
 body.roads-on #dim{opacity:1}
-.road{pointer-events:none}
-.road line{fill:none;stroke-linecap:round;stroke-dasharray:var(--len) var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset .16s linear 0s}
-.road.on line{stroke-dashoffset:0;transition:stroke-dashoffset .26s linear var(--dl)}
-.road .gl line{stroke:var(--g);stroke-width:11;opacity:.75}
-.road .co line{stroke:var(--c);stroke-width:3}
-/* 残ったデータと、それを参照する線 */
-.res .spot{opacity:0;transform:scale(.2);transform-box:fill-box;transform-origin:center;transition:opacity .35s var(--rd,0s),transform .35s var(--rd,0s)}
-.res.show .spot{opacity:1;transform:scale(1)}
+.road{display:none;pointer-events:none}
+.road.on{display:inline}
+.road line,.ref line{fill:none;stroke-linecap:round}
+.road .gl line,.ref .gl line{stroke:var(--g);stroke-width:11;opacity:.75}
+.road .co line,.ref .co line{stroke:var(--c);stroke-width:3}
+/* 残ったデータと、それを読みにいくまっすぐな光の線 */
+.res{display:none}
+.res.show{display:inline}
 .ref{display:none;pointer-events:none}
 .ref.show{display:inline}
-.ref path{fill:none;stroke:var(--rr);stroke-width:2.8;stroke-dasharray:8 6;animation:flow 1s linear infinite}
-.ref polygon{fill:var(--rr)}
-@keyframes flow{to{stroke-dashoffset:-28}}
+.ref polygon{fill:var(--c)}
 @media (max-width:700px){
   h1{flex:1 0 100%;font-size:16px;white-space:normal}
   #cap{font-size:14px}
@@ -96,9 +92,6 @@ body.roads-on #dim{opacity:1}
 <body data-mode="1">
 <header>
   <h1>トランプタワー（下の段を知らないまま積む）</h1>
-  <button type="button" class="pill" id="story" aria-pressed="false">片方を直すと、遠いところが壊れる。</button>
-  <button type="button" class="pill" id="story2" aria-pressed="false">データ的汚染</button>
-  <button type="button" class="pill" id="clearRes" hidden>残ったデータを消す</button>
   <div class="opt" role="group" aria-label="見え方">
     <button type="button" data-m="1" aria-pressed="true">1 全部が見えている</button>
     <button type="button" data-m="2" aria-pressed="false">2 一部が見えている</button>
@@ -134,14 +127,20 @@ body.roads-on #dim{opacity:1}
 </svg>
 </main>
 <footer>
+  <div id="animBox">
+    <label for="anim">アニメーション</label>
+    <select id="anim">
+      <option value="none">デフォルト状態（アニメーションなし）</option>
+      <option value="func">機能的汚染：プログラムのある個所を直すと他が壊れる</option>
+      <option value="data">データ的汚染：状態が染み出す、DBに不正な状態が残る</option>
+    </select>
+  </div>
   <output id="name" aria-live="polite"></output>
   <p id="cap"></p>
   <div id="storyBar" hidden>
     <button type="button" id="sPrev">◀ 前のコマ</button>
     <span id="sNo" aria-live="polite">1 / 3</span>
     <button type="button" id="sNext">次のコマ ▶</button>
-    <button type="button" id="sPlay">自動再生</button>
-    <button type="button" id="sEnd">終了</button>
   </div>
   <div id="stat" aria-live="polite"></div>
   <p class="note" id="note"></p>
@@ -315,9 +314,9 @@ const refPath=(i,k)=>{
   const q=readerOf[i],c=residues[i][k].card;
   let best2=null,bd=1e9;
   for(const e of roadEdges[q]){if(e.f>=N)continue;const mx=(e.x1+e.x2)/2,my=(e.y1+e.y2)/2,d=Math.hypot(mx-c.cx,my-c.cy);if(d<bd){bd=d;best2=[mx,my];}}
-  const [mx,my]=best2,cxq=(mx+c.cx)/2,cyq=Math.min(my,c.cy)-70;
-  const ang=Math.atan2(c.cy-cyq,c.cx-cxq),ex=c.cx-12*Math.cos(ang),ey=c.cy-12*Math.sin(ang);
-  return `<g class="ref" id="ref${i}_${k}"><path d="M${mx.toFixed(1)} ${my.toFixed(1)}Q${cxq.toFixed(1)} ${cyq.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}"/><polygon points="0,0 -14,-7 -14,7" transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${(ang*180/Math.PI).toFixed(1)})"/></g>`;
+  const [mx,my]=best2,ang=Math.atan2(c.cy-my,c.cx-mx),ex=c.cx-14*Math.cos(ang),ey=c.cy-14*Math.sin(ang);
+  const ln=`<line x1="${mx.toFixed(1)}" y1="${my.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/>`;
+  return `<g class="ref" id="ref${i}_${k}"><g class="gl" filter="url(#blur)">${ln}</g><g class="co">${ln}</g><polygon points="0,0 -15,-7.5 -15,7.5" transform="translate(${(c.cx-9*Math.cos(ang)).toFixed(1)} ${(c.cy-9*Math.sin(ang)).toFixed(1)}) rotate(${(ang*180/Math.PI).toFixed(1)})"/></g>`;
 };
 
 (function draw(){
@@ -329,9 +328,9 @@ const refPath=(i,k)=>{
   $('#pcs').innerHTML=pcs;
   pcSlots.forEach((slot,i)=>{
     const es=roadEdges[i];
-    const line=e=>{const len=Math.hypot(e.x2-e.x1,e.y2-e.y1)+1;return `<line x1="${e.x1.toFixed(1)}" y1="${e.y1.toFixed(1)}" x2="${e.x2.toFixed(1)}" y2="${e.y2.toFixed(1)}" style="--len:${len.toFixed(1)};--dl:${((N-e.f)*0.07).toFixed(2)}s"/>`;};
+    const line=e=>`<line x1="${e.x1.toFixed(1)}" y1="${e.y1.toFixed(1)}" x2="${e.x2.toFixed(1)}" y2="${e.y2.toFixed(1)}"/>`;
     roads+=`<g class="road" id="road${i}"><g class="gl" filter="url(#blur)">${es.map(line).join('')}</g><g class="co">${es.map(line).join('')}</g></g>`;
-    resid+=`<g class="res" id="res${i}">${residues[i].map(e=>`<g transform="translate(${e.card.cx.toFixed(1)} ${e.card.cy.toFixed(1)})"><g class="spot" style="--rd:${((N-e.f)*0.07+0.5).toFixed(2)}s"><circle r="19" fill="var(--rg)" opacity=".7" filter="url(#blur)"/><circle r="8.5" fill="var(--rc)" stroke="#fff" stroke-width="1.6"/></g></g>`).join('')}</g>`;
+    resid+=`<g class="res" id="res${i}">${residues[i].map(e=>`<g transform="translate(${e.card.cx.toFixed(1)} ${e.card.cy.toFixed(1)})"><g class="spot"><circle r="19" fill="var(--rg)" opacity=".7" filter="url(#blur)"/><circle r="8.5" fill="var(--rc)" stroke="#fff" stroke-width="1.6"/></g></g>`).join('')}</g>`;
     residues[i].forEach((_,k)=>{refs+=refPath(i,k);});
   });
   $('#roads').innerHTML=roads;$('#resid').innerHTML=resid;$('#refs').innerHTML=refs;
@@ -346,46 +345,45 @@ const refPath=(i,k)=>{
   $('#tagsRot').innerHTML=tags;
 })();
 
-/* ---------- PCを押すと、データの道が出入りする ---------- */
+/* ---------- PCを押すと、データの道が出入りする（光の線は、動かさずに出し入れするだけ） ---------- */
 const roadEl=pcSlots.map((_,i)=>$('#road'+i)),pcEl=pcSlots.map((_,i)=>$('#pc'+i)),resEl=pcSlots.map((_,i)=>$('#res'+i));
-const roadOn=pcSlots.map(()=>false),colIdx=pcSlots.map(()=>-1),used=new Set(),resShown=pcSlots.map(()=>false);
-function updateRefs(){
-  residues.forEach((rs,i)=>{
-    const q=readerOf[i],show=resShown[i]&&roadOn[q];
-    rs.forEach((_,k)=>{const el=$(`#ref${i}_${k}`);el.classList.toggle('show',show);if(show)el.style.setProperty('--rr',PAL[colIdx[q]%PAL.length][1]);});
-  });
-  $('#clearRes').hidden=!resShown.some(Boolean);
+const refEl=pcSlots.map((_,i)=>residues[i].map((_,k)=>$(`#ref${i}_${k}`)));
+const roadOn=pcSlots.map(()=>false),colIdx=pcSlots.map(()=>-1),used=new Set();
+function setRoad(i,on,fc){                     // fc：色の番号を決めて点ける（なければ、空いている順）
+  if(on===roadOn[i])return;
+  roadOn[i]=on;
+  const r=roadEl[i],pc=pcEl[i];
+  if(on){
+    let ci=fc;
+    if(ci===undefined){ci=0;while(used.has(ci))ci++;}
+    used.add(ci);colIdx[i]=ci;ci%=PAL.length;
+    r.style.setProperty('--g',PAL[ci][0]);r.style.setProperty('--c',PAL[ci][1]);pc.style.setProperty('--c',PAL[ci][0]);
+  }else{used.delete(colIdx[i]);colIdx[i]=-1;}
+  r.classList.toggle('on',on);pc.classList.toggle('on',on);pc.setAttribute('aria-pressed',String(on));
+  document.body.classList.toggle('roads-on',roadOn.some(Boolean));
 }
-function showResidue(i){
-  const ci=colIdx[i]%PAL.length;
-  resShown[i]=true;resEl[i].style.setProperty('--rg',PAL[ci][0]);resEl[i].style.setProperty('--rc',PAL[ci][1]);resEl[i].classList.add('show');
+function showResidue(i,ci){                    // 道が通ったあとに、カードに残るデータ
+  resEl[i].style.setProperty('--rg',PAL[ci][0]);resEl[i].style.setProperty('--rc',PAL[ci][1]);resEl[i].classList.add('show');
 }
-function clearResidue(){resShown.fill(false);resEl.forEach(e=>e.classList.remove('show'));updateRefs();}
-function setRoad(i,on,res=true){
-  if(on!==roadOn[i]){
-    roadOn[i]=on;
-    const r=roadEl[i],pc=pcEl[i];
-    if(on){
-      let ci=0;while(used.has(ci))ci++;used.add(ci);colIdx[i]=ci;ci=ci%PAL.length;
-      r.style.setProperty('--g',PAL[ci][0]);r.style.setProperty('--c',PAL[ci][1]);pc.style.setProperty('--c',PAL[ci][0]);
-    }else{used.delete(colIdx[i]);colIdx[i]=-1;}
-    r.classList.toggle('on',on);pc.classList.toggle('on',on);pc.setAttribute('aria-pressed',String(on));
-    document.body.classList.toggle('roads-on',roadOn.some(Boolean));
-    if(on&&res)showResidue(i);
-  }
-  updateRefs();
+function showRefs(i){                          // 残ったデータを、遠くのPCが読みにいく、まっすぐな光の線
+  const ci=colIdx[readerOf[i]]%PAL.length;
+  refEl[i].forEach(el=>{el.style.setProperty('--g',PAL[ci][0]);el.style.setProperty('--c',PAL[ci][1]);el.classList.add('show');});
+}
+function clearAll(){
+  pcSlots.forEach((_,i)=>setRoad(i,false));
+  resEl.forEach(e=>e.classList.remove('show'));refEl.forEach(a=>a.forEach(e=>e.classList.remove('show')));
+  pcEl.forEach(p=>p.classList.remove('bad'));$('#marks').innerHTML='';
 }
 pcEl.forEach((pc,i)=>{
   pc.addEventListener('click',()=>setRoad(i,!roadOn[i]));
   pc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setRoad(i,!roadOn[i]);}});
 });
-$('#clearRes').addEventListener('click',clearResidue);
 
-/* ---------- 3コマの話（機能的汚染・データ的汚染） ---------- */
+/* ---------- アニメーション（3コマのコマ送り。デフォルト状態は動かない） ---------- */
 const stat=$('#stat');
 const TAG={
-  func:'機能的汚染：機能が他の機能に対して、考慮せずに足を踏み入れる',
-  data:'データ的汚染：データの残存による汚染'
+  func:'機能的汚染：プログラムのある個所を直すと他が壊れる',
+  data:'データ的汚染：状態が染み出す、DBに不正な状態が残る'
 };
 const STORY={
   func:[
@@ -400,66 +398,45 @@ const STORY={
   ]
 };
 const dataP=1,dataQ=readerOf[dataP];
-let storyOn=false,kind=null,sIdx=0,sTimer=0,sAuto=false;
+let kind=null,sIdx=0;
 function mark(i,kind2){
   const x=apexX(N-1,pcSlots[i])+26,y=topY-58;
   return kind2==='ok'
     ?`<g><circle cx="${x}" cy="${y}" r="10" fill="#2fbf71" stroke="#fff" stroke-width="1.8"/><path d="M${x-5} ${y}l3.6 4 6-8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
     :`<g><circle cx="${x}" cy="${y}" r="10" fill="#e53935" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">!</text></g>`;
 }
-function frame(n){
-  sIdx=n;
-  const isF=kind==='func',A=best.A,B=best.B;
-  pcSlots.forEach((_,i)=>{
-    pcEl[i].classList.remove('bad');
-    const want=isF?(i===A||(i===B&&n>=1)):((n===0&&i===dataP)||(n===2&&i===dataQ));
-    setRoad(i,want,!isF&&i===dataP);
-  });
+function frame(n){                             // どのコマも、前のコマに頼らず、そのコマの絵を毎回ぜんぶ決める。3コマ目の次は1コマ目に戻る
+  const L=STORY[kind].length;n=((n%L)+L)%L;sIdx=n;
+  clearAll();
   let mk='';
-  if(isF){mk=mark(A,'ok')+(n>=2?mark(B,'ng'):'');if(n>=2)pcEl[B].classList.add('bad');}
-  else if(n>=2){mk=mark(dataQ,'ng');pcEl[dataQ].classList.add('bad');}
+  if(kind==='func'){
+    const A=best.A,B=best.B;
+    setRoad(A,true,0);mk=mark(A,'ok');
+    if(n>=1)setRoad(B,true,1);
+    if(n>=2){mk+=mark(B,'ng');pcEl[B].classList.add('bad');}
+  }else{
+    if(n===0)setRoad(dataP,true,0);
+    if(n>=1)showResidue(dataP,0);
+    if(n===2){setRoad(dataQ,true,1);showRefs(dataP);mk=mark(dataQ,'ng');pcEl[dataQ].classList.add('bad');}
+  }
   $('#marks').innerHTML=mk;
   $('#name').textContent=TAG[kind];
   $('#cap').textContent=STORY[kind][n];
-  $('#sNo').textContent=`${n+1} / ${STORY[kind].length}`;
-  $('#sPrev').disabled=n===0;$('#sNext').disabled=n===STORY[kind].length-1;
+  $('#sNo').textContent=`${n+1} / ${L}`;
 }
-function stopAuto(){clearTimeout(sTimer);sAuto=false;$('#sPlay').textContent='自動再生';}
-function autoStep(){
-  if(!storyOn||!sAuto)return;
-  frame(sIdx+1);
-  if(sIdx>=STORY[kind].length-1)stopAuto();else sTimer=setTimeout(autoStep,6500);
+function selectAnim(v){                        // none：動かない／func・data：3コマ目から始める
+  $('#anim').value=v;
+  if(v==='func'||v==='data'){
+    kind=v;document.body.classList.add('story');$('#storyBar').hidden=false;
+    frame(STORY[v].length-1);
+  }else{
+    kind=null;clearAll();document.body.classList.remove('story');$('#storyBar').hidden=true;
+    $('#name').textContent=MODES[mode].name;$('#cap').textContent=MODES[mode].cap;
+  }
 }
-function startAuto(){
-  if(sIdx>=STORY[kind].length-1)frame(0);
-  sAuto=true;$('#sPlay').textContent='一時停止';
-  clearTimeout(sTimer);sTimer=setTimeout(autoStep,6500);
-}
-function endStory(){
-  if(!storyOn)return;
-  const k=kind;
-  storyOn=false;kind=null;stopAuto();
-  document.body.classList.remove('story','sf');
-  $('#story').setAttribute('aria-pressed','false');$('#story2').setAttribute('aria-pressed','false');
-  $('#storyBar').hidden=true;$('#marks').innerHTML='';
-  pcEl.forEach(p=>p.classList.remove('bad'));
-  if(k==='data')clearResidue();
-  $('#name').textContent=MODES[mode].name;$('#cap').textContent=MODES[mode].cap;
-}
-function startStory(k){
-  if(storyOn)endStory();
-  storyOn=true;kind=k;
-  clearResidue();
-  document.body.classList.add('story');document.body.classList.toggle('sf',k==='func');
-  $(k==='func'?'#story':'#story2').setAttribute('aria-pressed','true');
-  $('#storyBar').hidden=false;frame(0);startAuto();
-}
-$('#story').addEventListener('click',()=>{kind==='func'?endStory():startStory('func');});
-$('#story2').addEventListener('click',()=>{kind==='data'?endStory():startStory('data');});
-$('#sPrev').addEventListener('click',()=>{stopAuto();if(sIdx>0)frame(sIdx-1);});
-$('#sNext').addEventListener('click',()=>{stopAuto();if(sIdx<STORY[kind].length-1)frame(sIdx+1);});
-$('#sPlay').addEventListener('click',()=>{sAuto?stopAuto():startAuto();});
-$('#sEnd').addEventListener('click',endStory);
+$('#anim').addEventListener('change',e=>selectAnim(e.target.value));
+$('#sPrev').addEventListener('click',()=>{if(kind)frame(sIdx-1);});
+$('#sNext').addEventListener('click',()=>{if(kind)frame(sIdx+1);});
 
 /* ---------- 懐中電灯（2・3） ---------- */
 const hole=$('#hole'),rim=$('#rim');
@@ -486,11 +463,11 @@ svg.addEventListener('pointerdown',e=>{pos=toSvg(e);if(mode===2||mode===3)schedu
 
 /* ---------- 切り替え ---------- */
 function setMode(m){
-  if(m!==1)endStory();
+  if(m!==1&&kind)selectAnim('none');
   mode=m;
   document.body.dataset.mode=m;
   document.querySelectorAll('.opt button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));
-  if(!storyOn){$('#name').textContent=MODES[m].name;$('#cap').textContent=MODES[m].cap;}
+  if(!kind){$('#name').textContent=MODES[m].name;$('#cap').textContent=MODES[m].cap;}
   $('#note').textContent=MODES[m].note;
   if(m===1)stat.textContent=`誤った実装（腐ったカード）は${rots.length}か所あります。`;
   else{stat.textContent='';updateLight();}
@@ -498,16 +475,18 @@ function setMode(m){
 }
 document.querySelectorAll('.opt button').forEach(b=>b.addEventListener('click',()=>setMode(+b.dataset.m)));
 addEventListener('keydown',e=>{
-  if(e.target.closest&&e.target.closest('.pc'))return;
+  if(e.target.closest&&e.target.closest('.pc,select'))return;
   if(e.key>='1'&&e.key<='3')setMode(+e.key);
-  else if(storyOn&&e.key==='ArrowRight'){stopAuto();if(sIdx<STORY[kind].length-1)frame(sIdx+1);}
-  else if(storyOn&&e.key==='ArrowLeft'){stopAuto();if(sIdx>0)frame(sIdx-1);}
+  else if(kind&&e.key==='ArrowRight')frame(sIdx+1);
+  else if(kind&&e.key==='ArrowLeft')frame(sIdx-1);
   else if(e.key==='ArrowRight')setMode(mode%3+1);
   else if(e.key==='ArrowLeft')setMode((mode+1)%3+1);
 });
 const q=+new URLSearchParams(location.search).get('m');
 setMode(q>=1&&q<=3?q:1);
-window.CT={setMode,ALL,pcSlots,best,rot,rots,dataP,dataQ,readerOf,setRoad,frame,startStory,set pos(p){pos=p;schedule();}};
+const aq=new URLSearchParams(location.search).get('a');     // ?a=func / ?a=data で、そのアニメーションから開く
+if(mode===1&&(aq==='func'||aq==='data'))selectAnim(aq);
+window.CT={setMode,ALL,pcSlots,best,rot,rots,dataP,dataQ,readerOf,setRoad,frame,selectAnim,set pos(p){pos=p;schedule();}};
 })();
 </script>
 </body>
