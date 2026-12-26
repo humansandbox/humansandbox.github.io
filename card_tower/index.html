@@ -7,11 +7,11 @@
 <style>
 /* VOICE 手で触って見せるおもちゃ（Grid Cubes、レイヤー配線と並べて使う）
    IDEA 機能を1つ作ったり直したりするとき、私たちは下の段の全部を疑わず「たぶんこうだろう」で積んでいる。
-        トランプタワー3つの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
+        1つの8階建ての台形のトランプタワーの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる。上辺の9か所の頂点にPCを置く
         1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える 
         2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1にはオーバーレイが無い
    PICTURE ラシャ（緑のフェルト）の机にカードを立てる。カードは薄い辺に小さな面を斜めに足して、トランプらしく見える程度に描く
-   COLOUR 緑のフェルト、白いカード、腐ったカードは黄緑と茶、熟練者がたどった下の段は青緑
+   COLOUR 緑のフェルト、古びて黄ばんだカード（歯抜けと点線がまじる）、腐ったカードは黄緑と茶
    TYPE メイリオ LAYOUT 上に題と4つの切り替え、まん中に机、下に説明 */
 :root{color-scheme:light;--bg:#f4f4f2;--ink:#222}
 *{box-sizing:border-box}
@@ -44,10 +44,6 @@ body[data-mode="2"] #stage,body[data-mode="3"] #stage{cursor:none}
 body[data-mode="1"] .ring{display:inline}
 .ring circle{fill:none;stroke:#ff5a4d;stroke-width:3;stroke-dasharray:7 5;transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.18);opacity:.55}}
-.stink path{fill:none;stroke:#b9d36a;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:stink 2.6s ease-out infinite}
-.stink path:nth-child(2){animation-delay:.8s}
-.stink path:nth-child(3){animation-delay:1.7s}
-@keyframes stink{0%{opacity:0;transform:translateY(0)}30%{opacity:.8}100%{opacity:0;transform:translateY(-26px)}}
 @media (max-width:700px){
   h1{flex:1 0 100%;font-size:16px;white-space:normal}
   #cap{font-size:14px}
@@ -71,7 +67,7 @@ body[data-mode="1"] .ring{display:inline}
     <radialGradient id="hg"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset=".7" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <mask id="lightmask" maskUnits="userSpaceOnUse" x="0" y="0" width="1700" height="860">
       <rect width="1700" height="860" fill="#fff"/>
-      <circle id="hole" cx="817" cy="300" r="98" fill="url(#hg)"/>
+      <circle id="hole" cx="850" cy="300" r="88" fill="url(#hg)"/>
     </mask>
   </defs>
   <rect width="1700" height="860" fill="url(#felt)"/>
@@ -82,7 +78,7 @@ body[data-mode="1"] .ring{display:inline}
   <g id="tagsRot"></g>
 
   <rect id="dark" width="1700" height="860" fill="#000" fill-opacity=".975" mask="url(#lightmask)"/>
-  <circle id="rim" cx="817" cy="300" r="98" fill="none" stroke="#ffe9b0" stroke-opacity=".28" stroke-width="2"/>
+  <circle id="rim" cx="850" cy="300" r="88" fill="none" stroke="#ffe9b0" stroke-opacity=".28" stroke-width="2"/>
 </svg>
 </main>
 <footer>
@@ -97,9 +93,10 @@ body[data-mode="1"] .ring{display:inline}
 const $=s=>document.querySelector(s);
 const svg=$('#stage');
 const W=1700,H=860,GY=770;
-const CL=88,CT=4,TH=22*Math.PI/180,HALF=CL*Math.sin(TH),FH=CL*Math.cos(TH),D=2*HALF,FL=FH+CT;
-const U=[12,-9];
-const R=98;                              // 懐中電灯の半径（カード1枚ぶんくらい）
+const u=0.96;                            // 大きさの倍率（88pxのカードを0.9倍）
+const CL=88*u,CT=4*u,TH=22*Math.PI/180,HALF=CL*Math.sin(TH),FH=CL*Math.cos(TH),D=2*HALF,FL=FH+CT;
+const U=[12*u,-9*u];
+const R=88;                              // 懐中電灯の半径（カード1枚ぶんくらい）
 const SUIT=['♠','♥','♦','♣'],RANK=['A','K','Q','J','10','9','8','7'];
 
 const MODES={
@@ -114,32 +111,40 @@ const MODES={
      note:'光の円の半径は2の2.5倍です。マウス（または指）を動かして照らします。'}
 };
 
-/* ---------- タワーの組み立て ---------- */
+/* ---------- タワーの組み立て（8階建ての台形：上の段が9組、1段下がるごとに1組ずつ増える） ---------- */
+const N=8,TOPK=9,X0=850;
+const kOf=f=>TOPK+(N-1-f);
 let uid=0;
-function mkTower(N,x0,rot,withCapTag){
+function rnd(id,salt){let x=(Math.imul(id+1,374761393)+Math.imul(salt,668265263))>>>0;x=Math.imul(x^(x>>>13),1274126177)>>>0;return((x^(x>>>16))>>>0)/4294967296;}
+function mkTower(rot){
   const cards=[],lam=[],hor=[];
   for(let f=0;f<N;f++){
-    const k=N-f,yb=GY-f*FL;lam[f]=[];hor[f]=[];
+    const k=kOf(f),yb=GY-f*FL;lam[f]=[];hor[f]=[];
     for(let j=0;j<k;j++){
-      const cx=x0+(j-(k-1)/2)*D;
-      const l={id:uid++,kind:'L',f,j,side:'l',x1:cx-HALF,y1:yb,x2:cx,y2:yb-FH,par:[]};
-      const r={id:uid++,kind:'L',f,j,side:'r',x1:cx+HALF,y1:yb,x2:cx,y2:yb-FH,par:[]};
-      l.par.push(r);r.par.push(l);
-      if(f>0){l.par.push(hor[f-1][j]);r.par.push(hor[f-1][j]);}
+      const cx=X0+(j-(k-1)/2)*D;
+      const l={id:uid++,kind:'L',f,j,side:'l',x1:cx-HALF,y1:yb,x2:cx,y2:yb-FH};
+      const r={id:uid++,kind:'L',f,j,side:'r',x1:cx+HALF,y1:yb,x2:cx,y2:yb-FH};
       lam[f][j]=[l,r];cards.push(l,r);
     }
     for(let j=0;j<k-1;j++){
-      const cx=x0+(j-(k-2)/2)*D,y=yb-FH-CT/2;
-      const h={id:uid++,kind:'H',f,j,x1:cx-CL/2,y1:y,x2:cx+CL/2,y2:y,par:[...lam[f][j],...lam[f][j+1]]};
+      const cx=X0+(j-(k-2)/2)*D,y=yb-FH-CT/2;
+      const h={id:uid++,kind:'H',f,j,x1:cx-CL/2,y1:y,x2:cx+CL/2,y2:y};
       hor[f][j]=h;cards.push(h);
     }
   }
-  const yTop=GY-(N-1)*FL-FH-CT/2;
-  const cap={id:uid++,kind:'H',cap:true,f:N-1,j:0,x1:x0-CL/2,y1:yTop,x2:x0+CL/2,y2:yTop,par:[...lam[N-1][0]]};
-  cards.push(cap);
-  if(rot){const c=cards.find(c=>c.kind==='L'&&c.f===rot.f&&c.j===rot.j&&c.side===rot.side);c.rot=true;}
-  cards.forEach(geom);
-  return {N,x0,cards,cap,rot:cards.find(c=>c.rot)||null};
+  const rc=cards.find(c=>c.kind==='L'&&c.f===rot.f&&c.j===rot.j&&c.side===rot.side);rc.rot=true;
+  // オンボロにするため、ところどころ歯抜けにし、ところどころ点線にする（一番上の段と腐ったカードは残す）
+  for(const c of cards){
+    if(c.rot||c.f===N-1)continue;
+    const r=rnd(c.id,7);
+    if(r<0.06)c.gone=true;else if(r<0.12)c.ghost=true;
+  }
+  const live=cards.filter(c=>!c.gone);
+  live.forEach(geom);
+  // 上辺：一番上の段の、2枚のカードが折り合う点（頂点）
+  const apex=lam[N-1].map(([l])=>({x:l.x2,y:l.y2}));
+  const topY=GY-(N-1)*FL-FH-CT;
+  return {cards:live,rot:rc,apex,topY};
 }
 function geom(c){
   let a=[c.x1,c.y1],b=[c.x2,c.y2];
@@ -147,64 +152,68 @@ function geom(c){
   const dx=(b[0]-a[0])/CL,dy=(b[1]-a[1])/CL,nx=-dy,ny=dx,t=c.rot?CT*1.7:CT;
   const p=(pt,s)=>[pt[0]+nx*t/2*s,pt[1]+ny*t/2*s];
   c.edge=[p(a,1),p(b,1),p(b,-1),p(a,-1)];
-  c.face=[a,b,[b[0]+U[0],b[1]+U[1]],[a[0]+U[0],a[1]+U[1]]];
-  c.mat=[dx,dy,U[0]/63,U[1]/63,a[0],a[1]];
+  c.mat=[dx*CL/88,dy*CL/88,U[0]/63,U[1]/63,a[0],a[1]];
   c.cx=(a[0]+b[0])/2;c.cy=(a[1]+b[1])/2;c.a=a;c.b=b;
-  const f1=q=>q.map(v=>v.toFixed(1)).join(',');
-  c.mpath='M'+c.edge.map(f1).join('L')+'ZM'+c.face.map(f1).join('L')+'Z';
 }
 function cardMarkup(c){
   const s=c.id%4,red=s===1||s===2,r=RANK[(c.id*3)%8],ink=red?'#c8322b':'#26262c';
   const m=c.mat.map(v=>+v.toFixed(3)).join(' ');
-  const art=c.rot
-    ?`<rect width="88" height="63" rx="5" fill="#9ba35c" stroke="#59602b" stroke-width="2"/><text x="44" y="46" font-size="44" text-anchor="middle" fill="#5d5a2c" opacity=".75">${SUIT[s]}</text><circle cx="18" cy="17" r="7" fill="#42391a" opacity=".85"/><circle cx="62" cy="38" r="9" fill="#3b3a17" opacity=".85"/><circle cx="40" cy="14" r="4" fill="#42391a"/><circle cx="76" cy="14" r="5" fill="#59602b"/>`
-    :`<rect width="88" height="63" rx="5" fill="#fffef8" stroke="#a9a493" stroke-width="2"/><text x="44" y="46" font-size="44" text-anchor="middle" fill="${ink}">${SUIT[s]}</text><text x="9" y="19" font-size="16" font-weight="700" fill="${ink}">${r}</text><text x="79" y="57" font-size="16" font-weight="700" text-anchor="end" fill="${ink}">${r}</text>`;
   const ed=c.edge.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
-  return `<g class="card${c.rot?' rot':''}${c.cap?' cap':''}" id="c${c.id}"><g transform="matrix(${m})">${art}</g><polygon class="edge" points="${ed}" fill="${c.rot?'#6c7739':'#faf6ea'}" stroke="${c.rot?'#363b19':'#7b7767'}" stroke-width="1"/></g>`;
+  if(c.ghost){
+    return `<g class="card ghost" id="c${c.id}"><g transform="matrix(${m})"><rect width="88" height="63" rx="5" fill="#fffef8" fill-opacity=".07" stroke="#d9d4be" stroke-width="2" stroke-dasharray="7 6"/></g><polygon class="edge" points="${ed}" fill="none" stroke="#d9d4be" stroke-width="1.4" stroke-dasharray="4 4"/></g>`;
+  }
+  // 古びた紙：黄ばみ、しみ、折れ目、欠けた角
+  const paper=['#fffef8','#f6efd6','#eee4c4'][Math.floor(rnd(c.id,1)*3)];
+  let wear='';
+  if(rnd(c.id,2)<.4)wear+=`<circle cx="${(14+rnd(c.id,3)*60).toFixed(0)}" cy="${(12+rnd(c.id,4)*40).toFixed(0)}" r="${(6+rnd(c.id,5)*6).toFixed(0)}" fill="#a98a4a" opacity=".28"/>`;
+  if(rnd(c.id,6)<.3)wear+=`<path d="M${(10+rnd(c.id,8)*30).toFixed(0)} 0L${(50+rnd(c.id,9)*30).toFixed(0)} 63" stroke="#b9b29b" stroke-width="1.5" fill="none"/>`;
+  if(rnd(c.id,10)<.35)wear+=`<polygon points="88,0 ${(70+rnd(c.id,11)*8).toFixed(0)},0 88,${(14+rnd(c.id,12)*8).toFixed(0)}" fill="#1b4a3a"/>`;
+  const art=c.rot
+    ?`<rect width="88" height="63" rx="5" fill="#9ba35c" stroke="#59602b" stroke-width="2"/><text x="44" y="46" font-size="44" text-anchor="middle" fill="#5d5a2c" opacity=".75">${SUIT[s]}</text><circle cx="18" cy="17" r="7" fill="#42391a" opacity=".85"/><circle cx="62" cy="38" r="9" fill="#3b3a17" opacity=".85"/><circle cx="40" cy="14" r="4" fill="#42391a"/><circle cx="76" cy="14" r="5" fill="#59602b"/><polygon points="88,63 66,63 88,44" fill="#1b4a3a"/><polygon points="0,0 16,0 0,12" fill="#1b4a3a"/>`
+    :`<rect width="88" height="63" rx="5" fill="${paper}" stroke="#a9a493" stroke-width="2"/><text x="44" y="46" font-size="44" text-anchor="middle" fill="${ink}">${SUIT[s]}</text><text x="9" y="19" font-size="16" font-weight="700" fill="${ink}">${r}</text><text x="79" y="57" font-size="16" font-weight="700" text-anchor="end" fill="${ink}">${r}</text>${wear}`;
+  return `<g class="card${c.rot?' rot':''}" id="c${c.id}"><g transform="matrix(${m})">${art}</g><polygon class="edge" points="${ed}" fill="${c.rot?'#6c7739':'#f1ead2'}" stroke="${c.rot?'#363b19':'#7b7767'}" stroke-width="1"/></g>`;
 }
-function shadow(x0,N){return `<ellipse cx="${x0}" cy="${GY+4}" rx="${N*D/2+34}" ry="9" fill="#000" opacity=".28"/>`;}
+function shadow(){return `<ellipse cx="${X0}" cy="${GY+4}" rx="${kOf(0)*D/2+34}" ry="9" fill="#000" opacity=".28"/>`;}
 function pill(x,y,text,fill){
   const w=text.length*15+24;
   return `<g><rect x="${x-w/2}" y="${y-14}" width="${w}" height="28" rx="14" fill="${fill}" stroke="#fff" stroke-width="1.6"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${text}</text></g>`;
 }
 function pillW(text){return text.length*15+24;}
+// 小さなPCモニターとキーボード（底が y）
+function pc(x,y,n){
+  return `<g>
+    <rect x="${x-20}" y="${y-38}" width="40" height="27" rx="3" fill="#2c3a4a" stroke="#cfd8e0" stroke-width="2"/>
+    <rect x="${x-16}" y="${y-34}" width="32" height="19" rx="1.5" fill="#79c7ff"/>
+    <path d="M${x-12} ${y-31}h14M${x-12} ${y-27}h22M${x-12} ${y-23}h10" stroke="#fff" stroke-width="1.6" opacity=".75" fill="none"/>
+    <path d="M${x-4} ${y-11}h8l3 5h-14z" fill="#cfd8e0"/>
+    <rect x="${x-22}" y="${y-6}" width="44" height="6" rx="1.8" fill="#dfe6ec" stroke="#8a97a3" stroke-width="1"/>
+    <path d="M${x-18} ${y-3}h36" stroke="#8a97a3" stroke-width="2" stroke-dasharray="2.4 2" fill="none"/>
+    <text x="${x}" y="${y-46}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${String.fromCharCode(0x2460+n)}</text></g>`;
+}
 
-/* ---------- 3つのタワー（5・7・6階） ---------- */
-const TOWERS=[
-  mkTower(5,249,{f:1,j:3,side:'r'}),
-  mkTower(7,817,{f:2,j:4,side:'r'}),
-  mkTower(6,1418,{f:1,j:0,side:'l'})
-];
-const ALL=TOWERS.flatMap(t=>t.cards);
-const byId=new Map(ALL.map(c=>[c.id,c]));
+/* ---------- 1つの大きな台形のタワー ---------- */
+const T=mkTower({f:2,j:9,side:'r'});
+const TOWERS=[T];
+const ALL=T.cards;
 
 (function drawA(){
-  let s='',tags='';
-  for(const t of TOWERS){
-    s+=shadow(t.x0,t.N);
-    s+=t.cards.map(cardMarkup).join('');
-    const c=t.rot;
-    // 腐ったカードの湯気と輪
-    s+=`<g class="stink" transform="translate(${c.cx.toFixed(1)},${(c.cy-26).toFixed(1)})"><path d="M-8 0q4-7 0-13t0-13"/><path d="M0 0q4-7 0-13t0-13"/><path d="M8 0q4-7 0-13t0-13"/></g>`;
-    s+=`<g class="ring" id="ring${c.id}"><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="34"/></g>`;
-    // 札（全部が見えている状態だけ）
-    const left=c.side==='l';
-    const edge=t.x0+(left?-1:1)*((t.N-1)/2*D+HALF+14);
-    const txt='腐ったカード',w=pillW(txt);
-    const px=edge+(left?-(20+w/2):(20+w/2));
-    tags+=`<line x1="${c.cx.toFixed(1)}" y1="${c.cy.toFixed(1)}" x2="${(px+(left?w/2:-w/2)).toFixed(1)}" y2="${c.cy.toFixed(1)}" stroke="#ff9d93" stroke-width="2.4" stroke-dasharray="5 4"/>`;
-    tags+=pill(px,c.cy,txt,'#b3261e');
-    const cp=t.cap,txt2='今回の機能',py=cp.cy-54;
-    tags+=`<line x1="${cp.cx}" y1="${py+16}" x2="${cp.cx}" y2="${cp.cy-12}" stroke="#ffd23f" stroke-width="2.6"/>`;
-    tags+=pill(cp.cx,py,txt2,'#a8730a');
-  }
+  let s=shadow();
+  s+=T.cards.map(cardMarkup).join('');
+  // 上辺の頂点（2枚のカードが折り合う点）に、PCモニターとキーボード
+  T.apex.forEach((a,i)=>{s+=pc(a.x,T.topY,i);});
+  const c=T.rot;
+  s+=`<g class="ring" id="ring${c.id}"><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="30"/></g>`;
+  // 札（全部が見えている状態だけ）
+  const edge=X0+((kOf(c.f)-1)/2*D+HALF+14);
+  const txt='腐ったカード',w=pillW(txt),px=edge+20+w/2;
+  const tags=`<line x1="${c.cx.toFixed(1)}" y1="${c.cy.toFixed(1)}" x2="${(px-w/2).toFixed(1)}" y2="${c.cy.toFixed(1)}" stroke="#ff9d93" stroke-width="2.4" stroke-dasharray="5 4"/>`+pill(px,c.cy,txt,'#b3261e');
   $('#sceneA').innerHTML=s;
   $('#tagsRot').innerHTML=tags;
 })();
 
 /* ---------- 懐中電灯（2・3） ---------- */
 const hole=$('#hole'),rim=$('#rim'),stat=$('#stat');
-let pos={x:817,y:TOWERS[1].cap.cy+10},mode=1,raf=0;
+let pos={x:X0,y:T.topY+60},mode=1,raf=0;
 const pt=svg.createSVGPoint();
 function toSvg(e){pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();return m?pt.matrixTransform(m.inverse()):{x:pos.x,y:pos.y};}
 function segDist(c,p){
@@ -233,7 +242,7 @@ function setMode(m){
   $('#name').textContent=MODES[m].name;
   $('#cap').textContent=MODES[m].cap;
   $('#note').textContent=MODES[m].note;
-  if(m===1)stat.textContent=`腐ったカードは${TOWERS.length}か所にあります。`;
+  if(m===1)stat.textContent='腐ったカードは1枚あります。';
   else if(m===2||m===3){stat.textContent='';updateLight();}
   else stat.textContent='';
   history.replaceState(null,'','?m='+m);
