@@ -48,13 +48,15 @@ body.story #cap{min-height:4.7em}
 #sNo{font-size:14px;font-weight:700;min-width:4.5em;text-align:center}
 
 /* 場面の出し分け */
-#sceneA,#pcs,#dark,#rim,#tagsRot,#roads,#dim,#marks{display:none}
+#sceneA,#pcs,#dark,#rim,#tagsRot,#roads,#dim,#marks,#resid,#refs{display:none}
 body[data-mode="1"] #sceneA,body[data-mode="2"] #sceneA,body[data-mode="3"] #sceneA,
 body[data-mode="1"] #pcs,body[data-mode="2"] #pcs,body[data-mode="3"] #pcs{display:inline}
-body[data-mode="1"] #tagsRot,body[data-mode="1"] #roads,body[data-mode="1"] #dim,body[data-mode="1"] #marks{display:inline}
+body[data-mode="1"] #tagsRot,body[data-mode="1"] #roads,body[data-mode="1"] #dim,body[data-mode="1"] #marks,body[data-mode="1"] #resid,body[data-mode="1"] #refs{display:inline}
+body.sf #resid,body.sf #refs{display:none}
 body[data-mode="2"] #dark,body[data-mode="3"] #dark,body[data-mode="2"] #rim,body[data-mode="3"] #rim{display:inline}
 body[data-mode="2"] #stage,body[data-mode="3"] #stage{cursor:none}
-body:not([data-mode="1"]) #story{display:none}
+body:not([data-mode="1"]) #story,body:not([data-mode="1"]) #story2,body:not([data-mode="1"]) #clearRes{display:none}
+#clearRes[hidden]{display:none}
 .ring circle{fill:none;stroke:#ff5a4d;stroke-width:3;stroke-dasharray:7 5;transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.18);opacity:.55}}
 
@@ -76,6 +78,14 @@ body.roads-on #dim{opacity:1}
 .road.on line{stroke-dashoffset:0;transition:stroke-dashoffset .26s linear var(--dl)}
 .road .gl line{stroke:var(--g);stroke-width:11;opacity:.75}
 .road .co line{stroke:var(--c);stroke-width:3}
+/* 残ったデータと、それを参照する線 */
+.res .spot{opacity:0;transform:scale(.2);transform-box:fill-box;transform-origin:center;transition:opacity .35s var(--rd,0s),transform .35s var(--rd,0s)}
+.res.show .spot{opacity:1;transform:scale(1)}
+.ref{display:none;pointer-events:none}
+.ref.show{display:inline}
+.ref path{fill:none;stroke:var(--rr);stroke-width:2.8;stroke-dasharray:8 6;animation:flow 1s linear infinite}
+.ref polygon{fill:var(--rr)}
+@keyframes flow{to{stroke-dashoffset:-28}}
 @media (max-width:700px){
   h1{flex:1 0 100%;font-size:16px;white-space:normal}
   #cap{font-size:14px}
@@ -87,6 +97,8 @@ body.roads-on #dim{opacity:1}
 <header>
   <h1>トランプタワー（下の段を知らないまま積む）</h1>
   <button type="button" class="pill" id="story" aria-pressed="false">片方を直すと、遠いところが壊れる。</button>
+  <button type="button" class="pill" id="story2" aria-pressed="false">データ的汚染</button>
+  <button type="button" class="pill" id="clearRes" hidden>残ったデータを消す</button>
   <div class="opt" role="group" aria-label="見え方">
     <button type="button" data-m="1" aria-pressed="true">1 全部が見えている</button>
     <button type="button" data-m="2" aria-pressed="false">2 一部が見えている</button>
@@ -111,6 +123,8 @@ body.roads-on #dim{opacity:1}
   <g id="sceneA" aria-hidden="true"></g>
   <rect id="dim" width="1700" height="860" fill="#06140f" fill-opacity=".62"/>
   <g id="roads"></g>
+  <g id="resid"></g>
+  <g id="refs"></g>
   <g id="pcs"></g>
   <g id="marks"></g>
   <g id="tagsRot"></g>
@@ -154,17 +168,12 @@ const MODES={
      cap:'熟練者は、2よりも広い範囲が見えています。手元の1枚だけでなく、その周りのカードも目に入ります。',
      note:'光の円の半径は2の2.5倍です。マウス（または指）を動かして照らします。'}
 };
-const STORY=[
-  '単一の機能のためにやったことが、単一の機能の改善として成功とみなされるが、',
-  'その通り道は、別の機能がごくまれに用いるコースと重なっており、',
-  '時間差で、実は別の機能が阻害されていたということが発覚する。\nデスマーチ的な状況では、１．スパゲティコードの依存の見えにくさ × ２．潜伏期間を経て発覚することがある、という２つが複合する。'
-];
 
 /* ---------- タワーの組み立て（8階建ての台形：上の段が16組、1段下がるごとに1組ずつ増える） ---------- */
 const N=8,TOPK=16,X0=850,NPC=10;
 const kOf=f=>TOPK+(N-1-f);
 const seedQ=new URLSearchParams(location.search).get('seed');
-let seed=seedQ!==null?(+seedQ>>>0):(Math.random()*4294967296)>>>0;
+let seed=seedQ!==null?(+seedQ>>>0):5;      // PCの位置は毎回同じ（?seed=数 で別の配置も見られる）
 function rand(){seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;}
 function rnd(id,salt){let x=(Math.imul(id+1,374761393)+Math.imul(salt,668265263))>>>0;x=Math.imul(x^(x>>>13),1274126177)>>>0;return((x^(x>>>16))>>>0)/4294967296;}
 
@@ -202,15 +211,24 @@ const forcedA=new Set(),forcedB=new Set();
 for(let t=0;t<dd;t++){forcedA.add(`${N-1-t},${a+t},1`);forcedB.add(`${N-1-t},${b},0`);}
 forcedA.add(`${fm},${b},${sm}`);forcedB.add(`${fm},${b},${sm}`);
 const rot=lam[fm][b][sm];rot.rot=true;
-// 2つの道が通るカードは残し、それ以外をところどころ歯抜けにし、ところどころ点線にする（一番上の段は残す）
+// 2つの道が通るカードは残す
 const keep=new Set();
 for(const set of [forcedA,forcedB])for(const key of set){const[f,j,s]=key.split(',').map(Number);keep.add(lam[f][j][s].id);}
+// 誤った実装（腐ったカード）：2つの道が重なる1枚と、ほかの3枚。互いに離す（一番上の段にはおかない）
+const rots=[rot];
+{const pool=allCards.filter(c=>c.kind==='L'&&c.f<=5&&!c.rot&&!keep.has(c.id));
+ let guard=0;
+ while(rots.length<4&&pool.length&&guard++<500){
+   const c=pool.splice(Math.floor(rand()*pool.length),1)[0];
+   if(rots.some(r=>Math.hypot(r.x1-c.x1,r.y1-c.y1)<D*3.5))continue;
+   c.rot=true;rots.push(c);
+ }}
+// ところどころ点線にする（なくても機能は成立する。一番上の段は残す）
 for(const c of allCards){
   if(c.rot||c.f===N-1||keep.has(c.id))continue;
-  const r=rnd(c.id,7);
-  if(r<0.06)c.gone=true;else if(r<0.12)c.ghost=true;
+  if(rnd(c.id,7)<0.12)c.ghost=true;
 }
-const ALL=allCards.filter(c=>!c.gone);
+const ALL=allCards;
 ALL.forEach(geom);
 function geom(c){
   let p=[c.x1,c.y1],q=[c.x2,c.y2];
@@ -264,21 +282,18 @@ function genRoad(i){
   let fr=new Set([pcSlots[i]]);
   for(let f=N-1;f>=0;f--){
     const nx=new Set();
-    for(const j of fr){
-      let opts=[0,1].filter(s=>!lam[f][j][s].gone);
-      if(!opts.length)opts=[0,1];                                 // 両方とも歯抜けでも、道は下まで続く
+    for(const j of fr){                                          // 点線のカードの上も通る
       const need=forced?[0,1].filter(s=>forced.has(`${f},${j},${s}`)):[];
       let take;
       if(need.length){
         take=need.slice();
-        const other=opts.filter(s=>!need.includes(s));
-        if(other.length&&rand()<.22)take.push(other[0]);       // 強制の道からも少し枝分かれ
+        if(rand()<.22)take.push(need[0]===0?1:0);                 // 強制の道からも少し枝分かれ
       }else if(f<N-1&&f>0&&rand()<.012)take=[];                  // ごくまれに途中で終わる
-      else if(opts.length===2&&rand()<.28)take=[0,1];
-      else take=[opts[Math.floor(rand()*opts.length)]];
+      else if(rand()<.28)take=[0,1];
+      else take=[rand()<.5?0:1];
       for(const s of take){
         const [x1,y1]=nodeXY(f,j),[x2,y2]=nodeXY(f-1,j+s);
-        edges.push({f,x1,y1,x2,y2});nx.add(j+s);
+        edges.push({f,j,s,card:lam[f][j][s],x1,y1,x2,y2});nx.add(j+s);
       }
     }
     fr=nx;
@@ -287,98 +302,162 @@ function genRoad(i){
 }
 const PAL=[['#ffb300','#fff1a8'],['#1fbf63','#c8ffd9'],['#2f8cff','#cfe6ff'],['#ff6a1a','#ffd2b0'],['#ff3ea5','#ffd0ea'],['#19d3d3','#d0ffff'],['#8a5cff','#e2d6ff'],['#a6e01a','#f0ffb8'],['#ff3b3b','#ffd0d0'],['#d9d9d9','#ffffff']];
 
+const roadEdges=pcSlots.map((_,i)=>genRoad(i));
+// 残ったデータ：光る道を通ったあと、道すじの一部のカードにデータが残る。それを、遠く離れた別のPCが参照する
+const readerOf=pcSlots.map((_,i)=>{let bi=-1,bd=-1;pcSlots.forEach((sl,k)=>{const d=Math.abs(sl-pcSlots[i]);if(k!==i&&d>bd){bd=d;bi=k;}});return bi;});
+const residues=pcSlots.map((_,i)=>{
+  const cand=roadEdges[i].filter(e=>e.card&&e.f>=1&&e.f<=4);
+  const out=[];
+  while(out.length<2&&cand.length){const e=cand.splice(Math.floor(rand()*cand.length),1)[0];if(!out.some(o=>o.card===e.card))out.push(e);}
+  return out;
+});
+const refPath=(i,k)=>{
+  const q=readerOf[i],c=residues[i][k].card;
+  let best2=null,bd=1e9;
+  for(const e of roadEdges[q]){if(e.f>=N)continue;const mx=(e.x1+e.x2)/2,my=(e.y1+e.y2)/2,d=Math.hypot(mx-c.cx,my-c.cy);if(d<bd){bd=d;best2=[mx,my];}}
+  const [mx,my]=best2,cxq=(mx+c.cx)/2,cyq=Math.min(my,c.cy)-70;
+  const ang=Math.atan2(c.cy-cyq,c.cx-cxq),ex=c.cx-12*Math.cos(ang),ey=c.cy-12*Math.sin(ang);
+  return `<g class="ref" id="ref${i}_${k}"><path d="M${mx.toFixed(1)} ${my.toFixed(1)}Q${cxq.toFixed(1)} ${cyq.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}"/><polygon points="0,0 -14,-7 -14,7" transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${(ang*180/Math.PI).toFixed(1)})"/></g>`;
+};
+
 (function draw(){
   $('#sceneA').innerHTML=shadow()+ALL.map(cardMarkup).join('');
-  let pcs='',roads='';
+  let pcs='',roads='',resid='',refs='';
   pcSlots.forEach((slot,i)=>{pcs+=pcMarkup(apexX(N-1,slot),topY,i,i);});
   // 使わない点
   slots.slice(NPC).forEach(slot=>{pcs+=`<circle cx="${apexX(N-1,slot).toFixed(1)}" cy="${topY-10}" r="4.5" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="2.5 2.5"/>`;});
   $('#pcs').innerHTML=pcs;
   pcSlots.forEach((slot,i)=>{
-    const es=genRoad(i);
+    const es=roadEdges[i];
     const line=e=>{const len=Math.hypot(e.x2-e.x1,e.y2-e.y1)+1;return `<line x1="${e.x1.toFixed(1)}" y1="${e.y1.toFixed(1)}" x2="${e.x2.toFixed(1)}" y2="${e.y2.toFixed(1)}" style="--len:${len.toFixed(1)};--dl:${((N-e.f)*0.07).toFixed(2)}s"/>`;};
     roads+=`<g class="road" id="road${i}"><g class="gl" filter="url(#blur)">${es.map(line).join('')}</g><g class="co">${es.map(line).join('')}</g></g>`;
+    resid+=`<g class="res" id="res${i}">${residues[i].map(e=>`<g transform="translate(${e.card.cx.toFixed(1)} ${e.card.cy.toFixed(1)})"><g class="spot" style="--rd:${((N-e.f)*0.07+0.5).toFixed(2)}s"><circle r="19" fill="var(--rg)" opacity=".7" filter="url(#blur)"/><circle r="8.5" fill="var(--rc)" stroke="#fff" stroke-width="1.6"/></g></g>`).join('')}</g>`;
+    residues[i].forEach((_,k)=>{refs+=refPath(i,k);});
   });
-  $('#roads').innerHTML=roads;
-  // 腐ったカードの輪と、カードの凡例
-  const c=rot;
-  let tags=`<g class="ring"><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="30"/></g>`;
-  const lx=24,ly=22,rows=[['n','ふつうのカード'],['r','腐ったカード'],['g','点線のカード']];
-  tags+=`<rect x="${lx}" y="${ly}" width="250" height="118" rx="10" fill="#000" fill-opacity=".32"/>`;
-  rows.forEach(([k,t],r)=>{
-    const y=ly+16+r*34;
-    if(k==='n')tags+=`<rect x="${lx+16}" y="${y}" width="44" height="28" rx="3" fill="#f6efd6" stroke="#7b7767" stroke-width="1.6"/><rect x="${lx+20}" y="${y+4}" width="36" height="20" rx="2" fill="none" stroke="#cfc6a8"/>`;
-    else if(k==='r')tags+=`<rect x="${lx+16}" y="${y}" width="44" height="28" rx="3" fill="#9ba35c" stroke="#59602b" stroke-width="1.6"/><circle cx="${lx+27}" cy="${y+9}" r="4" fill="#42391a" opacity=".85"/><circle cx="${lx+47}" cy="${y+18}" r="5" fill="#3b3a17" opacity=".85"/>`;
-    else tags+=`<rect x="${lx+16}" y="${y}" width="44" height="28" rx="3" fill="#fffef8" fill-opacity=".07" stroke="#d9d4be" stroke-width="1.8" stroke-dasharray="5 4"/>`;
-    tags+=`<text x="${lx+76}" y="${y+20}" font-size="17" font-weight="700" fill="#fff">${t}</text>`;
-  });
+  $('#roads').innerHTML=roads;$('#resid').innerHTML=resid;$('#refs').innerHTML=refs;
+  // 誤った実装（腐ったカード）の輪と、カードの凡例
+  let tags=rots.map(c=>`<g class="ring"><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="26"/></g>`).join('');
+  const lx=24,ly=22;
+  tags+=`<rect x="${lx}" y="${ly}" width="326" height="146" rx="10" fill="#000" fill-opacity=".32"/>`;
+  const y1=ly+16,y2=ly+16+34,y3=ly+16+68;
+  tags+=`<rect x="${lx+16}" y="${y1}" width="44" height="28" rx="3" fill="#f6efd6" stroke="#7b7767" stroke-width="1.6"/><rect x="${lx+20}" y="${y1+4}" width="36" height="20" rx="2" fill="none" stroke="#cfc6a8"/><text x="${lx+76}" y="${y1+20}" font-size="16" font-weight="700" fill="#fff">ふつうのカード</text>`;
+  tags+=`<rect x="${lx+16}" y="${y2}" width="44" height="28" rx="3" fill="#9ba35c" stroke="#59602b" stroke-width="1.6"/><circle cx="${lx+27}" cy="${y2+9}" r="4" fill="#42391a" opacity=".85"/><circle cx="${lx+47}" cy="${y2+18}" r="5" fill="#3b3a17" opacity=".85"/><text x="${lx+76}" y="${y2+20}" font-size="16" font-weight="700" fill="#fff">誤った実装（腐ったカード）</text>`;
+  tags+=`<rect x="${lx+16}" y="${y3}" width="44" height="28" rx="3" fill="#fffef8" fill-opacity=".07" stroke="#d9d4be" stroke-width="1.8" stroke-dasharray="5 4"/><text x="${lx+76}" y="${y3+14}" font-size="16" font-weight="700" fill="#fff">点線のカード</text><text x="${lx+76}" y="${y3+34}" font-size="14" fill="#fff">※なくても機能は成立する</text>`;
   $('#tagsRot').innerHTML=tags;
 })();
 
 /* ---------- PCを押すと、データの道が出入りする ---------- */
-const roadEl=pcSlots.map((_,i)=>$('#road'+i)),pcEl=pcSlots.map((_,i)=>$('#pc'+i));
-const roadOn=pcSlots.map(()=>false),colIdx=pcSlots.map(()=>-1),used=new Set();
-function setRoad(i,on){
-  if(on===roadOn[i])return;
-  roadOn[i]=on;
-  const r=roadEl[i],pc=pcEl[i];
-  if(on){
-    let ci=0;while(used.has(ci))ci++;used.add(ci);colIdx[i]=ci;ci=ci%PAL.length;
-    r.style.setProperty('--g',PAL[ci][0]);r.style.setProperty('--c',PAL[ci][1]);pc.style.setProperty('--c',PAL[ci][0]);
-  }else{used.delete(colIdx[i]);colIdx[i]=-1;}
-  r.classList.toggle('on',on);pc.classList.toggle('on',on);pc.setAttribute('aria-pressed',String(on));
-  document.body.classList.toggle('roads-on',roadOn.some(Boolean));
+const roadEl=pcSlots.map((_,i)=>$('#road'+i)),pcEl=pcSlots.map((_,i)=>$('#pc'+i)),resEl=pcSlots.map((_,i)=>$('#res'+i));
+const roadOn=pcSlots.map(()=>false),colIdx=pcSlots.map(()=>-1),used=new Set(),resShown=pcSlots.map(()=>false);
+function updateRefs(){
+  residues.forEach((rs,i)=>{
+    const q=readerOf[i],show=resShown[i]&&roadOn[q];
+    rs.forEach((_,k)=>{const el=$(`#ref${i}_${k}`);el.classList.toggle('show',show);if(show)el.style.setProperty('--rr',PAL[colIdx[q]%PAL.length][1]);});
+  });
+  $('#clearRes').hidden=!resShown.some(Boolean);
+}
+function showResidue(i){
+  const ci=colIdx[i]%PAL.length;
+  resShown[i]=true;resEl[i].style.setProperty('--rg',PAL[ci][0]);resEl[i].style.setProperty('--rc',PAL[ci][1]);resEl[i].classList.add('show');
+}
+function clearResidue(){resShown.fill(false);resEl.forEach(e=>e.classList.remove('show'));updateRefs();}
+function setRoad(i,on,res=true){
+  if(on!==roadOn[i]){
+    roadOn[i]=on;
+    const r=roadEl[i],pc=pcEl[i];
+    if(on){
+      let ci=0;while(used.has(ci))ci++;used.add(ci);colIdx[i]=ci;ci=ci%PAL.length;
+      r.style.setProperty('--g',PAL[ci][0]);r.style.setProperty('--c',PAL[ci][1]);pc.style.setProperty('--c',PAL[ci][0]);
+    }else{used.delete(colIdx[i]);colIdx[i]=-1;}
+    r.classList.toggle('on',on);pc.classList.toggle('on',on);pc.setAttribute('aria-pressed',String(on));
+    document.body.classList.toggle('roads-on',roadOn.some(Boolean));
+    if(on&&res)showResidue(i);
+  }
+  updateRefs();
 }
 pcEl.forEach((pc,i)=>{
   pc.addEventListener('click',()=>setRoad(i,!roadOn[i]));
   pc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setRoad(i,!roadOn[i]);}});
 });
+$('#clearRes').addEventListener('click',clearResidue);
 
-/* ---------- 3コマの話 ---------- */
+/* ---------- 3コマの話（機能的汚染・データ的汚染） ---------- */
 const stat=$('#stat');
-let storyOn=false,sIdx=0,sTimer=0,sAuto=false;
-function mark(i,kind){
+const TAG={
+  func:'機能的汚染：機能が他の機能に対して、考慮せずに足を踏み入れる',
+  data:'データ的汚染：データの残存による汚染'
+};
+const STORY={
+  func:[
+    '単一の機能のためにやったことが、単一の機能の改善として成功とみなされるが、',
+    'その通り道は、別の機能がごくまれに用いるコースと重なっており、',
+    '時間差で、実は別の機能が阻害されていたということが発覚する。\nデスマーチ的な状況では、１．スパゲティコードの依存の見えにくさ × ２．潜伏期間を経て発覚することがある、という２つが複合する。'
+  ],
+  data:[
+    'ひとつの機能が、データの道を通る。',
+    '通ったあと、道すじの一部のカードにデータが残る。',
+    '遠く離れた別の機能が、残っていたデータを参照し、思わぬ動きをする。'
+  ]
+};
+const dataP=1,dataQ=readerOf[dataP];
+let storyOn=false,kind=null,sIdx=0,sTimer=0,sAuto=false;
+function mark(i,kind2){
   const x=apexX(N-1,pcSlots[i])+26,y=topY-58;
-  return kind==='ok'
+  return kind2==='ok'
     ?`<g><circle cx="${x}" cy="${y}" r="10" fill="#2fbf71" stroke="#fff" stroke-width="1.8"/><path d="M${x-5} ${y}l3.6 4 6-8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
     :`<g><circle cx="${x}" cy="${y}" r="10" fill="#e53935" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">!</text></g>`;
 }
 function frame(n){
   sIdx=n;
-  const A=best.A,B=best.B;
-  pcSlots.forEach((_,i)=>{pcEl[i].classList.remove('bad');setRoad(i,i===A||(i===B&&n>=1));});
-  $('#marks').innerHTML=mark(A,'ok')+(n>=2?mark(B,'ng'):'');
-  if(n>=2)pcEl[B].classList.add('bad');
-  $('#cap').textContent=STORY[n];
-  $('#sNo').textContent=`${n+1} / ${STORY.length}`;
-  $('#sPrev').disabled=n===0;$('#sNext').disabled=n===STORY.length-1;
+  const isF=kind==='func',A=best.A,B=best.B;
+  pcSlots.forEach((_,i)=>{
+    pcEl[i].classList.remove('bad');
+    const want=isF?(i===A||(i===B&&n>=1)):((n===0&&i===dataP)||(n===2&&i===dataQ));
+    setRoad(i,want,!isF&&i===dataP);
+  });
+  let mk='';
+  if(isF){mk=mark(A,'ok')+(n>=2?mark(B,'ng'):'');if(n>=2)pcEl[B].classList.add('bad');}
+  else if(n>=2){mk=mark(dataQ,'ng');pcEl[dataQ].classList.add('bad');}
+  $('#marks').innerHTML=mk;
+  $('#name').textContent=TAG[kind];
+  $('#cap').textContent=STORY[kind][n];
+  $('#sNo').textContent=`${n+1} / ${STORY[kind].length}`;
+  $('#sPrev').disabled=n===0;$('#sNext').disabled=n===STORY[kind].length-1;
 }
 function stopAuto(){clearTimeout(sTimer);sAuto=false;$('#sPlay').textContent='自動再生';}
 function autoStep(){
   if(!storyOn||!sAuto)return;
-  if(sIdx>=STORY.length-1){stopAuto();return;}
   frame(sIdx+1);
-  if(sIdx>=STORY.length-1)stopAuto();else sTimer=setTimeout(autoStep,6500);
+  if(sIdx>=STORY[kind].length-1)stopAuto();else sTimer=setTimeout(autoStep,6500);
 }
 function startAuto(){
-  if(sIdx>=STORY.length-1)frame(0);
+  if(sIdx>=STORY[kind].length-1)frame(0);
   sAuto=true;$('#sPlay').textContent='一時停止';
   clearTimeout(sTimer);sTimer=setTimeout(autoStep,6500);
 }
-function startStory(){
-  storyOn=true;document.body.classList.add('story');$('#story').setAttribute('aria-pressed','true');
-  $('#storyBar').hidden=false;frame(0);startAuto();
-}
 function endStory(){
   if(!storyOn)return;
-  storyOn=false;document.body.classList.remove('story');stopAuto();$('#story').setAttribute('aria-pressed','false');
+  const k=kind;
+  storyOn=false;kind=null;stopAuto();
+  document.body.classList.remove('story','sf');
+  $('#story').setAttribute('aria-pressed','false');$('#story2').setAttribute('aria-pressed','false');
   $('#storyBar').hidden=true;$('#marks').innerHTML='';
   pcEl.forEach(p=>p.classList.remove('bad'));
-  $('#cap').textContent=MODES[mode].cap;
+  if(k==='data')clearResidue();
+  $('#name').textContent=MODES[mode].name;$('#cap').textContent=MODES[mode].cap;
 }
-$('#story').addEventListener('click',()=>{storyOn?endStory():startStory();});
+function startStory(k){
+  if(storyOn)endStory();
+  storyOn=true;kind=k;
+  clearResidue();
+  document.body.classList.add('story');document.body.classList.toggle('sf',k==='func');
+  $(k==='func'?'#story':'#story2').setAttribute('aria-pressed','true');
+  $('#storyBar').hidden=false;frame(0);startAuto();
+}
+$('#story').addEventListener('click',()=>{kind==='func'?endStory():startStory('func');});
+$('#story2').addEventListener('click',()=>{kind==='data'?endStory():startStory('data');});
 $('#sPrev').addEventListener('click',()=>{stopAuto();if(sIdx>0)frame(sIdx-1);});
-$('#sNext').addEventListener('click',()=>{stopAuto();if(sIdx<STORY.length-1)frame(sIdx+1);});
+$('#sNext').addEventListener('click',()=>{stopAuto();if(sIdx<STORY[kind].length-1)frame(sIdx+1);});
 $('#sPlay').addEventListener('click',()=>{sAuto?stopAuto():startAuto();});
 $('#sEnd').addEventListener('click',endStory);
 
@@ -411,10 +490,9 @@ function setMode(m){
   mode=m;
   document.body.dataset.mode=m;
   document.querySelectorAll('.opt button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));
-  $('#name').textContent=MODES[m].name;
-  if(!storyOn)$('#cap').textContent=MODES[m].cap;
+  if(!storyOn){$('#name').textContent=MODES[m].name;$('#cap').textContent=MODES[m].cap;}
   $('#note').textContent=MODES[m].note;
-  if(m===1)stat.textContent='腐ったカードは1枚あります。';
+  if(m===1)stat.textContent=`誤った実装（腐ったカード）は${rots.length}か所あります。`;
   else{stat.textContent='';updateLight();}
   history.replaceState(null,'','?m='+m+(seedQ!==null?'&seed='+seedQ:''));
 }
@@ -422,14 +500,14 @@ document.querySelectorAll('.opt button').forEach(b=>b.addEventListener('click',(
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('.pc'))return;
   if(e.key>='1'&&e.key<='3')setMode(+e.key);
-  else if(storyOn&&e.key==='ArrowRight'){stopAuto();if(sIdx<STORY.length-1)frame(sIdx+1);}
+  else if(storyOn&&e.key==='ArrowRight'){stopAuto();if(sIdx<STORY[kind].length-1)frame(sIdx+1);}
   else if(storyOn&&e.key==='ArrowLeft'){stopAuto();if(sIdx>0)frame(sIdx-1);}
   else if(e.key==='ArrowRight')setMode(mode%3+1);
   else if(e.key==='ArrowLeft')setMode((mode+1)%3+1);
 });
 const q=+new URLSearchParams(location.search).get('m');
 setMode(q>=1&&q<=3?q:1);
-window.CT={setMode,ALL,pcSlots,best,rot,setRoad,frame,startStory,set pos(p){pos=p;schedule();}};
+window.CT={setMode,ALL,pcSlots,best,rot,rots,dataP,dataQ,readerOf,setRoad,frame,startStory,set pos(p){pos=p;schedule();}};
 })();
 </script>
 </body>
