@@ -7,43 +7,75 @@
 <style>
 /* VOICE 手で触って見せるおもちゃ（Grid Cubes、レイヤー配線と並べて使う）
    IDEA 機能を1つ作ったり直したりするとき、私たちは下の段の全部を疑わず「たぶんこうだろう」で積んでいる。
-        1つの8階建ての台形のトランプタワーの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる。上辺の9か所の頂点にPCを置く
-        1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える 
+        1つの8階建ての台形のトランプタワーの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
+        上辺には16個のPCを置ける点があり、そのうちランダムな10個にPCを置く。PCを押すと、そのPCのデータの道（上から下へ、枝分かれし、ところどころ合流する光る線）が出入りする
+        「片方を直すと、遠いところが壊れる。」を押すと、離れた2つのPCの道が順に出て、腐ったカードで重なる3コマの話が流れる（コマ送りもできる）
+        1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える
         2と3は、画面全体を黒いオーバーレイで覆い、マウスの周りだけをカード1枚ぶんの半径で照らす（暗がりの泥棒を照らす懐中電灯）。1にはオーバーレイが無い
-   PICTURE ラシャ（緑のフェルト）の机にカードを立てる。カードは薄い辺に小さな面を斜めに足して、トランプらしく見える程度に描く
-   COLOUR 緑のフェルト、古びて黄ばんだカード（歯抜けと点線がまじる）、腐ったカードは黄緑と茶
-   TYPE メイリオ LAYOUT 上に題と4つの切り替え、まん中に机、下に説明 */
+   PICTURE ラシャ（緑のフェルト）の机にカードを立てる。カードは薄い辺に小さな面を斜めに足し、トランプの模様は描かない。古びて、歯抜けと点線がまじる
+   COLOUR 緑のフェルト、古びて黄ばんだカード、腐ったカードは黄緑と茶。データの道は黄・緑・青の順に、あとは橙・桃・水色…
+   TYPE メイリオ LAYOUT 上に題と切り替え、まん中に机、下に説明 */
 :root{color-scheme:light;--bg:#f4f4f2;--ink:#222}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px) 4px;flex-wrap:wrap}
+header{display:flex;align-items:center;gap:12px;padding:10px max(3vw,16px) 4px;flex-wrap:wrap}
 h1{flex:1 1 auto;margin:0;font-size:17px;font-weight:700;white-space:nowrap}
 .opt{display:flex;flex-wrap:wrap;border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;background:#fff}
 .opt button{all:unset;box-sizing:border-box;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
 .opt button+button{border-left:1.5px solid var(--ink)}
 .opt button[aria-pressed=true]{background:var(--ink);color:#fff}
 .opt button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+.pill{all:unset;box-sizing:border-box;padding:6px 14px;font-size:13px;cursor:pointer;white-space:nowrap;border:1.5px solid #8a4b00;border-radius:18px;background:#fff3d6;color:#5a3000;font-weight:700}
+.pill:hover{background:#ffe7ac}
+.pill:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pill[aria-pressed=true]{background:#5a3000;color:#fff}
 main{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px max(3vw,16px);overflow:hidden}
-#stage{display:block;width:100%;height:100%;max-width:calc((100vh - 200px) * 1700 / 860 + 40px);background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18);font-family:inherit;touch-action:none}
+#stage{display:block;width:100%;height:100%;max-width:calc((100vh - 230px) * 1700 / 860 + 40px);background:#164234;outline:1px solid #cfcfca;box-shadow:0 2px 14px rgba(0,0,0,.18);font-family:inherit;touch-action:none}
 body[data-mode="1"] #stage{touch-action:auto}
 footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
 #name{font-size:22px;font-weight:700;line-height:1.3;text-align:center}
-#cap{margin:0;font-size:16px;text-align:center;max-width:62em;min-height:3.1em;text-wrap:balance}
+#cap{margin:0;font-size:16px;text-align:center;max-width:62em;min-height:3.1em;text-wrap:balance;white-space:pre-line}
+body.story #cap{min-height:4.7em}
 #stat{font-size:14px;color:#555;min-height:1.5em;text-align:center}
 .note{margin:0;font-size:13px;color:#888;text-align:center}
+#storyBar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+#storyBar[hidden]{display:none}
+#storyBar button{all:unset;box-sizing:border-box;padding:4px 12px;font-size:13px;cursor:pointer;white-space:nowrap;border:1.5px solid var(--ink);border-radius:16px;background:#fff}
+#storyBar button:hover{background:#eee}
+#storyBar button:disabled{opacity:.35;cursor:default}
+#storyBar button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#sNo{font-size:14px;font-weight:700;min-width:4.5em;text-align:center}
 
 /* 場面の出し分け */
-#sceneA,#dark,#rim,#tagsRot{display:none}
-body[data-mode="1"] #sceneA,body[data-mode="2"] #sceneA,body[data-mode="3"] #sceneA{display:inline}
-body[data-mode="1"] #tagsRot{display:inline}
+#sceneA,#pcs,#dark,#rim,#tagsRot,#roads,#dim,#marks{display:none}
+body[data-mode="1"] #sceneA,body[data-mode="2"] #sceneA,body[data-mode="3"] #sceneA,
+body[data-mode="1"] #pcs,body[data-mode="2"] #pcs,body[data-mode="3"] #pcs{display:inline}
+body[data-mode="1"] #tagsRot,body[data-mode="1"] #roads,body[data-mode="1"] #dim,body[data-mode="1"] #marks{display:inline}
 body[data-mode="2"] #dark,body[data-mode="3"] #dark,body[data-mode="2"] #rim,body[data-mode="3"] #rim{display:inline}
 body[data-mode="2"] #stage,body[data-mode="3"] #stage{cursor:none}
-#sceneA .cap .edge{stroke:#ffd23f;stroke-width:2.6}
-.ring{display:none}
-body[data-mode="1"] .ring{display:inline}
+body:not([data-mode="1"]) #story{display:none}
 .ring circle{fill:none;stroke:#ff5a4d;stroke-width:3;stroke-dasharray:7 5;transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.18);opacity:.55}}
+
+/* PCのアイコン */
+.pc{cursor:pointer;outline:none}
+.pc .sel{fill:none;stroke:var(--c,#fff);stroke-width:2.6;opacity:0;transition:opacity .2s}
+.pc.on .sel{opacity:1}
+.pc:focus-visible .sel{opacity:1;stroke:#fff;stroke-dasharray:4 3}
+.pc .scr{fill:#79c7ff;transition:fill .3s}
+.pc.bad .scr{fill:#ff4d4d}
+.pc.bad{animation:blink .6s ease-in-out 4}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* データの道（光る線） */
+#dim{opacity:0;transition:opacity .4s;pointer-events:none}
+body.roads-on #dim{opacity:1}
+.road{pointer-events:none}
+.road line{fill:none;stroke-linecap:round;stroke-dasharray:var(--len) var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset .16s linear 0s}
+.road.on line{stroke-dashoffset:0;transition:stroke-dashoffset .26s linear var(--dl)}
+.road .gl line{stroke:var(--g);stroke-width:11;opacity:.75}
+.road .co line{stroke:var(--c);stroke-width:3}
 @media (max-width:700px){
   h1{flex:1 0 100%;font-size:16px;white-space:normal}
   #cap{font-size:14px}
@@ -54,6 +86,7 @@ body[data-mode="1"] .ring{display:inline}
 <body data-mode="1">
 <header>
   <h1>トランプタワー（下の段を知らないまま積む）</h1>
+  <button type="button" class="pill" id="story" aria-pressed="false">片方を直すと、遠いところが壊れる。</button>
   <div class="opt" role="group" aria-label="見え方">
     <button type="button" data-m="1" aria-pressed="true">1 全部が見えている</button>
     <button type="button" data-m="2" aria-pressed="false">2 一部が見えている</button>
@@ -69,12 +102,17 @@ body[data-mode="1"] .ring{display:inline}
       <rect width="1700" height="860" fill="#fff"/>
       <circle id="hole" cx="850" cy="300" r="88" fill="url(#hg)"/>
     </mask>
+    <filter id="blur" filterUnits="userSpaceOnUse" x="0" y="0" width="1700" height="860"><feGaussianBlur stdDeviation="4.5"/></filter>
   </defs>
   <rect width="1700" height="860" fill="url(#felt)"/>
   <rect y="770" width="1700" height="90" fill="#0f3025"/>
   <rect y="770" width="1700" height="3" fill="#0a241b"/>
 
   <g id="sceneA" aria-hidden="true"></g>
+  <rect id="dim" width="1700" height="860" fill="#06140f" fill-opacity=".62"/>
+  <g id="roads"></g>
+  <g id="pcs"></g>
+  <g id="marks"></g>
   <g id="tagsRot"></g>
 
   <rect id="dark" width="1700" height="860" fill="#000" fill-opacity=".975" mask="url(#lightmask)"/>
@@ -84,6 +122,13 @@ body[data-mode="1"] .ring{display:inline}
 <footer>
   <output id="name" aria-live="polite"></output>
   <p id="cap"></p>
+  <div id="storyBar" hidden>
+    <button type="button" id="sPrev">◀ 前のコマ</button>
+    <span id="sNo" aria-live="polite">1 / 3</span>
+    <button type="button" id="sNext">次のコマ ▶</button>
+    <button type="button" id="sPlay">自動再生</button>
+    <button type="button" id="sEnd">終了</button>
+  </div>
   <div id="stat" aria-live="polite"></div>
   <p class="note" id="note"></p>
 </footer>
@@ -93,16 +138,15 @@ body[data-mode="1"] .ring{display:inline}
 const $=s=>document.querySelector(s);
 const svg=$('#stage');
 const W=1700,H=860,GY=770;
-const u=0.96;                            // 大きさの倍率（88pxのカードを0.9倍）
+const u=0.95;                            // 大きさの倍率（88pxのカードを0.95倍）
 const CL=88*u,CT=4*u,TH=22*Math.PI/180,HALF=CL*Math.sin(TH),FH=CL*Math.cos(TH),D=2*HALF,FL=FH+CT;
 const U=[12*u,-9*u];
 const R=88;                              // 懐中電灯の半径（カード1枚ぶんくらい）
-const SUIT=['♠','♥','♦','♣'],RANK=['A','K','Q','J','10','9','8','7'];
 
 const MODES={
   1:{name:'1 全部が見えている状態',
      cap:'下の段まで全部が見えています。ふつうは、こうは見えません。腐ったカードの上に、そうと知らないまま上の階を積んでいます。',
-     note:'カードの数と並びは、考え方を見せるための例です。'},
+     note:'PCを押すと、そのPCのデータの道が出入りします。カードの数と並びは、考え方を見せるための例です。'},
   2:{name:'2 一部が見えている状態',
      cap:'見えるのは手元のカード1枚ぶんだけです。その下に何があるのかは見えないまま、「たぶんこうだろう」で上に積んでいきます。',
      note:'マウス（または指）を動かして、懐中電灯で照らします。'},
@@ -110,110 +154,237 @@ const MODES={
      cap:'熟練者は、2よりも広い範囲が見えています。手元の1枚だけでなく、その周りのカードも目に入ります。',
      note:'光の円の半径は2の2.5倍です。マウス（または指）を動かして照らします。'}
 };
+const STORY=[
+  '単一の機能のためにやったことが、単一の機能の改善として成功とみなされるが、',
+  'その通り道は、別の機能がごくまれに用いるコースと重なっており、',
+  '時間差で、実は別の機能が阻害されていたということが発覚する。\nデスマーチ的な状況では、１．スパゲティコードの依存の見えにくさ × ２．潜伏期間を経て発覚することがある、という２つが複合する。'
+];
 
-/* ---------- タワーの組み立て（8階建ての台形：上の段が9組、1段下がるごとに1組ずつ増える） ---------- */
-const N=8,TOPK=9,X0=850;
+/* ---------- タワーの組み立て（8階建ての台形：上の段が16組、1段下がるごとに1組ずつ増える） ---------- */
+const N=8,TOPK=16,X0=850,NPC=10;
 const kOf=f=>TOPK+(N-1-f);
-let uid=0;
+const seedQ=new URLSearchParams(location.search).get('seed');
+let seed=seedQ!==null?(+seedQ>>>0):(Math.random()*4294967296)>>>0;
+function rand(){seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;}
 function rnd(id,salt){let x=(Math.imul(id+1,374761393)+Math.imul(salt,668265263))>>>0;x=Math.imul(x^(x>>>13),1274126177)>>>0;return((x^(x>>>16))>>>0)/4294967296;}
-function mkTower(rot){
-  const cards=[],lam=[],hor=[];
-  for(let f=0;f<N;f++){
-    const k=kOf(f),yb=GY-f*FL;lam[f]=[];hor[f]=[];
-    for(let j=0;j<k;j++){
-      const cx=X0+(j-(k-1)/2)*D;
-      const l={id:uid++,kind:'L',f,j,side:'l',x1:cx-HALF,y1:yb,x2:cx,y2:yb-FH};
-      const r={id:uid++,kind:'L',f,j,side:'r',x1:cx+HALF,y1:yb,x2:cx,y2:yb-FH};
-      lam[f][j]=[l,r];cards.push(l,r);
-    }
-    for(let j=0;j<k-1;j++){
-      const cx=X0+(j-(k-2)/2)*D,y=yb-FH-CT/2;
-      const h={id:uid++,kind:'H',f,j,x1:cx-CL/2,y1:y,x2:cx+CL/2,y2:y};
-      hor[f][j]=h;cards.push(h);
-    }
+
+let uid=0;
+const lam=[],hor=[],allCards=[];
+for(let f=0;f<N;f++){
+  const k=kOf(f),yb=GY-f*FL;lam[f]=[];hor[f]=[];
+  for(let j=0;j<k;j++){
+    const cx=X0+(j-(k-1)/2)*D;
+    const l={id:uid++,kind:'L',f,j,s:0,x1:cx-HALF,y1:yb,x2:cx,y2:yb-FH};
+    const r={id:uid++,kind:'L',f,j,s:1,x1:cx+HALF,y1:yb,x2:cx,y2:yb-FH};
+    lam[f][j]=[l,r];allCards.push(l,r);
   }
-  const rc=cards.find(c=>c.kind==='L'&&c.f===rot.f&&c.j===rot.j&&c.side===rot.side);rc.rot=true;
-  // オンボロにするため、ところどころ歯抜けにし、ところどころ点線にする（一番上の段と腐ったカードは残す）
-  for(const c of cards){
-    if(c.rot||c.f===N-1)continue;
-    const r=rnd(c.id,7);
-    if(r<0.06)c.gone=true;else if(r<0.12)c.ghost=true;
+  for(let j=0;j<k-1;j++){
+    const cx=X0+(j-(k-2)/2)*D,y=yb-FH-CT/2;
+    const h={id:uid++,kind:'H',f,j,x1:cx-CL/2,y1:y,x2:cx+CL/2,y2:y};
+    hor[f][j]=h;allCards.push(h);
   }
-  const live=cards.filter(c=>!c.gone);
-  live.forEach(geom);
-  // 上辺：一番上の段の、2枚のカードが折り合う点（頂点）
-  const apex=lam[N-1].map(([l])=>({x:l.x2,y:l.y2}));
-  const topY=GY-(N-1)*FL-FH-CT;
-  return {cards:live,rot:rc,apex,topY};
 }
+const topY=GY-(N-1)*FL-FH-CT;                 // 上辺の高さ
+const apexX=(f,j)=>X0+(j-(kOf(f)-1)/2)*D;
+const apexY=f=>GY-f*FL-FH;
+// 上辺の16個の点のうち、ランダムな10個にPCを置く
+const slots=[...Array(TOPK).keys()];
+for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
+const pcSlots=slots.slice(0,NPC).sort((a,b)=>a-b);
+// 離れた2つのPC（a<b、間が7点以内で、できるだけ離れたもの）を選ぶ。2つの道は、b の頂点の下で出会う
+let best=null;
+for(let x=0;x<NPC;x++)for(let y=x+1;y<NPC;y++){
+  const d=pcSlots[y]-pcSlots[x];
+  if(d<=7&&(!best||d>best.d||(d===best.d&&rand()<.5)))best={A:x,B:y,d};
+}
+const a=pcSlots[best.A],b=pcSlots[best.B],dd=best.d,fm=N-1-dd,sm=rand()<.5?0:1;
+const forcedA=new Set(),forcedB=new Set();
+for(let t=0;t<dd;t++){forcedA.add(`${N-1-t},${a+t},1`);forcedB.add(`${N-1-t},${b},0`);}
+forcedA.add(`${fm},${b},${sm}`);forcedB.add(`${fm},${b},${sm}`);
+const rot=lam[fm][b][sm];rot.rot=true;
+// 2つの道が通るカードは残し、それ以外をところどころ歯抜けにし、ところどころ点線にする（一番上の段は残す）
+const keep=new Set();
+for(const set of [forcedA,forcedB])for(const key of set){const[f,j,s]=key.split(',').map(Number);keep.add(lam[f][j][s].id);}
+for(const c of allCards){
+  if(c.rot||c.f===N-1||keep.has(c.id))continue;
+  const r=rnd(c.id,7);
+  if(r<0.06)c.gone=true;else if(r<0.12)c.ghost=true;
+}
+const ALL=allCards.filter(c=>!c.gone);
+ALL.forEach(geom);
 function geom(c){
-  let a=[c.x1,c.y1],b=[c.x2,c.y2];
-  if(a[0]>b[0])[a,b]=[b,a];
-  const dx=(b[0]-a[0])/CL,dy=(b[1]-a[1])/CL,nx=-dy,ny=dx,t=c.rot?CT*1.7:CT;
-  const p=(pt,s)=>[pt[0]+nx*t/2*s,pt[1]+ny*t/2*s];
-  c.edge=[p(a,1),p(b,1),p(b,-1),p(a,-1)];
-  c.mat=[dx*CL/88,dy*CL/88,U[0]/63,U[1]/63,a[0],a[1]];
-  c.cx=(a[0]+b[0])/2;c.cy=(a[1]+b[1])/2;c.a=a;c.b=b;
+  let p=[c.x1,c.y1],q=[c.x2,c.y2];
+  if(p[0]>q[0])[p,q]=[q,p];
+  const dx=(q[0]-p[0])/CL,dy=(q[1]-p[1])/CL,nx=-dy,ny=dx,t=c.rot?CT*1.7:CT;
+  const o=(pt,s)=>[pt[0]+nx*t/2*s,pt[1]+ny*t/2*s];
+  c.edge=[o(p,1),o(q,1),o(q,-1),o(p,-1)];
+  c.mat=[dx*CL/88,dy*CL/88,U[0]/63,U[1]/63,p[0],p[1]];
+  c.cx=(p[0]+q[0])/2;c.cy=(p[1]+q[1])/2;c.a=p;c.b=q;
 }
 function cardMarkup(c){
-  const s=c.id%4,red=s===1||s===2,r=RANK[(c.id*3)%8],ink=red?'#c8322b':'#26262c';
   const m=c.mat.map(v=>+v.toFixed(3)).join(' ');
   const ed=c.edge.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
   if(c.ghost){
     return `<g class="card ghost" id="c${c.id}"><g transform="matrix(${m})"><rect width="88" height="63" rx="5" fill="#fffef8" fill-opacity=".07" stroke="#d9d4be" stroke-width="2" stroke-dasharray="7 6"/></g><polygon class="edge" points="${ed}" fill="none" stroke="#d9d4be" stroke-width="1.4" stroke-dasharray="4 4"/></g>`;
   }
-  // 古びた紙：黄ばみ、しみ、折れ目、欠けた角
+  // 古びた紙：黄ばみ、しみ、折れ目、欠けた角。トランプの模様は描かない
   const paper=['#fffef8','#f6efd6','#eee4c4'][Math.floor(rnd(c.id,1)*3)];
   let wear='';
   if(rnd(c.id,2)<.4)wear+=`<circle cx="${(14+rnd(c.id,3)*60).toFixed(0)}" cy="${(12+rnd(c.id,4)*40).toFixed(0)}" r="${(6+rnd(c.id,5)*6).toFixed(0)}" fill="#a98a4a" opacity=".28"/>`;
   if(rnd(c.id,6)<.3)wear+=`<path d="M${(10+rnd(c.id,8)*30).toFixed(0)} 0L${(50+rnd(c.id,9)*30).toFixed(0)} 63" stroke="#b9b29b" stroke-width="1.5" fill="none"/>`;
   if(rnd(c.id,10)<.35)wear+=`<polygon points="88,0 ${(70+rnd(c.id,11)*8).toFixed(0)},0 88,${(14+rnd(c.id,12)*8).toFixed(0)}" fill="#1b4a3a"/>`;
   const art=c.rot
-    ?`<rect width="88" height="63" rx="5" fill="#9ba35c" stroke="#59602b" stroke-width="2"/><text x="44" y="46" font-size="44" text-anchor="middle" fill="#5d5a2c" opacity=".75">${SUIT[s]}</text><circle cx="18" cy="17" r="7" fill="#42391a" opacity=".85"/><circle cx="62" cy="38" r="9" fill="#3b3a17" opacity=".85"/><circle cx="40" cy="14" r="4" fill="#42391a"/><circle cx="76" cy="14" r="5" fill="#59602b"/><polygon points="88,63 66,63 88,44" fill="#1b4a3a"/><polygon points="0,0 16,0 0,12" fill="#1b4a3a"/>`
-    :`<rect width="88" height="63" rx="5" fill="${paper}" stroke="#a9a493" stroke-width="2"/><text x="44" y="46" font-size="44" text-anchor="middle" fill="${ink}">${SUIT[s]}</text><text x="9" y="19" font-size="16" font-weight="700" fill="${ink}">${r}</text><text x="79" y="57" font-size="16" font-weight="700" text-anchor="end" fill="${ink}">${r}</text>${wear}`;
+    ?`<rect width="88" height="63" rx="5" fill="#9ba35c" stroke="#59602b" stroke-width="2"/><circle cx="18" cy="17" r="7" fill="#42391a" opacity=".85"/><circle cx="62" cy="38" r="9" fill="#3b3a17" opacity=".85"/><circle cx="40" cy="14" r="4" fill="#42391a"/><circle cx="76" cy="14" r="5" fill="#59602b"/><circle cx="30" cy="48" r="6" fill="#59602b" opacity=".8"/><polygon points="88,63 66,63 88,44" fill="#1b4a3a"/><polygon points="0,0 16,0 0,12" fill="#1b4a3a"/>`
+    :`<rect width="88" height="63" rx="5" fill="${paper}" stroke="#a9a493" stroke-width="2"/><rect x="6" y="6" width="76" height="51" rx="3" fill="none" stroke="#cfc6a8" stroke-width="1.6"/>${wear}`;
   return `<g class="card${c.rot?' rot':''}" id="c${c.id}"><g transform="matrix(${m})">${art}</g><polygon class="edge" points="${ed}" fill="${c.rot?'#6c7739':'#f1ead2'}" stroke="${c.rot?'#363b19':'#7b7767'}" stroke-width="1"/></g>`;
 }
 function shadow(){return `<ellipse cx="${X0}" cy="${GY+4}" rx="${kOf(0)*D/2+34}" ry="9" fill="#000" opacity=".28"/>`;}
-function pill(x,y,text,fill){
-  const w=text.length*15+24;
-  return `<g><rect x="${x-w/2}" y="${y-14}" width="${w}" height="28" rx="14" fill="${fill}" stroke="#fff" stroke-width="1.6"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${text}</text></g>`;
-}
-function pillW(text){return text.length*15+24;}
-// 小さなPCモニターとキーボード（底が y）
-function pc(x,y,n){
-  return `<g>
+
+/* ---------- PCのアイコン（底が y） ---------- */
+function pcMarkup(x,y,n,i){
+  return `<g class="pc" id="pc${i}" data-i="${i}" role="button" tabindex="0" aria-pressed="false" aria-label="PC ${n+1}">
+    <rect x="${x-26}" y="${y-70}" width="52" height="76" fill="transparent"/>
+    <rect class="sel" x="${x-27}" y="${y-44}" width="54" height="50" rx="6"/>
     <rect x="${x-20}" y="${y-38}" width="40" height="27" rx="3" fill="#2c3a4a" stroke="#cfd8e0" stroke-width="2"/>
-    <rect x="${x-16}" y="${y-34}" width="32" height="19" rx="1.5" fill="#79c7ff"/>
+    <rect class="scr" x="${x-16}" y="${y-34}" width="32" height="19" rx="1.5"/>
     <path d="M${x-12} ${y-31}h14M${x-12} ${y-27}h22M${x-12} ${y-23}h10" stroke="#fff" stroke-width="1.6" opacity=".75" fill="none"/>
     <path d="M${x-4} ${y-11}h8l3 5h-14z" fill="#cfd8e0"/>
     <rect x="${x-22}" y="${y-6}" width="44" height="6" rx="1.8" fill="#dfe6ec" stroke="#8a97a3" stroke-width="1"/>
     <path d="M${x-18} ${y-3}h36" stroke="#8a97a3" stroke-width="2" stroke-dasharray="2.4 2" fill="none"/>
-    <text x="${x}" y="${y-46}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${String.fromCharCode(0x2460+n)}</text></g>`;
+    <text x="${x}" y="${y-50}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${String.fromCharCode(0x2460+n)}</text></g>`;
 }
 
-/* ---------- 1つの大きな台形のタワー ---------- */
-const T=mkTower({f:2,j:9,side:'r'});
-const TOWERS=[T];
-const ALL=T.cards;
+/* ---------- データの道：上から下へ。枝分かれし、ところどころ合流する ---------- */
+// 頂点(f,j)から、左のカード(s=0)は(f-1,j)へ、右のカード(s=1)は(f-1,j+1)へ下りる。いちばん下は地面
+const nodeXY=(f,j)=>f>=0?[apexX(f,j),apexY(f)]:[X0+(j-kOf(0)/2)*D,GY];
+function genRoad(i){
+  const forced=i===best.A?forcedA:i===best.B?forcedB:null;
+  const edges=[];
+  edges.push({f:N,x1:apexX(N-1,pcSlots[i]),y1:topY,x2:apexX(N-1,pcSlots[i]),y2:apexY(N-1)});
+  let fr=new Set([pcSlots[i]]);
+  for(let f=N-1;f>=0;f--){
+    const nx=new Set();
+    for(const j of fr){
+      let opts=[0,1].filter(s=>!lam[f][j][s].gone);
+      if(!opts.length)opts=[0,1];                                 // 両方とも歯抜けでも、道は下まで続く
+      const need=forced?[0,1].filter(s=>forced.has(`${f},${j},${s}`)):[];
+      let take;
+      if(need.length){
+        take=need.slice();
+        const other=opts.filter(s=>!need.includes(s));
+        if(other.length&&rand()<.22)take.push(other[0]);       // 強制の道からも少し枝分かれ
+      }else if(f<N-1&&f>0&&rand()<.012)take=[];                  // ごくまれに途中で終わる
+      else if(opts.length===2&&rand()<.28)take=[0,1];
+      else take=[opts[Math.floor(rand()*opts.length)]];
+      for(const s of take){
+        const [x1,y1]=nodeXY(f,j),[x2,y2]=nodeXY(f-1,j+s);
+        edges.push({f,x1,y1,x2,y2});nx.add(j+s);
+      }
+    }
+    fr=nx;
+  }
+  return edges;
+}
+const PAL=[['#ffb300','#fff1a8'],['#1fbf63','#c8ffd9'],['#2f8cff','#cfe6ff'],['#ff6a1a','#ffd2b0'],['#ff3ea5','#ffd0ea'],['#19d3d3','#d0ffff'],['#8a5cff','#e2d6ff'],['#a6e01a','#f0ffb8'],['#ff3b3b','#ffd0d0'],['#d9d9d9','#ffffff']];
 
-(function drawA(){
-  let s=shadow();
-  s+=T.cards.map(cardMarkup).join('');
-  // 上辺の頂点（2枚のカードが折り合う点）に、PCモニターとキーボード
-  T.apex.forEach((a,i)=>{s+=pc(a.x,T.topY,i);});
-  const c=T.rot;
-  s+=`<g class="ring" id="ring${c.id}"><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="30"/></g>`;
-  // 札（全部が見えている状態だけ）
-  const edge=X0+((kOf(c.f)-1)/2*D+HALF+14);
-  const txt='腐ったカード',w=pillW(txt),px=edge+20+w/2;
-  const tags=`<line x1="${c.cx.toFixed(1)}" y1="${c.cy.toFixed(1)}" x2="${(px-w/2).toFixed(1)}" y2="${c.cy.toFixed(1)}" stroke="#ff9d93" stroke-width="2.4" stroke-dasharray="5 4"/>`+pill(px,c.cy,txt,'#b3261e');
-  $('#sceneA').innerHTML=s;
+(function draw(){
+  $('#sceneA').innerHTML=shadow()+ALL.map(cardMarkup).join('');
+  let pcs='',roads='';
+  pcSlots.forEach((slot,i)=>{pcs+=pcMarkup(apexX(N-1,slot),topY,i,i);});
+  // 使わない点
+  slots.slice(NPC).forEach(slot=>{pcs+=`<circle cx="${apexX(N-1,slot).toFixed(1)}" cy="${topY-10}" r="4.5" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="2.5 2.5"/>`;});
+  $('#pcs').innerHTML=pcs;
+  pcSlots.forEach((slot,i)=>{
+    const es=genRoad(i);
+    const line=e=>{const len=Math.hypot(e.x2-e.x1,e.y2-e.y1)+1;return `<line x1="${e.x1.toFixed(1)}" y1="${e.y1.toFixed(1)}" x2="${e.x2.toFixed(1)}" y2="${e.y2.toFixed(1)}" style="--len:${len.toFixed(1)};--dl:${((N-e.f)*0.07).toFixed(2)}s"/>`;};
+    roads+=`<g class="road" id="road${i}"><g class="gl" filter="url(#blur)">${es.map(line).join('')}</g><g class="co">${es.map(line).join('')}</g></g>`;
+  });
+  $('#roads').innerHTML=roads;
+  // 腐ったカードの輪と、カードの凡例
+  const c=rot;
+  let tags=`<g class="ring"><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="30"/></g>`;
+  const lx=24,ly=22,rows=[['n','ふつうのカード'],['r','腐ったカード'],['g','点線のカード']];
+  tags+=`<rect x="${lx}" y="${ly}" width="250" height="118" rx="10" fill="#000" fill-opacity=".32"/>`;
+  rows.forEach(([k,t],r)=>{
+    const y=ly+16+r*34;
+    if(k==='n')tags+=`<rect x="${lx+16}" y="${y}" width="44" height="28" rx="3" fill="#f6efd6" stroke="#7b7767" stroke-width="1.6"/><rect x="${lx+20}" y="${y+4}" width="36" height="20" rx="2" fill="none" stroke="#cfc6a8"/>`;
+    else if(k==='r')tags+=`<rect x="${lx+16}" y="${y}" width="44" height="28" rx="3" fill="#9ba35c" stroke="#59602b" stroke-width="1.6"/><circle cx="${lx+27}" cy="${y+9}" r="4" fill="#42391a" opacity=".85"/><circle cx="${lx+47}" cy="${y+18}" r="5" fill="#3b3a17" opacity=".85"/>`;
+    else tags+=`<rect x="${lx+16}" y="${y}" width="44" height="28" rx="3" fill="#fffef8" fill-opacity=".07" stroke="#d9d4be" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+    tags+=`<text x="${lx+76}" y="${y+20}" font-size="17" font-weight="700" fill="#fff">${t}</text>`;
+  });
   $('#tagsRot').innerHTML=tags;
 })();
 
+/* ---------- PCを押すと、データの道が出入りする ---------- */
+const roadEl=pcSlots.map((_,i)=>$('#road'+i)),pcEl=pcSlots.map((_,i)=>$('#pc'+i));
+const roadOn=pcSlots.map(()=>false),colIdx=pcSlots.map(()=>-1),used=new Set();
+function setRoad(i,on){
+  if(on===roadOn[i])return;
+  roadOn[i]=on;
+  const r=roadEl[i],pc=pcEl[i];
+  if(on){
+    let ci=0;while(used.has(ci))ci++;used.add(ci);colIdx[i]=ci;ci=ci%PAL.length;
+    r.style.setProperty('--g',PAL[ci][0]);r.style.setProperty('--c',PAL[ci][1]);pc.style.setProperty('--c',PAL[ci][0]);
+  }else{used.delete(colIdx[i]);colIdx[i]=-1;}
+  r.classList.toggle('on',on);pc.classList.toggle('on',on);pc.setAttribute('aria-pressed',String(on));
+  document.body.classList.toggle('roads-on',roadOn.some(Boolean));
+}
+pcEl.forEach((pc,i)=>{
+  pc.addEventListener('click',()=>setRoad(i,!roadOn[i]));
+  pc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setRoad(i,!roadOn[i]);}});
+});
+
+/* ---------- 3コマの話 ---------- */
+const stat=$('#stat');
+let storyOn=false,sIdx=0,sTimer=0,sAuto=false;
+function mark(i,kind){
+  const x=apexX(N-1,pcSlots[i])+26,y=topY-58;
+  return kind==='ok'
+    ?`<g><circle cx="${x}" cy="${y}" r="10" fill="#2fbf71" stroke="#fff" stroke-width="1.8"/><path d="M${x-5} ${y}l3.6 4 6-8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
+    :`<g><circle cx="${x}" cy="${y}" r="10" fill="#e53935" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">!</text></g>`;
+}
+function frame(n){
+  sIdx=n;
+  const A=best.A,B=best.B;
+  pcSlots.forEach((_,i)=>{pcEl[i].classList.remove('bad');setRoad(i,i===A||(i===B&&n>=1));});
+  $('#marks').innerHTML=mark(A,'ok')+(n>=2?mark(B,'ng'):'');
+  if(n>=2)pcEl[B].classList.add('bad');
+  $('#cap').textContent=STORY[n];
+  $('#sNo').textContent=`${n+1} / ${STORY.length}`;
+  $('#sPrev').disabled=n===0;$('#sNext').disabled=n===STORY.length-1;
+}
+function stopAuto(){clearTimeout(sTimer);sAuto=false;$('#sPlay').textContent='自動再生';}
+function autoStep(){
+  if(!storyOn||!sAuto)return;
+  if(sIdx>=STORY.length-1){stopAuto();return;}
+  frame(sIdx+1);
+  if(sIdx>=STORY.length-1)stopAuto();else sTimer=setTimeout(autoStep,6500);
+}
+function startAuto(){
+  if(sIdx>=STORY.length-1)frame(0);
+  sAuto=true;$('#sPlay').textContent='一時停止';
+  clearTimeout(sTimer);sTimer=setTimeout(autoStep,6500);
+}
+function startStory(){
+  storyOn=true;document.body.classList.add('story');$('#story').setAttribute('aria-pressed','true');
+  $('#storyBar').hidden=false;frame(0);startAuto();
+}
+function endStory(){
+  if(!storyOn)return;
+  storyOn=false;document.body.classList.remove('story');stopAuto();$('#story').setAttribute('aria-pressed','false');
+  $('#storyBar').hidden=true;$('#marks').innerHTML='';
+  pcEl.forEach(p=>p.classList.remove('bad'));
+  $('#cap').textContent=MODES[mode].cap;
+}
+$('#story').addEventListener('click',()=>{storyOn?endStory():startStory();});
+$('#sPrev').addEventListener('click',()=>{stopAuto();if(sIdx>0)frame(sIdx-1);});
+$('#sNext').addEventListener('click',()=>{stopAuto();if(sIdx<STORY.length-1)frame(sIdx+1);});
+$('#sPlay').addEventListener('click',()=>{sAuto?stopAuto():startAuto();});
+$('#sEnd').addEventListener('click',endStory);
+
 /* ---------- 懐中電灯（2・3） ---------- */
-const hole=$('#hole'),rim=$('#rim'),stat=$('#stat');
-let pos={x:X0,y:T.topY+60},mode=1,raf=0;
+const hole=$('#hole'),rim=$('#rim');
+let pos={x:X0,y:topY+60},mode=1,raf=0;
 const pt=svg.createSVGPoint();
 function toSvg(e){pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();return m?pt.matrixTransform(m.inverse()):{x:pos.x,y:pos.y};}
 function segDist(c,p){
@@ -236,26 +407,29 @@ svg.addEventListener('pointerdown',e=>{pos=toSvg(e);if(mode===2||mode===3)schedu
 
 /* ---------- 切り替え ---------- */
 function setMode(m){
+  if(m!==1)endStory();
   mode=m;
   document.body.dataset.mode=m;
   document.querySelectorAll('.opt button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));
   $('#name').textContent=MODES[m].name;
-  $('#cap').textContent=MODES[m].cap;
+  if(!storyOn)$('#cap').textContent=MODES[m].cap;
   $('#note').textContent=MODES[m].note;
   if(m===1)stat.textContent='腐ったカードは1枚あります。';
-  else if(m===2||m===3){stat.textContent='';updateLight();}
-  else stat.textContent='';
-  history.replaceState(null,'','?m='+m);
+  else{stat.textContent='';updateLight();}
+  history.replaceState(null,'','?m='+m+(seedQ!==null?'&seed='+seedQ:''));
 }
 document.querySelectorAll('.opt button').forEach(b=>b.addEventListener('click',()=>setMode(+b.dataset.m)));
 addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('.pc'))return;
   if(e.key>='1'&&e.key<='3')setMode(+e.key);
+  else if(storyOn&&e.key==='ArrowRight'){stopAuto();if(sIdx<STORY.length-1)frame(sIdx+1);}
+  else if(storyOn&&e.key==='ArrowLeft'){stopAuto();if(sIdx>0)frame(sIdx-1);}
   else if(e.key==='ArrowRight')setMode(mode%3+1);
   else if(e.key==='ArrowLeft')setMode((mode+1)%3+1);
 });
 const q=+new URLSearchParams(location.search).get('m');
 setMode(q>=1&&q<=3?q:1);
-window.CT={setMode,TOWERS,ALL,set pos(p){pos=p;schedule();}};
+window.CT={setMode,ALL,pcSlots,best,rot,setRoad,frame,startStory,set pos(p){pos=p;schedule();}};
 })();
 </script>
 </body>
