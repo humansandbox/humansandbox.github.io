@@ -9,7 +9,9 @@
    IDEA 機能を1つ作ったり直したりするとき、私たちは下の段の全部を疑わず「たぶんこうだろう」で積んでいる。
         1つの8階建ての台形のトランプタワーの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
         上辺には16個のPCを置ける点があり、そのうちランダムな10個にPCを置く。PCを押すと、そのPCのデータの道（上から下へ、枝分かれし、ところどころ合流する光る線）が出入りする
-        下方のプルダウンで、アニメーションを選ぶ：デフォルト状態（動かない）／機能的汚染／データ的汚染。選ぶと1コマ目から始まり、コマ送りで 1→2→3→1… と巡る
+        下方のボタンでダイアログを開き、2×4の8コマからシチュエーションを選ぶ。1コマが1つのシチュエーションを表す1コマ漫画
+          デフォルト状態／機能的汚染（3コマ）／データ的汚染（3コマ）／タスクの輻輳（1枚。経路の交錯点に赤い印）／依存関係の整理（1枚。独立した12本のタワー）／すぐに検知する機構（3コマ。監視カメラのビーム）
+          3コマのものは1コマ目から始まり、コマ送りで 1→2→3→1… と巡る
         ナレーションは、画像の下の帯に大きなテロップで出し、大事な語に色をつける
         基本方針：アニメーションとは、基本的にコマ送りである。必要な場合を除いて、動くアニメ（線が伸びる、点滅、脈打つ、淡く出る）にはしない。光の線も、動かさずに出し入れするだけ
         1 全部が見える（ふつうは無い）／ 2 一部だけ見える ／ 3 熟練者は、2より広い範囲（半径2.5倍）が見える
@@ -45,8 +47,24 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
 #stat{font-size:14px;color:#555;min-height:1.5em;text-align:center}
 .note{margin:0;font-size:13px;color:#888;text-align:center}
 #animBox{display:flex;align-items:center;gap:8px;font-size:14px}
-#animBox select{font:inherit;font-size:14px;padding:5px 10px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);max-width:92vw}
-#animBox select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pill{font-size:15px;padding:7px 20px}
+/* シチュエーションを選ぶダイアログ */
+#pick{width:min(1240px,96vw);max-width:none;max-height:96vh;padding:12px 16px 16px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);overflow:auto}
+#pick::backdrop{background:rgba(0,0,0,.6)}
+#pick .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#pick h2{margin:0;font-size:18px}
+#pickX{all:unset;box-sizing:border-box;width:34px;height:34px;text-align:center;font-size:22px;line-height:32px;border-radius:50%;cursor:pointer}
+#pickX:hover{background:#eee}
+#pickX:focus-visible{outline:2px solid var(--ink)}
+#koma{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.koma{all:unset;box-sizing:border-box;display:flex;flex-direction:column;border:3px solid var(--ink);background:#fff;cursor:pointer;overflow:hidden}
+.koma svg{display:block;width:100%;height:auto;border-bottom:3px solid var(--ink)}
+.koma .kt{padding:5px 9px 0;font-size:15px;font-weight:700;line-height:1.35}
+.koma .kd{text-wrap:balance;padding:1px 9px 7px;font-size:12px;line-height:1.4;color:#444}
+button.koma:hover{background:#fff3d6}
+button.koma:focus-visible{outline:4px solid #2f8cff;outline-offset:1px}
+button.koma[aria-pressed=true]{outline:5px solid #ffb300;outline-offset:0}
+.koma.none{border:2px dashed #aaa;color:#777;cursor:default;align-items:center;justify-content:center;min-height:120px;font-size:15px}
 #storyBar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
 #storyBar[hidden]{display:none}
 #storyBar button{all:unset;box-sizing:border-box;padding:4px 12px;font-size:13px;cursor:pointer;white-space:nowrap;border:1.5px solid var(--ink);border-radius:16px;background:#fff}
@@ -60,6 +78,10 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
 body[data-mode="1"] #sceneA,body[data-mode="2"] #sceneA,body[data-mode="3"] #sceneA,
 body[data-mode="1"] #pcs,body[data-mode="2"] #pcs,body[data-mode="3"] #pcs{display:inline}
 body[data-mode="1"] #tagsRot,body[data-mode="1"] #roads,body[data-mode="1"] #dim,body[data-mode="1"] #marks,body[data-mode="1"] #resid{display:inline}
+#sceneB,#roadsB,#pcsB{display:none}
+body.cong .ring{display:none}
+body.indep #sceneB,body.indep #roadsB,body.indep #pcsB{display:inline}
+body.indep #sceneA,body.indep #pcs,body.indep #tagsRot{display:none}
 body[data-mode="2"] #dark,body[data-mode="3"] #dark,body[data-mode="2"] #rim,body[data-mode="3"] #rim{display:inline}
 body:not([data-mode="1"]) #animBox{display:none}
 .ring circle{fill:none;stroke:#ff5a4d;stroke-width:3;stroke-dasharray:7 5}
@@ -75,15 +97,17 @@ body:not([data-mode="1"]) #animBox{display:none}
 /* データの道（光る線） */
 #dim{opacity:0;pointer-events:none}
 body.roads-on #dim{opacity:1}
+body.indep #dim{opacity:.5}
 .road{display:none;pointer-events:none}
 .road.on{display:inline}
-.road line{fill:none;stroke-linecap:round}
-.road .gl line{stroke:var(--g);stroke-width:11;opacity:.75}
-.road .co line{stroke:var(--c);stroke-width:3}
+.road line,.road polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.road .gl line,.road .gl polyline{stroke:var(--g);stroke-width:11;opacity:.75}
+.road .co line,.road .co polyline{stroke:var(--c);stroke-width:3}
 /* 光る道の上に残るデータのマーク */
 .res{display:none}
 .res.show{display:inline}
 @media (max-width:700px){
+  #koma{grid-template-columns:repeat(2,minmax(0,1fr))}
   h1{flex:1 0 100%;font-size:16px;white-space:normal}
   #name{font-size:18px}
 }
@@ -109,16 +133,20 @@ body.roads-on #dim{opacity:1}
       <circle id="hole" cx="850" cy="300" r="88" fill="url(#hg)"/>
     </mask>
     <filter id="blur" filterUnits="userSpaceOnUse" x="0" y="0" width="1700" height="1000"><feGaussianBlur stdDeviation="4.5"/></filter>
+    <pattern id="tone" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2" cy="2" r="1.3" fill="#1c1c1c" fill-opacity=".16"/></pattern>
   </defs>
   <rect width="1700" height="1000" fill="url(#felt)"/>
   <rect y="770" width="1700" height="230" fill="#0f3025"/>
   <rect y="770" width="1700" height="3" fill="#0a241b"/>
 
   <g id="sceneA" aria-hidden="true"></g>
+  <g id="sceneB" aria-hidden="true"></g>
   <rect id="dim" width="1700" height="1000" fill="#06140f" fill-opacity=".62"/>
   <g id="roads"></g>
   <g id="resid"></g>
   <g id="pcs"></g>
+  <g id="roadsB"></g>
+  <g id="pcsB"></g>
   <g id="marks"></g>
   <g id="tagsRot"></g>
 
@@ -130,12 +158,7 @@ body.roads-on #dim{opacity:1}
 </main>
 <footer>
   <div id="animBox">
-    <label for="anim">アニメーション</label>
-    <select id="anim">
-      <option value="none">デフォルト状態（アニメーションなし）</option>
-      <option value="func">機能的汚染：プログラムのある個所を直すと他が壊れる</option>
-      <option value="data">データ的汚染：状態が染み出す、DBに不正な状態が残る</option>
-    </select>
+    <button type="button" class="pill" id="pickBtn" aria-haspopup="dialog">シチュエーションを選ぶ</button>
   </div>
   <output id="name" aria-live="polite"></output>
   <div id="storyBar" hidden>
@@ -146,6 +169,10 @@ body.roads-on #dim{opacity:1}
   <div id="stat" aria-live="polite"></div>
   <p class="note" id="note"></p>
 </footer>
+<dialog id="pick" aria-labelledby="pickT">
+  <div class="ph"><h2 id="pickT">シチュエーションを選ぶ</h2><button type="button" id="pickX" aria-label="閉じる">×</button></div>
+  <div id="koma"></div>
+</dialog>
 <script>
 (()=>{
 'use strict';
@@ -260,6 +287,7 @@ function cardMarkup(c){
   if(rnd(c.id,2)<.4)wear+=`<circle cx="${(14+rnd(c.id,3)*60).toFixed(0)}" cy="${(12+rnd(c.id,4)*40).toFixed(0)}" r="${(6+rnd(c.id,5)*6).toFixed(0)}" fill="#a98a4a" opacity=".28"/>`;
   if(rnd(c.id,6)<.3)wear+=`<path d="M${(10+rnd(c.id,8)*30).toFixed(0)} 0L${(50+rnd(c.id,9)*30).toFixed(0)} 63" stroke="#b9b29b" stroke-width="1.5" fill="none"/>`;
   if(rnd(c.id,10)<.35)wear+=`<polygon points="88,0 ${(70+rnd(c.id,11)*8).toFixed(0)},0 88,${(14+rnd(c.id,12)*8).toFixed(0)}" fill="#1b4a3a"/>`;
+  if(c.clean)wear='';                          // 整理された構造のカードは、傷んでいない
   const art=c.rot
     ?`<rect width="88" height="63" rx="5" fill="#9ba35c" stroke="#59602b" stroke-width="2"/><circle cx="18" cy="17" r="7" fill="#42391a" opacity=".85"/><circle cx="62" cy="38" r="9" fill="#3b3a17" opacity=".85"/><circle cx="40" cy="14" r="4" fill="#42391a"/><circle cx="76" cy="14" r="5" fill="#59602b"/><circle cx="30" cy="48" r="6" fill="#59602b" opacity=".8"/><polygon points="88,63 66,63 88,44" fill="#1b4a3a"/><polygon points="0,0 16,0 0,12" fill="#1b4a3a"/>`
     :`<rect width="88" height="63" rx="5" fill="${paper}" stroke="#a9a493" stroke-width="2"/><rect x="6" y="6" width="76" height="51" rx="3" fill="none" stroke="#cfc6a8" stroke-width="1.6"/>${wear}`;
@@ -309,7 +337,7 @@ function genRoad(i){
   }
   return edges;
 }
-const PAL=[['#ffb300','#fff1a8'],['#1fbf63','#c8ffd9'],['#2f8cff','#cfe6ff'],['#ff6a1a','#ffd2b0'],['#ff3ea5','#ffd0ea'],['#19d3d3','#d0ffff'],['#8a5cff','#e2d6ff'],['#a6e01a','#f0ffb8'],['#ff3b3b','#ffd0d0'],['#d9d9d9','#ffffff']];
+const PAL=[['#ffb300','#fff1a8'],['#1fbf63','#c8ffd9'],['#2f8cff','#cfe6ff'],['#ff6a1a','#ffd2b0'],['#ff3ea5','#ffd0ea'],['#19d3d3','#d0ffff'],['#8a5cff','#e2d6ff'],['#a6e01a','#f0ffb8'],['#b98a5a','#f3e0c6'],['#d9d9d9','#ffffff']];
 
 const roadEdges=pcSlots.map((_,i)=>genRoad(i));
 // 残ったデータ：光る道を通ったあと、道すじの一部のカードにデータが残る。
@@ -384,15 +412,47 @@ function clearAll(){
   pcEl.forEach(p=>p.classList.remove('bad'));$('#marks').innerHTML='';
 }
 pcEl.forEach((pc,i)=>{
-  pc.addEventListener('click',()=>setRoad(i,!roadOn[i]));
-  pc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setRoad(i,!roadOn[i]);}});
+  const flip=()=>{setRoad(i,!roadOn[i]);if(kind==='cong')drawCross();};
+  pc.addEventListener('click',flip);
+  pc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}});
 });
 
-/* ---------- アニメーション（3コマのコマ送り。デフォルト状態は動かない） ---------- */
+/* ---------- 独立した12本のタワー（依存関係の整理）：垂直のカードと水平のカードを積む。経路は自分のタワーの中だけを通る ---------- */
+const NB=12,PB=(W-120)/NB,LB=[-40,-20,0,20,40];
+{const cs=[];let rd='',pb='';
+ for(let i=0;i<NB;i++){
+   const cx=60+PB*(i+.5),lane=[];
+   for(let f=0;f<N;f++){
+     const yb=GY-f*FL;
+     LB.forEach(o=>cs.push({id:uid++,clean:true,x1:cx+o,y1:yb,x2:cx+o,y2:yb-FH}));
+     cs.push({id:uid++,clean:true,x1:cx-54,y1:yb-FH-CT/2,x2:cx+54,y2:yb-FH-CT/2});
+     lane[f]=Math.floor(rnd(i*N+f,31)*LB.length);
+   }
+   const pts=[[cx,topY]];
+   for(let f=N-1;f>=0;f--){const x=cx+LB[lane[f]],y=GY-f*FL;pts.push([x,pts[pts.length-1][1]],[x,f?y-CT/2:y]);}
+   const pl=`<polyline points="${pts.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`,c=PAL[i%PAL.length];
+   rd+=`<g class="road" id="roadb${i}" style="--g:${c[0]};--c:${c[1]}"><g class="gl" filter="url(#blur)">${pl}</g><g class="co">${pl}</g></g>`;
+   pb+=pcMarkup(cx,topY,i,'b'+i);
+ }
+ cs.forEach(geom);
+ $('#sceneB').innerHTML=`<ellipse cx="${X0}" cy="${GY+4}" rx="800" ry="9" fill="#000" opacity=".28"/>`+cs.map(cardMarkup).join('');
+ $('#roadsB').innerHTML=rd;$('#pcsB').innerHTML=pb;}
+const setB=(i,on)=>{const pc=$('#pcb'+i);$('#roadb'+i).classList.toggle('on',on);pc.classList.toggle('on',on);pc.setAttribute('aria-pressed',String(on));};
+for(let i=0;i<NB;i++){
+  const pc=$('#pcb'+i),flip=()=>setB(i,!pc.classList.contains('on'));
+  pc.style.setProperty('--c',PAL[i%PAL.length][0]);
+  pc.addEventListener('click',flip);
+  pc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip();}});
+}
+
+/* ---------- シチュエーション（3コマのコマ送りか、1枚の絵。デフォルト状態は動かない） ---------- */
 const stat=$('#stat');
 const TAG={
   func:'機能的汚染：プログラムのある個所を直すと他が壊れる',
-  data:'データ的汚染：状態が染み出す、DBに不正な状態が残る'
+  data:'データ的汚染：状態が染み出す、DBに不正な状態が残る',
+  cong:'タスクの輻輳：複数のユースケースの経路が、あちこちで交錯する',
+  indep:'依存関係の整理：互いに干渉しない、独立した構造',
+  detect:'すぐに検知する機構：不具合は起きるが、その場で見つかる'
 };
 const STORY={                                  // <b class="y|g|r">…</b>：黄・緑・赤の強調（文字は変えない）
   func:[
@@ -404,6 +464,13 @@ const STORY={                                  // <b class="y|g|r">…</b>：黄
     'ひとつの機能が、<b class="y">データの道</b>を通る。',
     '通ったあと、経路の一部の箇所に<b class="y">データが残る</b>。',
     '遠く離れた別の機能が、その道を通ると、<b class="r">残っていたデータ</b>に出会い、思わぬ動きをする。'
+  ],
+  cong:['「今後、<b class="r">タスクが輻輳する</b>と思われます。」'],
+  indep:['「<b class="g">依存関係を綺麗に整理</b>し、\n互いに<b class="y">齟齬・干渉・デグレード</b>が起こらない体制で進めます。」'],
+  detect:[
+    '<b class="r">齟齬・干渉・デグレードは発生している</b>が、',
+    '<b class="y">すぐに検知する機構</b>があるので、',
+    '<b class="g">安心して進められている</b>。'
   ]
 };
 let dataP=1;                                   // 道が重なるカードがあり、できるだけ離れた2つのPCを選ぶ
@@ -420,14 +487,35 @@ function bang(c){                              // 不具合が起きた場所：
   const x=c.cx+34,y=c.cy-34;
   return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="19" fill="#e53935" stroke="#fff" stroke-width="3.2"/><text x="${x.toFixed(1)}" y="${(y+9).toFixed(1)}" text-anchor="middle" font-size="27" font-weight="800" fill="#fff">!</text></g>`;
 }
-function fixed(c){                             // 直したカード：丸で囲み、「修正した」の矢印を添える
+function fixed(c,txt='修正した',col='#2fe08a',bg='#14875a'){   // 直したカード（見つけた箇所）：丸で囲み、札と矢印を添える
   const left=c.cx>300,sx=c.cx+(left?-135:135),sy=c.cy>520?c.cy-125:c.cy+105;                // 下の段のカードは、上に出す（テロップに重ねない）
   const dx=c.cx-sx,dy=c.cy-sy,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,ex=c.cx-ux*40,ey=c.cy-uy*40,ang=Math.atan2(uy,ux)*180/Math.PI;
-  return `<g><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="36" fill="none" stroke="#2fe08a" stroke-width="5"/>
-    <line x1="${(sx+ux*28).toFixed(1)}" y1="${(sy+uy*22).toFixed(1)}" x2="${(ex-ux*12).toFixed(1)}" y2="${(ey-uy*12).toFixed(1)}" stroke="#2fe08a" stroke-width="6" stroke-linecap="round"/>
-    <polygon points="0,0 -26,-14 -26,14" fill="#2fe08a" transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${ang.toFixed(1)})"/>
-    <rect x="${(sx-82).toFixed(1)}" y="${(sy-26).toFixed(1)}" width="164" height="52" rx="12" fill="#14875a" stroke="#fff" stroke-width="3"/>
-    <text x="${sx.toFixed(1)}" y="${(sy+10).toFixed(1)}" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">修正した</text></g>`;
+  return `<g><circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="36" fill="none" stroke="${col}" stroke-width="5"/>
+    <line x1="${(sx+ux*28).toFixed(1)}" y1="${(sy+uy*22).toFixed(1)}" x2="${(ex-ux*12).toFixed(1)}" y2="${(ey-uy*12).toFixed(1)}" stroke="${col}" stroke-width="6" stroke-linecap="round"/>
+    <polygon points="0,0 -26,-14 -26,14" fill="${col}" transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${ang.toFixed(1)})"/>
+    <rect x="${(sx-82).toFixed(1)}" y="${(sy-26).toFixed(1)}" width="164" height="52" rx="12" fill="${bg}" stroke="#fff" stroke-width="3"/>
+    <text x="${sx.toFixed(1)}" y="${(sy+10).toFixed(1)}" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">${txt}</text></g>`;
+}
+function drawCross(){                          // 経路の交錯点：別々のカードを通ってきた2つ以上の経路が、同じ点で出会うところ
+  const at=new Map();
+  roadEdges.forEach((es,i)=>{if(roadOn[i])es.forEach(e=>{
+    if(!e.card||e.f<1)return;
+    const k=e.x2.toFixed(0)+','+e.y2.toFixed(0),o=at.get(k)||{x:e.x2,y:e.y2,r:new Set(),c:new Set()};
+    o.r.add(i);o.c.add(e.card.id);at.set(k,o);
+  });});
+  const pts=[...at.values()].filter(o=>o.r.size>1&&o.c.size>1);
+  $('#marks').innerHTML=pts.map(o=>`<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="12" fill="#e53935" stroke="#fff" stroke-width="3"/>`).join('');
+  stat.textContent=`点いている経路は${roadOn.filter(Boolean).length}本、交錯点は${pts.length}か所です。`;
+}
+function camera(x,y,tx,ty,col,w){              // 柱の上の監視カメラと、(tx,ty) へ向けたビーム
+  const a=Math.atan2(ty-y,tx-x),c=Math.cos(a),n=Math.sin(a),lx=x+c*40,ly=y+n*40;
+  return `<path d="M${lx.toFixed(1)} ${ly.toFixed(1)}L${(tx-n*w).toFixed(1)} ${(ty+c*w).toFixed(1)}A${w} ${w} 0 0 0 ${(tx+n*w).toFixed(1)} ${(ty-c*w).toFixed(1)}Z" fill="${col}" fill-opacity=".3" stroke="${col}" stroke-opacity=".8" stroke-width="2"/>
+    <rect x="${x-7}" y="${y}" width="14" height="${GY-y}" fill="#8c98a4" stroke="#2c3a4a" stroke-width="2"/><rect x="${x-26}" y="${GY-10}" width="52" height="12" rx="3" fill="#8c98a4" stroke="#2c3a4a" stroke-width="2"/>
+    <g transform="translate(${x} ${y}) rotate(${(a*180/Math.PI).toFixed(1)}) scale(1 ${c<0?-1:1})"><rect x="-36" y="-19" width="66" height="38" rx="8" fill="#f2f5f8" stroke="#2c3a4a" stroke-width="3"/><rect x="30" y="-13" width="13" height="26" rx="3" fill="#2c3a4a"/><circle cx="-20" cy="-6" r="5" fill="${col}"/></g>`;
+}
+function setStat(){
+  if(kind==='cong')drawCross();
+  else stat.textContent=kind==='indep'?`独立したタワーが${NB}本あります。経路の交わりはありません。`:`誤った実装（腐ったカード）は${rots.length}か所あります。`;
 }
 function frame(n){                             // どのコマも、前のコマに頼らず、そのコマの絵を毎回ぜんぶ決める。3コマ目の次は1コマ目に戻る
   const L=STORY[kind].length;n=((n%L)+L)%L;sIdx=n;
@@ -439,6 +527,16 @@ function frame(n){                             // どのコマも、前のコマ
     if(n===0)mk+=fixed(rot);                     // 「いい感じに直した」瞬間
     if(n>=1)setRoad(B,true,1);
     if(n>=2){mk+=mark(B,'ng')+bang(rot);pcEl[B].classList.add('bad');}
+  }else if(kind==='cong'){
+    pcSlots.forEach((_,i)=>setRoad(i,true,i));   // 交錯点の印は setStat で付ける
+  }else if(kind==='indep'){
+    for(let i=0;i<NB;i++)setB(i,true);
+  }else if(kind==='detect'){
+    const A=best.A,B=best.B,L1=[62,290],R1=[1638,230];
+    setRoad(A,true,0);setRoad(B,true,1);
+    if(n===0){mk=camera(...L1,520,430,'#8fdcff',60)+camera(...R1,1250,330,'#8fdcff',60)+mark(A,'ok')+mark(B,'ng')+bang(rot);pcEl[B].classList.add('bad');}
+    if(n===1){mk=camera(...L1,rot.cx,rot.cy,'#ff5a4d',52)+camera(...R1,rot.cx,rot.cy,'#ff5a4d',52)+mark(A,'ok')+mark(B,'ng')+fixed(rot,'検知した','#ffd84a','#b3261e')+bang(rot);pcEl[B].classList.add('bad');}
+    if(n===2)mk=camera(...L1,520,430,'#63e69b',60)+camera(...R1,1250,330,'#63e69b',60)+mark(A,'ok')+mark(B,'ok')+fixed(rot);
   }else{
     if(n===0)setRoad(dataP,true,0);
     if(n>=1)showResidue(dataP,0);
@@ -448,20 +546,126 @@ function frame(n){                             // どのコマも、前のコマ
   $('#name').textContent=TAG[kind];
   $('#capT').innerHTML=STORY[kind][n];
   $('#sNo').textContent=`${n+1} / ${L}`;
+  setStat();
 }
-function selectAnim(v){                        // none：動かない／func・data：1コマ目から始める
-  $('#anim').value=v;
-  if(v==='func'||v==='data'){
-    kind=v;document.body.classList.add('story');$('#storyBar').hidden=false;
-    frame(0);
-  }else{
-    kind=null;clearAll();document.body.classList.remove('story');$('#storyBar').hidden=true;
-    $('#name').textContent=MODES[mode].name;$('#capT').textContent=MODES[mode].cap;
-  }
+function selectAnim(v){                        // none：動かない／3コマのものは1コマ目から始める／1枚のものは、コマ送りの列を出さない
+  kind=STORY[v]?v:null;
+  for(const c of ['indep','cong'])document.body.classList.toggle(c,kind===c);
+  $('#storyBar').hidden=!kind||STORY[kind].length<2;
+  if(kind)frame(0);
+  else{clearAll();$('#name').textContent=MODES[mode].name;$('#capT').textContent=MODES[mode].cap;setStat();}
+  syncUrl();
 }
-$('#anim').addEventListener('change',e=>selectAnim(e.target.value));
+function syncUrl(){history.replaceState(null,'','?m='+mode+(kind?'&a='+kind:'')+(seedQ!==null?'&seed='+seedQ:''));}
 $('#sPrev').addEventListener('click',()=>{if(kind)frame(sIdx-1);});
 $('#sNext').addEventListener('click',()=>{if(kind)frame(sIdx+1);});
+
+/* ---------- シチュエーションを選ぶダイアログ（2×4の8コマ。1コマが1つのシチュエーションを表す1コマ漫画） ---------- */
+const INK='#1c1c1c',SK='#ffe3c8';
+function person(o){                            // 胸から上の人物。頭の中心が (x,y)
+  const {x,y,s=1,suit='#5b6b86',tie='',hair='short',hc='#2b2320',eyes='dot',mouth='flat',glasses=false,mous=false,sweat=false,flip=false}=o;
+  const st=`stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  let g=`<path d="M-42 80C-42 44 -30 33 -10 28L10 28C30 33 42 44 42 80Z" fill="${suit}" ${st}/><path d="M-8 16h16v13l-8 9l-8 -9z" fill="${SK}" ${st}/>`;
+  if(tie)g+=`<path d="M-11 28L0 50L11 28L4 33L0 38L-4 33Z" fill="#fff" ${st}/><path d="M-4 38h8l3 24l-7 9l-7 -9z" fill="${tie}" ${st}/>`;
+  if(hair==='bob')g+=`<path d="M-26 18C-34 -42 34 -42 26 18C20 22 -20 22 -26 18Z" fill="${hc}" ${st}/>`;
+  g+=`<circle cx="-20" cy="1" r="4.5" fill="${SK}" ${st}/><circle cx="20" cy="1" r="4.5" fill="${SK}" ${st}/><path d="M-20 -6C-20 -31 20 -31 20 -6C20 13 10 24 0 24C-10 24 -20 13 -20 -6Z" fill="${SK}" ${st}/>`;
+  if(hair==='bald')g+=`<path d="M-20 -9C-28 -8 -27 8 -20 8C-18 3 -18 -4 -20 -9Z" fill="${hc}" ${st}/><path d="M20 -9C28 -8 27 8 20 8C18 3 18 -4 20 -9Z" fill="${hc}" ${st}/><path d="M-9 -19q5 -5 11 -5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M-3 -25q3 -8 10 -6M1 -25q5 -5 10 -2" fill="none" stroke="${INK}" stroke-width="1.4"/>`;
+  if(hair==='short')g+=`<path d="M-21 -3C-26 -36 26 -36 21 -3C17 -13 9 -16 1 -14C-8 -16 -16 -12 -21 -3Z" fill="${hc}" ${st}/>`;
+  if(hair==='neat')g+=`<path d="M-21 -2C-28 -34 -6 -39 6 -35C24 -33 25 -14 21 -2C19 -9 17 -13 15 -15C4 -13 -6 -16 -11 -22C-13 -15 -19 -11 -21 -2Z" fill="${hc}" ${st}/>`;
+  if(hair==='spiky')g+=`<path d="M-21 -3L-27 -18L-18 -19L-18 -32L-7 -26L0 -38L7 -26L18 -32L18 -19L27 -18L21 -3C15 -13 8 -14 0 -13C-8 -14 -15 -13 -21 -3Z" fill="${hc}" ${st}/>`;
+  if(hair==='bob')g+=`<path d="M-20 -2C-22 -31 22 -31 20 -2C12 -13 2 -14 -4 -13C-12 -13 -17 -9 -20 -2Z" fill="${hc}" ${st}/>`;
+  if(eyes==='dot')g+=`<circle cx="-8" cy="1" r="2.3" fill="${INK}"/><circle cx="8" cy="1" r="2.3" fill="${INK}"/>`;
+  if(eyes==='happy')g+=`<path d="M-13 2q5 -6 9 0M4 2q5 -6 9 0" fill="none" ${st}/>`;
+  if(eyes==='flat')g+=`<path d="M-12 1h8M4 1h8" ${st}/>`;
+  if(eyes==='shock')g+=`<circle cx="-8" cy="0" r="6" fill="#fff" ${st}/><circle cx="8" cy="0" r="6" fill="#fff" ${st}/><circle cx="-8" cy="0" r="1.6" fill="${INK}"/><circle cx="8" cy="0" r="1.6" fill="${INK}"/>`;
+  if(eyes==='sharp')g+=`<path d="M-14 -7l10 3M14 -7l-10 3" ${st}/><circle cx="-8" cy="2" r="2.4" fill="${INK}"/><circle cx="8" cy="2" r="2.4" fill="${INK}"/>`;
+  if(glasses)g+=`<rect x="-16" y="-5" width="14" height="12" rx="3" fill="#dff1ff" fill-opacity=".45" ${st}/><rect x="2" y="-5" width="14" height="12" rx="3" fill="#dff1ff" fill-opacity=".45" ${st}/><path d="M-2 0h4" ${st}/>`;
+  if(mouth==='flat')g+=`<path d="M-5 14h10" ${st}/>`;
+  if(mouth==='smile')g+=`<path d="M-7 12q7 7 14 0" fill="none" ${st}/>`;
+  if(mouth==='open')g+=`<path d="M-7 11h14q-1 9 -7 9q-6 0 -7 -9z" fill="#8c2f2f" ${st}/>`;
+  if(mouth==='talk')g+=`<ellipse cx="0" cy="16" rx="5" ry="3.6" fill="#8c2f2f" ${st}/>`;
+  if(mouth==='wave')g+=`<path d="M-8 15q3 -5 5 0t5 0t5 0" fill="none" ${st}/>`;
+  if(mous)g+=`<path d="M0 8C-4 5 -11 7 -12 12C-7 13 -3 12 0 10C3 12 7 13 12 12C11 7 4 5 0 8Z" fill="${hc}" ${st}/>`;
+  if(sweat)g+=`<path d="M25 -22q6 9 0 12q-6 -3 0 -12z" fill="#8fd3ff" ${st}/>`;
+  return `<g transform="translate(${x} ${y}) scale(${flip?-s:s} ${s})">${g}</g>`;
+}
+function bubble(x,y,w,h,lines,o={}){           // ふきだし。tail は、しっぽの先
+  const {tail,fs=14,r=14,fill=INK,bold=true}=o,st=`fill="#fff" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"`;
+  let g=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${st}/>`;
+  if(tail){const c=Math.max(x+r+7,Math.min(x+w-r-7,tail[2]===undefined?tail[0]:tail[2]));g+=`<path d="M${c-7} ${y+h-2}L${tail[0]} ${tail[1]}L${c+7} ${y+h-2}" ${st}/>`;}
+  const lh=fs*1.32,y0=y+h/2-(lines.length-1)*lh/2+fs*.36;
+  return g+lines.map((t,i)=>`<text x="${x+w/2}" y="${(y0+i*lh).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="${bold?700:400}" fill="${fill}">${t}</text>`).join('');
+}
+function miniTower(x,yb,k,n,u2,col='#fff8e2'){  // 小さなトランプタワー。左下が (x,yb)、いちばん下が k 組、n 段
+  let g='';
+  for(let f=0;f<n;f++){
+    const kk=k-f,x0=x+f*u2/2,y1=yb-f*u2*.95,y2=y1-u2*.9;
+    for(let j=0;j<kk;j++){const a=x0+j*u2;g+=`<path d="M${a+1} ${y1}L${a+u2/2} ${y2}L${a+u2-1} ${y1}" fill="none" stroke="${INK}" stroke-width="5.4" stroke-linejoin="round"/><path d="M${a+1} ${y1}L${a+u2/2} ${y2}L${a+u2-1} ${y1}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;}
+    g+=`<path d="M${x0+u2*.2} ${y2-1}H${x0+(kk-.2)*u2}" stroke="${INK}" stroke-width="3"/>`;
+  }
+  return g;
+}
+const miniPC=(x,y,scr='#79c7ff',k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-17" y="-30" width="34" height="23" rx="3" fill="#33414f" stroke="${INK}" stroke-width="2"/><rect x="-13" y="-26" width="26" height="15" fill="${scr}"/><path d="M-4 -7h8l3 5h-14z" fill="#cfd8e0" stroke="${INK}" stroke-width="1.6"/><rect x="-18" y="-3" width="36" height="5" rx="1.5" fill="#e6ecf1" stroke="${INK}" stroke-width="1.6"/></g>`;
+const badge=(x,y,r=13)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#e53935" stroke="#fff" stroke-width="2.4"/><text x="${x}" y="${y+r*.5}" text-anchor="middle" font-size="${r*1.45}" font-weight="800" fill="#fff">!</text>`;
+const rays=(cx,cy,r1,r2,n)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,q=r1+(i%3)*5;return `<path d="M${(cx+Math.cos(a)*q).toFixed(1)} ${(cy+Math.sin(a)*q).toFixed(1)}L${(cx+Math.cos(a)*r2).toFixed(1)} ${(cy+Math.sin(a)*r2).toFixed(1)}" stroke="${INK}" stroke-width="${i%2?1:1.8}" opacity=".55"/>`;}).join('');
+const floor=(y,c)=>`<rect y="${y}" width="320" height="${220-y}" fill="${c}"/><path d="M0 ${y}H320" stroke="${INK}" stroke-width="2"/>`;
+const dots3=(x,y)=>bubble(x-23,y,46,21,['・・・'],{tail:[x,y+29],fs:13,r:10});
+
+const KOMA=[
+  {k:'none',t:'デフォルト状態',d:'アニメーションなし。PCを押して経路を見る',art:()=>
+    `<rect width="320" height="220" fill="#e6f1ea"/>`+floor(184,'#2d6b55')+miniTower(24,183,6,4,30)
+    +miniPC(114,66)+`<path d="M122 52l0 21l5 -5l4 9l5 -2l-4 -9l7 0z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M112 36v-9M99 41l-7 -6M133 41l7 -6" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`
+    +person({x:254,y:128,s:1.15,suit:'#7aa6d8',hair:'short',eyes:'dot',mouth:'smile',flip:true})},
+  {k:'func',t:'機能的汚染',d:'プログラムのある個所を直すと他が壊れる',art:()=>
+    `<rect width="320" height="220" fill="#fff6da"/><path d="M172 0H320V220H132Z" fill="#ffd9d2"/><clipPath id="kc2"><path d="M172 0H320V220H132Z"/></clipPath><g clip-path="url(#kc2)">${rays(214,92,44,230,46)}</g><path d="M172 0L132 220" stroke="${INK}" stroke-width="3"/>`
+    +person({x:62,y:128,s:1.15,suit:'#7aa6d8',hair:'spiky',eyes:'happy',mouth:'open'})+bubble(12,14,104,38,['直った！'],{tail:[64,84],fs:19})
+    +miniPC(208,132,'#ff5a4d',1.35)+`<path d="M196 98l8 8l-5 7l10 9" fill="none" stroke="#fff" stroke-width="2.4"/>`+badge(236,84,16)
+    +person({x:276,y:152,s:.95,suit:'#9c86b8',hair:'bob',hc:'#4a2f25',eyes:'shock',mouth:'wave',sweat:true,flip:true})
+    +`<text x="244" y="44" text-anchor="middle" font-size="26" font-weight="800" fill="#e53935" stroke="#fff" stroke-width="5" paint-order="stroke" transform="rotate(-8 244 40)">バキッ</text>`},
+  {k:'data',t:'データ的汚染',d:'状態が染み出す、DBに不正な状態が残る',art:()=>
+    `<rect width="320" height="220" fill="#ece8f4"/>`+floor(176,'#cfc6de')
+    +`<path d="M40 74V150C40 172 144 172 144 150V74" fill="#dfe7ee" stroke="${INK}" stroke-width="2.4"/><ellipse cx="92" cy="74" rx="52" ry="17" fill="#f5f8fb" stroke="${INK}" stroke-width="2.4"/><path d="M40 100C40 121 144 121 144 100M40 126C40 147 144 147 144 126" fill="none" stroke="${INK}" stroke-width="2"/><text x="84" y="108" text-anchor="middle" font-size="26" font-weight="800" fill="${INK}">DB</text>`
+    +`<path d="M112 112C126 108 142 112 145 122C150 142 146 160 154 172C178 176 226 180 232 192C236 206 120 210 96 200C84 192 108 180 124 174C130 160 112 148 112 112Z" fill="#8a4fb0" stroke="${INK}" stroke-width="2.4"/><circle cx="130" cy="126" r="4" fill="#c99be4"/><circle cx="138" cy="190" r="6" fill="#c99be4"/><circle cx="186" cy="192" r="4" fill="#c99be4"/>`
+    +person({x:258,y:134,s:1.12,suit:'#6f9a78',hair:'neat',eyes:'shock',mouth:'wave',sweat:true})+bubble(158,14,150,40,['何、このデータ…'],{tail:[254,92],fs:16})},
+  {k:'cong',t:'タスクの輻輳',d:'複数のユースケースの経路が、あちこちで交錯する',art:()=>
+    `<rect width="320" height="220" fill="#f3efe6"/><rect width="320" height="220" fill="url(#tone)"/>`
+    +person({x:160,y:117,s:1,suit:'#6b6256',tie:'#a33b3b',hair:'bald',hc:'#8b8680',eyes:'dot',glasses:true,mous:true,mouth:'talk'})
+    +person({x:38,y:146,s:.76,suit:'#7aa6d8',hair:'short',eyes:'flat'})+person({x:97,y:154,s:.76,suit:'#b98a9c',hair:'bob',hc:'#4a2f25',eyes:'flat'})
+    +person({x:223,y:154,s:.76,suit:'#6f9a78',hair:'spiky',eyes:'flat'})+person({x:282,y:146,s:.76,suit:'#8a8fa8',hair:'neat',eyes:'flat',glasses:true})
+    +dots3(38,88)+dots3(97,97)+dots3(223,97)+dots3(282,88)
+    +`<path d="M-4 224L22 190H298L324 224Z" fill="#c99a63" stroke="${INK}" stroke-width="2.4"/>`
+    +bubble(40,7,240,54,['「今後、タスクが輻輳すると','思われます。」'],{tail:[160,82],fs:16.5})},
+  {k:'indep',t:'依存関係の整理',d:'互いに干渉しない、独立した構造',art:()=>
+    `<rect width="320" height="220" fill="#e4eef8"/>`
+    +`<rect x="126" y="92" width="184" height="98" rx="4" fill="#fff" stroke="${INK}" stroke-width="2.4"/>`
+    +Array.from({length:6},(_,i)=>{const a=139+i*28.5;let g='';for(let r=0;r<3;r++){const b=178-r*25;g+=`<path d="M${a} ${b}v-20M${a+6} ${b}v-20M${a+12} ${b}v-20M${a+18} ${b}v-20" stroke="#2f7fd0" stroke-width="2"/><path d="M${a-3} ${b-22}h24" stroke="${INK}" stroke-width="2.6"/>`;}return g;}).join('')
+    +person({x:62,y:122,s:1.18,suit:'#2f4a78',tie:'#2f9ad0',hair:'neat',eyes:'sharp',glasses:true,mouth:'smile'})
+    +`<path d="M98 176L136 150" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><path d="M98 176L136 150" stroke="#2f4a78" stroke-width="11" stroke-linecap="round"/><circle cx="139" cy="148" r="7" fill="${SK}" stroke="${INK}" stroke-width="2"/>`
+    +`<path d="M22 74l3 8l8 3l-8 3l-3 8l-3 -8l-8 -3l8 -3z" fill="#ffd84a" stroke="${INK}" stroke-width="1.6"/>`
+    +[88,160,232].map(a=>`<path d="M${a-30} 222C${a-28} 184 ${a+28} 184 ${a+30} 222Z" fill="#39404d" stroke="${INK}" stroke-width="2"/>`).join('')
+    +bubble(88,6,228,70,['「依存関係を綺麗に整理し、','互いに齟齬・干渉・デグレードが','起こらない体制で進めます。」'],{tail:[84,112,112],fs:13.4})},
+  {k:'detect',t:'すぐに検知する機構',d:'不具合は起きるが、その場で見つかる',art:()=>
+    `<rect width="320" height="220" fill="#dfeee9"/>`+floor(186,'#9fc4b6')+miniTower(70,185,4,3,30)
+    +`<path d="M55 52L146 124L108 162Z" fill="#ff5a4d" fill-opacity=".32" stroke="#e53935" stroke-width="1.8"/>`
+    +`<path d="M8 18V60" stroke="${INK}" stroke-width="7"/><path d="M8 34L30 36" stroke="${INK}" stroke-width="6"/><g transform="translate(36 38) rotate(43)"><rect x="-22" y="-12" width="40" height="24" rx="5" fill="#f4f6f8" stroke="${INK}" stroke-width="2.4"/><rect x="18" y="-8" width="9" height="16" rx="2" fill="#33414f" stroke="${INK}" stroke-width="2"/><circle cx="-12" cy="-3" r="3" fill="#e53935"/></g>`
+    +badge(126,142,15)
+    +person({x:250,y:124,s:1.18,suit:'#6f9a78',hair:'short',eyes:'happy',mouth:'smile'})
+    +`<path d="M186 176h26v18q0 7 -7 7h-12q-7 0 -7 -7z" fill="#fff" stroke="${INK}" stroke-width="2.2"/><path d="M212 181q10 0 8 8q-1 6 -9 5" fill="none" stroke="${INK}" stroke-width="2.2"/><path d="M194 170q-4 -6 0 -11M204 170q-4 -6 0 -11" fill="none" stroke="${INK}" stroke-width="1.8"/>`
+    +bubble(182,12,126,38,['安心、安心。'],{tail:[248,80],fs:17})},
+  null,null
+];
+const dlg=$('#pick');
+$('#koma').innerHTML=KOMA.map((c,i)=>c
+  ?`<button type="button" class="koma" data-k="${c.k}"><svg viewBox="0 0 320 220" aria-hidden="true">${c.art()}</svg><span class="kt">${i+1}　${c.t}</span><span class="kd">${c.d}</span></button>`
+  :`<div class="koma none"><span>${i+1}　未定</span></div>`).join('');
+$('#koma').addEventListener('click',e=>{const b=e.target.closest('button.koma');if(b){dlg.close();selectAnim(b.dataset.k);}});
+$('#pickBtn').addEventListener('click',()=>{
+  document.querySelectorAll('button.koma').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===(kind||'none'))));
+  dlg.showModal();
+  $('button.koma[aria-pressed="true"]').focus();
+});
+$('#pickX').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
 
 /* ---------- 懐中電灯（2・3） ---------- */
 const hole=$('#hole'),rim=$('#rim');
@@ -494,23 +698,23 @@ function setMode(m){
   document.querySelectorAll('.opt button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));
   if(!kind){$('#name').textContent=MODES[m].name;$('#capT').textContent=MODES[m].cap;}
   $('#note').textContent=MODES[m].note;
-  if(m===1)stat.textContent=`誤った実装（腐ったカード）は${rots.length}か所あります。`;
+  if(m===1)setStat();
   else{stat.textContent='';updateLight();}
-  history.replaceState(null,'','?m='+m+(seedQ!==null?'&seed='+seedQ:''));
+  syncUrl();
 }
 document.querySelectorAll('.opt button').forEach(b=>b.addEventListener('click',()=>setMode(+b.dataset.m)));
 addEventListener('keydown',e=>{
-  if(e.target.closest&&e.target.closest('.pc,select'))return;
+  if(e.target.closest&&e.target.closest('.pc')||dlg.open)return;
   if(e.key>='1'&&e.key<='3')setMode(+e.key);
-  else if(kind&&e.key==='ArrowRight')frame(sIdx+1);
-  else if(kind&&e.key==='ArrowLeft')frame(sIdx-1);
+  else if(kind&&STORY[kind].length>1&&e.key==='ArrowRight')frame(sIdx+1);
+  else if(kind&&STORY[kind].length>1&&e.key==='ArrowLeft')frame(sIdx-1);
   else if(e.key==='ArrowRight')setMode(mode%3+1);
   else if(e.key==='ArrowLeft')setMode((mode+1)%3+1);
 });
 const q=+new URLSearchParams(location.search).get('m');
 const aq=new URLSearchParams(location.search).get('a');
-setMode(q>=1&&q<=3?q:1);     // ?a=func / ?a=data で、そのアニメーションから開く
-if(mode===1&&(aq==='func'||aq==='data'))selectAnim(aq);
+setMode(q>=1&&q<=3?q:1);     // ?a=func のように、シチュエーションを決めて開ける
+if(mode===1&&STORY[aq])selectAnim(aq);
 window.CT={sharedCards,setMode,ALL,pcSlots,best,rot,rots,dataP,dataQ,readerOf,setRoad,frame,selectAnim,set pos(p){pos=p;schedule();}};
 })();
 </script>
