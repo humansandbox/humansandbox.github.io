@@ -133,7 +133,6 @@ body.indep #dim{opacity:.5}
       <circle id="hole" cx="850" cy="300" r="88" fill="url(#hg)"/>
     </mask>
     <filter id="blur" filterUnits="userSpaceOnUse" x="0" y="0" width="1700" height="1000"><feGaussianBlur stdDeviation="4.5"/></filter>
-    <pattern id="tone" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2" cy="2" r="1.3" fill="#1c1c1c" fill-opacity=".16"/></pattern>
   </defs>
   <rect width="1700" height="1000" fill="url(#felt)"/>
   <rect y="770" width="1700" height="230" fill="#0f3025"/>
@@ -563,30 +562,18 @@ $('#sNext').addEventListener('click',()=>{if(kind)frame(sIdx+1);});
 /* ---------- シチュエーションを選ぶダイアログ（2×4の8コマ。1コマが1つのシチュエーションを表す1コマ漫画） ---------- */
 const INK='#1c1c1c',SK='#ffe3c8';
 function person(o){                            // 胸から上の人物。頭の中心が (x,y)
-  const {x,y,s=1,suit='#5b6b86',tie='',hair='short',hc='#2b2320',eyes='dot',mouth='flat',glasses=false,mous=false,sweat=false,flip=false}=o;
+  const {x,y,s=1,suit='#5b6b86',tie='',hair='short',hc='#2b2320',eyes='dot',mouth='smile',glasses=false,flip=false}=o;
   const st=`stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   let g=`<path d="M-42 80C-42 44 -30 33 -10 28L10 28C30 33 42 44 42 80Z" fill="${suit}" ${st}/><path d="M-8 16h16v13l-8 9l-8 -9z" fill="${SK}" ${st}/>`;
   if(tie)g+=`<path d="M-11 28L0 50L11 28L4 33L0 38L-4 33Z" fill="#fff" ${st}/><path d="M-4 38h8l3 24l-7 9l-7 -9z" fill="${tie}" ${st}/>`;
-  if(hair==='bob')g+=`<path d="M-26 18C-34 -42 34 -42 26 18C20 22 -20 22 -26 18Z" fill="${hc}" ${st}/>`;
   g+=`<circle cx="-20" cy="1" r="4.5" fill="${SK}" ${st}/><circle cx="20" cy="1" r="4.5" fill="${SK}" ${st}/><path d="M-20 -6C-20 -31 20 -31 20 -6C20 13 10 24 0 24C-10 24 -20 13 -20 -6Z" fill="${SK}" ${st}/>`;
-  if(hair==='bald')g+=`<path d="M-20 -9C-28 -8 -27 8 -20 8C-18 3 -18 -4 -20 -9Z" fill="${hc}" ${st}/><path d="M20 -9C28 -8 27 8 20 8C18 3 18 -4 20 -9Z" fill="${hc}" ${st}/><path d="M-9 -19q5 -5 11 -5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M-3 -25q3 -8 10 -6M1 -25q5 -5 10 -2" fill="none" stroke="${INK}" stroke-width="1.4"/>`;
   if(hair==='short')g+=`<path d="M-21 -3C-26 -36 26 -36 21 -3C17 -13 9 -16 1 -14C-8 -16 -16 -12 -21 -3Z" fill="${hc}" ${st}/>`;
   if(hair==='neat')g+=`<path d="M-21 -2C-28 -34 -6 -39 6 -35C24 -33 25 -14 21 -2C19 -9 17 -13 15 -15C4 -13 -6 -16 -11 -22C-13 -15 -19 -11 -21 -2Z" fill="${hc}" ${st}/>`;
-  if(hair==='spiky')g+=`<path d="M-21 -3L-27 -18L-18 -19L-18 -32L-7 -26L0 -38L7 -26L18 -32L18 -19L27 -18L21 -3C15 -13 8 -14 0 -13C-8 -14 -15 -13 -21 -3Z" fill="${hc}" ${st}/>`;
-  if(hair==='bob')g+=`<path d="M-20 -2C-22 -31 22 -31 20 -2C12 -13 2 -14 -4 -13C-12 -13 -17 -9 -20 -2Z" fill="${hc}" ${st}/>`;
   if(eyes==='dot')g+=`<circle cx="-8" cy="1" r="2.3" fill="${INK}"/><circle cx="8" cy="1" r="2.3" fill="${INK}"/>`;
   if(eyes==='happy')g+=`<path d="M-13 2q5 -6 9 0M4 2q5 -6 9 0" fill="none" ${st}/>`;
-  if(eyes==='flat')g+=`<path d="M-12 1h8M4 1h8" ${st}/>`;
-  if(eyes==='shock')g+=`<circle cx="-8" cy="0" r="6" fill="#fff" ${st}/><circle cx="8" cy="0" r="6" fill="#fff" ${st}/><circle cx="-8" cy="0" r="1.6" fill="${INK}"/><circle cx="8" cy="0" r="1.6" fill="${INK}"/>`;
   if(eyes==='sharp')g+=`<path d="M-14 -7l10 3M14 -7l-10 3" ${st}/><circle cx="-8" cy="2" r="2.4" fill="${INK}"/><circle cx="8" cy="2" r="2.4" fill="${INK}"/>`;
   if(glasses)g+=`<rect x="-16" y="-5" width="14" height="12" rx="3" fill="#dff1ff" fill-opacity=".45" ${st}/><rect x="2" y="-5" width="14" height="12" rx="3" fill="#dff1ff" fill-opacity=".45" ${st}/><path d="M-2 0h4" ${st}/>`;
-  if(mouth==='flat')g+=`<path d="M-5 14h10" ${st}/>`;
   if(mouth==='smile')g+=`<path d="M-7 12q7 7 14 0" fill="none" ${st}/>`;
-  if(mouth==='open')g+=`<path d="M-7 11h14q-1 9 -7 9q-6 0 -7 -9z" fill="#8c2f2f" ${st}/>`;
-  if(mouth==='talk')g+=`<ellipse cx="0" cy="16" rx="5" ry="3.6" fill="#8c2f2f" ${st}/>`;
-  if(mouth==='wave')g+=`<path d="M-8 15q3 -5 5 0t5 0t5 0" fill="none" ${st}/>`;
-  if(mous)g+=`<path d="M0 8C-4 5 -11 7 -12 12C-7 13 -3 12 0 10C3 12 7 13 12 12C11 7 4 5 0 8Z" fill="${hc}" ${st}/>`;
-  if(sweat)g+=`<path d="M25 -22q6 9 0 12q-6 -3 0 -12z" fill="#8fd3ff" ${st}/>`;
   return `<g transform="translate(${x} ${y}) scale(${flip?-s:s} ${s})">${g}</g>`;
 }
 function bubble(x,y,w,h,lines,o={}){           // ふきだし。tail は、しっぽの先
@@ -607,34 +594,27 @@ function miniTower(x,yb,k,n,u2,col='#fff8e2'){  // 小さなトランプタワ�
 }
 const miniPC=(x,y,scr='#79c7ff',k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-17" y="-30" width="34" height="23" rx="3" fill="#33414f" stroke="${INK}" stroke-width="2"/><rect x="-13" y="-26" width="26" height="15" fill="${scr}"/><path d="M-4 -7h8l3 5h-14z" fill="#cfd8e0" stroke="${INK}" stroke-width="1.6"/><rect x="-18" y="-3" width="36" height="5" rx="1.5" fill="#e6ecf1" stroke="${INK}" stroke-width="1.6"/></g>`;
 const badge=(x,y,r=13)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#e53935" stroke="#fff" stroke-width="2.4"/><text x="${x}" y="${y+r*.5}" text-anchor="middle" font-size="${r*1.45}" font-weight="800" fill="#fff">!</text>`;
-const rays=(cx,cy,r1,r2,n)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,q=r1+(i%3)*5;return `<path d="M${(cx+Math.cos(a)*q).toFixed(1)} ${(cy+Math.sin(a)*q).toFixed(1)}L${(cx+Math.cos(a)*r2).toFixed(1)} ${(cy+Math.sin(a)*r2).toFixed(1)}" stroke="${INK}" stroke-width="${i%2?1:1.8}" opacity=".55"/>`;}).join('');
 const floor=(y,c)=>`<rect y="${y}" width="320" height="${220-y}" fill="${c}"/><path d="M0 ${y}H320" stroke="${INK}" stroke-width="2"/>`;
-const dots3=(x,y)=>bubble(x-23,y,46,21,['・・・'],{tail:[x,y+29],fs:13,r:10});
+const dots3=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">${bubble(-23,0,46,21,['・・・'],{tail:[0,30],fs:13,r:10})}</g>`;
+const icon=(x,y,c)=>`<svg x="${x}" y="${y}" width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="8" fill="${c}"/><circle cx="19" cy="15" r="7.5" fill="#fff"/><path d="M4 40C4 21 34 21 34 40Z" fill="#fff"/></svg>`;
+const chat=(x,y,w,h,c,lines)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c}"/>`+lines.map((t,i)=>`<text x="${x+12}" y="${y+25+i*23}" font-size="18" font-weight="700" fill="${INK}">${t}</text>`).join('');
 
 const KOMA=[
   {k:'none',t:'デフォルト状態',d:'アニメーションなし。PCを押して経路を見る',art:()=>
-    `<rect width="320" height="220" fill="#e6f1ea"/>`+floor(184,'#2d6b55')+miniTower(24,183,6,4,30)
-    +miniPC(114,66)+`<path d="M122 52l0 21l5 -5l4 9l5 -2l-4 -9l7 0z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M112 36v-9M99 41l-7 -6M133 41l7 -6" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`
-    +person({x:254,y:128,s:1.15,suit:'#7aa6d8',hair:'short',eyes:'dot',mouth:'smile',flip:true})},
-  {k:'func',t:'機能的汚染',d:'プログラムのある個所を直すと他が壊れる',art:()=>
-    `<rect width="320" height="220" fill="#fff6da"/><path d="M172 0H320V220H132Z" fill="#ffd9d2"/><clipPath id="kc2"><path d="M172 0H320V220H132Z"/></clipPath><g clip-path="url(#kc2)">${rays(214,92,44,230,46)}</g><path d="M172 0L132 220" stroke="${INK}" stroke-width="3"/>`
-    +person({x:62,y:128,s:1.15,suit:'#7aa6d8',hair:'spiky',eyes:'happy',mouth:'open'})+bubble(12,14,104,38,['直った！'],{tail:[64,84],fs:19})
-    +miniPC(208,132,'#ff5a4d',1.35)+`<path d="M196 98l8 8l-5 7l10 9" fill="none" stroke="#fff" stroke-width="2.4"/>`+badge(236,84,16)
-    +person({x:276,y:152,s:.95,suit:'#9c86b8',hair:'bob',hc:'#4a2f25',eyes:'shock',mouth:'wave',sweat:true,flip:true})
-    +`<text x="244" y="44" text-anchor="middle" font-size="26" font-weight="800" fill="#e53935" stroke="#fff" stroke-width="5" paint-order="stroke" transform="rotate(-8 244 40)">バキッ</text>`},
-  {k:'data',t:'データ的汚染',d:'状態が染み出す、DBに不正な状態が残る',art:()=>
-    `<rect width="320" height="220" fill="#ece8f4"/>`+floor(176,'#cfc6de')
-    +`<path d="M40 74V150C40 172 144 172 144 150V74" fill="#dfe7ee" stroke="${INK}" stroke-width="2.4"/><ellipse cx="92" cy="74" rx="52" ry="17" fill="#f5f8fb" stroke="${INK}" stroke-width="2.4"/><path d="M40 100C40 121 144 121 144 100M40 126C40 147 144 147 144 126" fill="none" stroke="${INK}" stroke-width="2"/><text x="84" y="108" text-anchor="middle" font-size="26" font-weight="800" fill="${INK}">DB</text>`
-    +`<path d="M112 112C126 108 142 112 145 122C150 142 146 160 154 172C178 176 226 180 232 192C236 206 120 210 96 200C84 192 108 180 124 174C130 160 112 148 112 112Z" fill="#8a4fb0" stroke="${INK}" stroke-width="2.4"/><circle cx="130" cy="126" r="4" fill="#c99be4"/><circle cx="138" cy="190" r="6" fill="#c99be4"/><circle cx="186" cy="192" r="4" fill="#c99be4"/>`
-    +person({x:258,y:134,s:1.12,suit:'#6f9a78',hair:'neat',eyes:'shock',mouth:'wave',sweat:true})+bubble(158,14,150,40,['何、このデータ…'],{tail:[254,92],fs:16})},
-  {k:'cong',t:'タスクの輻輳',d:'複数のユースケースの経路が、あちこちで交錯する',art:()=>
-    `<rect width="320" height="220" fill="#f3efe6"/><rect width="320" height="220" fill="url(#tone)"/>`
-    +person({x:160,y:117,s:1,suit:'#6b6256',tie:'#a33b3b',hair:'bald',hc:'#8b8680',eyes:'dot',glasses:true,mous:true,mouth:'talk'})
-    +person({x:38,y:146,s:.76,suit:'#7aa6d8',hair:'short',eyes:'flat'})+person({x:97,y:154,s:.76,suit:'#b98a9c',hair:'bob',hc:'#4a2f25',eyes:'flat'})
-    +person({x:223,y:154,s:.76,suit:'#6f9a78',hair:'spiky',eyes:'flat'})+person({x:282,y:146,s:.76,suit:'#8a8fa8',hair:'neat',eyes:'flat',glasses:true})
-    +dots3(38,88)+dots3(97,97)+dots3(223,97)+dots3(282,88)
-    +`<path d="M-4 224L22 190H298L324 224Z" fill="#c99a63" stroke="${INK}" stroke-width="2.4"/>`
-    +bubble(40,7,240,54,['「今後、タスクが輻輳すると','思われます。」'],{tail:[160,82],fs:16.5})},
+    `<rect width="320" height="220" fill="#e6f1ea"/>`+floor(200,'#2d6b55')+miniTower(40,199,6,4,40)+miniPC(160,46,'#79c7ff',1.15)
+    +`<path d="M168 28l0 25l6 -6l5 11l6 -3l-5 -10l8 0z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`},
+  {k:'func',t:'機能的汚染',d:'プログラムのある個所を直すと他が壊れる',art:()=>       // チャットの画面。左右の2人の発言
+    `<rect width="320" height="220" fill="#fff"/><rect width="26" height="220" fill="#4a154b"/><rect x="6" y="9" width="14" height="14" rx="4" fill="#fff" fill-opacity=".9"/>`
+    +[36,54,72].map(y=>`<rect x="7" y="${y}" width="12" height="7" rx="3" fill="#fff" fill-opacity=".4"/>`).join('')
+    +`<text x="38" y="21" font-size="14" font-weight="700" fill="${INK}"># 開発</text><path d="M26 31H320" stroke="#d5d5d8" stroke-width="1.5"/>`
+    +icon(36,48,'#2f8f6b')+chat(82,44,186,58,'#f1f1f3',['機能○○の修正が','完了しました'])
+    +icon(274,122,'#c2703a')+chat(84,118,182,58,'#dcefff',['了解です','（・・・・不安）。'])
+    +`<rect x="36" y="190" width="274" height="22" rx="6" fill="#fff" stroke="#b9b9be" stroke-width="1.5"/><path d="M294 195l9 6l-9 6l2 -6z" fill="#9a9aa0"/>`},
+  {k:'data',t:'データ的汚染',d:'状態が染み出す、DBに不正な状態が残る',art:()=>          // ふきだしだけ
+    `<rect width="320" height="220" fill="#ece8f4"/>`+bubble(28,58,264,84,['何、このデータ…'],{tail:[196,180],fs:30,r:26})},
+  {k:'cong',t:'タスクの輻輳',d:'複数のユースケースの経路が、あちこちで交錯する',art:()=>   // ふきだしだけ
+    `<rect width="320" height="220" fill="#f3efe6"/>`+bubble(18,18,284,86,['「今後、タスクが輻輳','すると思われます。」'],{tail:[160,132],fs:25,r:22})
+    +dots3(50,142,1.35)+dots3(123,158,1.35)+dots3(197,158,1.35)+dots3(270,142,1.35)},
   {k:'indep',t:'依存関係の整理',d:'互いに干渉しない、独立した構造',art:()=>
     `<rect width="320" height="220" fill="#e4eef8"/>`
     +`<rect x="126" y="92" width="184" height="98" rx="4" fill="#fff" stroke="${INK}" stroke-width="2.4"/>`
