@@ -10,7 +10,8 @@
         1つの8階建ての台形のトランプタワーの中に腐ったカードが入っていて、その上に、気づかないまま上の階を積んでいる
         上辺には16個のPCを置ける点があり、そのうちランダムな10個にPCを置く。PCを押すと、そのPCのデータの道（上から下へ、枝分かれし、ところどころ合流する光る線）が出入りする
         下方のボタンでダイアログを開き、2×4の8コマからシチュエーションを選ぶ。1コマが1つのシチュエーションを表す1コマ漫画
-          デフォルト状態／機能的汚染（3コマ）／データ的汚染（3コマ）／タスクの輻輳（1枚。経路の交錯点に赤い印）／依存関係の整理（1枚。独立した12本のタワー）／すぐに検知する機構（3コマ。監視カメラのビーム）
+          デフォルト状態／機能的汚染（3コマ）／データ的汚染（3コマ）／タスクの輻輳（1枚。経路の交錯点に不具合の印）／依存関係の整理（1枚。独立した12本のタワー）／すぐに検知する機構（3コマ。監視カメラのビーム）
+          不具合の印は、どのコマでも赤い丸に白いビックリマークで統一する
           3コマのものは1コマ目から始まり、コマ送りで 1→2→3→1… と巡る
         ナレーションは、画像の下の帯に大きなテロップで出し、大事な語に色をつける
         基本方針：アニメーションとは、基本的にコマ送りである。必要な場合を除いて、動くアニメ（線が伸びる、点滅、脈打つ、淡く出る）にはしない。光の線も、動かさずに出し入れするだけ
@@ -476,15 +477,16 @@ let dataP=1;                                   // 道が重なるカードがあ
 {let bd=-1;pcSlots.forEach((sl,i)=>{const q=readerOf[i],d=Math.abs(pcSlots[q]-sl);if(sharedCards[i][q].length&&d>bd){bd=d;dataP=i;}});}
 const dataQ=readerOf[dataP];
 let kind=null,sIdx=0;
+// 不具合の印は、どのコマでも「赤い丸に白いビックリマーク」で統一する（PCの横、カードのそば、経路の交錯点、選択ダイアログの絵）
+const badge=(x,y,r=13)=>`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#e53935" stroke="#fff" stroke-width="${(r*.17).toFixed(1)}"/><text x="${x.toFixed(1)}" y="${(y+r*.5).toFixed(1)}" text-anchor="middle" font-size="${(r*1.45).toFixed(1)}" font-weight="800" fill="#fff">!</text></g>`;
 function mark(i,kind2){
   const x=apexX(N-1,pcSlots[i])+26,y=topY-58;
   return kind2==='ok'
     ?`<g><circle cx="${x}" cy="${y}" r="10" fill="#2fbf71" stroke="#fff" stroke-width="1.8"/><path d="M${x-5} ${y}l3.6 4 6-8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`
-    :`<g><circle cx="${x}" cy="${y}" r="10" fill="#e53935" stroke="#fff" stroke-width="1.8"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">!</text></g>`;
+    :badge(x,y,11);
 }
 function bang(c){                              // 不具合が起きた場所：カードのそばに、赤い丸のビックリマーク
-  const x=c.cx+34,y=c.cy-34;
-  return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="19" fill="#e53935" stroke="#fff" stroke-width="3.2"/><text x="${x.toFixed(1)}" y="${(y+9).toFixed(1)}" text-anchor="middle" font-size="27" font-weight="800" fill="#fff">!</text></g>`;
+  return badge(c.cx+34,c.cy-34,19);
 }
 function fixed(c,txt='修正した',col='#2fe08a',bg='#14875a'){   // 直したカード（見つけた箇所）：丸で囲み、札と矢印を添える
   const left=c.cx>300,sx=c.cx+(left?-135:135),sy=c.cy>520?c.cy-125:c.cy+105;                // 下の段のカードは、上に出す（テロップに重ねない）
@@ -503,7 +505,7 @@ function drawCross(){                          // 経路の交錯点：別々の
     o.r.add(i);o.c.add(e.card.id);at.set(k,o);
   });});
   const pts=[...at.values()].filter(o=>o.r.size>1&&o.c.size>1);
-  $('#marks').innerHTML=pts.map(o=>`<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="12" fill="#e53935" stroke="#fff" stroke-width="3"/>`).join('');
+  $('#marks').innerHTML=pts.map(o=>badge(o.x,o.y,16)).join('');
   stat.textContent=`点いている経路は${roadOn.filter(Boolean).length}本、交錯点は${pts.length}か所です。`;
 }
 function camera(x,y,tx,ty,col,w){              // 柱の上の監視カメラと、(tx,ty) へ向けたビーム
@@ -593,7 +595,6 @@ function miniTower(x,yb,k,n,u2,col='#fff8e2'){  // 小さなトランプタワ�
   return g;
 }
 const miniPC=(x,y,scr='#79c7ff',k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-17" y="-30" width="34" height="23" rx="3" fill="#33414f" stroke="${INK}" stroke-width="2"/><rect x="-13" y="-26" width="26" height="15" fill="${scr}"/><path d="M-4 -7h8l3 5h-14z" fill="#cfd8e0" stroke="${INK}" stroke-width="1.6"/><rect x="-18" y="-3" width="36" height="5" rx="1.5" fill="#e6ecf1" stroke="${INK}" stroke-width="1.6"/></g>`;
-const badge=(x,y,r=13)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#e53935" stroke="#fff" stroke-width="2.4"/><text x="${x}" y="${y+r*.5}" text-anchor="middle" font-size="${r*1.45}" font-weight="800" fill="#fff">!</text>`;
 const floor=(y,c)=>`<rect y="${y}" width="320" height="${220-y}" fill="${c}"/><path d="M0 ${y}H320" stroke="${INK}" stroke-width="2"/>`;
 const dots3=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">${bubble(-23,0,46,21,['・・・'],{tail:[0,30],fs:13,r:10})}</g>`;
 const icon=(x,y,c)=>`<svg x="${x}" y="${y}" width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="8" fill="${c}"/><circle cx="19" cy="15" r="7.5" fill="#fff"/><path d="M4 40C4 21 34 21 34 40Z" fill="#fff"/></svg>`;
