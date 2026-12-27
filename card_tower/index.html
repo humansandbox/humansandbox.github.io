@@ -604,12 +604,10 @@ const KOMA=[
     `<rect width="320" height="220" fill="#e6f1ea"/>`+floor(200,'#2d6b55')+miniTower(40,199,6,4,40)+miniPC(160,46,'#79c7ff',1.15)
     +`<path d="M168 28l0 25l6 -6l5 11l6 -3l-5 -10l8 0z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`},
   {k:'func',t:'機能的汚染',d:'プログラムのある個所を直すと他が壊れる',art:()=>       // チャットの画面。左右の2人の発言
-    `<rect width="320" height="220" fill="#fff"/><rect width="26" height="220" fill="#4a154b"/><rect x="6" y="9" width="14" height="14" rx="4" fill="#fff" fill-opacity=".9"/>`
-    +[36,54,72].map(y=>`<rect x="7" y="${y}" width="12" height="7" rx="3" fill="#fff" fill-opacity=".4"/>`).join('')
-    +`<text x="38" y="21" font-size="14" font-weight="700" fill="${INK}"># 開発</text><path d="M26 31H320" stroke="#d5d5d8" stroke-width="1.5"/>`
-    +icon(36,48,'#2f8f6b')+chat(82,44,186,58,'#f1f1f3',['機能○○の修正が','完了しました'])
-    +icon(274,122,'#c2703a')+chat(84,118,182,58,'#dcefff',['了解です','（・・・・不安）。'])
-    +`<rect x="36" y="190" width="274" height="22" rx="6" fill="#fff" stroke="#b9b9be" stroke-width="1.5"/><path d="M294 195l9 6l-9 6l2 -6z" fill="#9a9aa0"/>`},
+    `<rect width="320" height="220" fill="#fff"/><text x="14" y="21" font-size="14" font-weight="700" fill="${INK}"># 開発</text><path d="M0 31H320" stroke="#d5d5d8" stroke-width="1.5"/>`
+    +icon(14,46,'#2f8f6b')+chat(60,42,190,58,'#f1f1f3',['機能○○の修正が','完了しました'])
+    +icon(268,120,'#c2703a')+chat(76,116,184,58,'#dcefff',['了解です','（・・・・不安）。'])
+    +`<rect x="14" y="188" width="292" height="22" rx="6" fill="#fff" stroke="#b9b9be" stroke-width="1.5"/><path d="M289 193l9 6l-9 6l2 -6z" fill="#9a9aa0"/>`},
   {k:'data',t:'データ的汚染',d:'状態が染み出す、DBに不正な状態が残る',art:()=>          // ふきだしだけ
     `<rect width="320" height="220" fill="#ece8f4"/>`+bubble(28,58,264,84,['何、このデータ…'],{tail:[196,180],fs:30,r:26})},
   {k:'cong',t:'タスクの輻輳',d:'複数のユースケースの経路が、あちこちで交錯する',art:()=>   // ふきだしだけ
