@@ -160,16 +160,19 @@
         .comic.measure { width: min(1000px, calc(100vw - 24px)); font-size: clamp(15px, 0.6vw + 11px, 19px); }
         .m-lead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2em; align-items: center; margin-bottom: 1em; }
         .m-map { display: grid; grid-template-columns: repeat(4, 2em); gap: 3px; }
-        .m-map span { display: flex; align-items: center; justify-content: center; height: 2em; border: 1.5px solid #adb5bd; background: #fff; color: #495057; font-weight: 700; }
+        .m-map span { display: flex; align-items: center; justify-content: center; height: 2em; border: 1.5px solid #74c0fc; background: #74c0fc; color: #212529; font-weight: 700; }
         .m-map span.on { background: #0b7285; border-color: #0b7285; color: #fff; }
         .m-lead p { margin: 0; font-size: 1.12em; font-weight: 700; line-height: 1.5; }
         .m-row { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 0.9em; align-items: center; }
         .m-row .k { white-space: nowrap; font-weight: 700; text-align: right; font-size: 1.05em; }
-        .m-row .track { height: 2em; background: #e9ecef; border-radius: 0 4px 4px 0; }
-        .m-row .bar { height: 100%; background: #0b7285; border-radius: 0 4px 4px 0; }
+        .m-row .track { height: 2em; background: #74c0fc; border-radius: 0 4px 4px 0; }
+        .m-row .bar { height: 100%; background: #0b7285; border-right: 2px solid #fff; box-sizing: border-box; }
         .m-row .say { grid-column: 2; justify-self: start; position: relative; margin-top: -0.25em; border: 1.5px solid #212529; border-radius: 0.5em; padding: 0.3em 0.8em; font-weight: 700; line-height: 1.45; background: #fff; }
         .m-row .say::before { content: ""; position: absolute; left: 1.4em; top: -8px; border: 7px solid transparent; border-bottom-color: #212529; border-top: 0; }
         .m-row .say::after { content: ""; position: absolute; left: calc(1.4em + 1.5px); top: -5.5px; border: 5.5px solid transparent; border-bottom-color: #fff; border-top: 0; }
+        .m-row .say.hot { justify-self: stretch; margin-top: 0.45em; padding: 0.6em 0.9em; background: #ffd43b; font-size: 1.12em; font-weight: 800; line-height: 1.55; }
+        .m-row .say.hot::after { border-bottom-color: #ffd43b; }
+        .m-row .say.hot .eq { display: block; text-align: center; font-size: 1.3em; line-height: 1.1; }
         .m-next { width: 6em; text-align: right; padding: 0.15em 2em 0.15em 0; color: #495057; font-size: 1.2em; line-height: 1.2; box-sizing: border-box; }
         .m-end { margin-top: 1.1em; padding: 0.5em 0.8em; background: #f1f3f5; border-left: 4px solid #212529; font-size: 1.12em; font-weight: 700; line-height: 1.55; }
         .m-note { margin: 0.6em 0 0; font-size: 0.85em; color: #6c757d; }
@@ -315,13 +318,14 @@
                     <p>プロジェクトの稼働中に、2, 3, 4, 6, 7, 8 象限に時間を割いている度合い</p>
                 </div>
                 <div class="m-row"><div class="k">多い</div><div class="track"><div class="bar" style="width: 82%"></div></div>
-                    <div class="say">人間が過去の方式に引っ張られている</div></div>
+                    <div class="say">AI駆動開発に体が慣れていない</div></div>
                 <div class="m-next" aria-hidden="true">↓</div>
                 <div class="m-row"><div class="k">中くらい</div><div class="track"><div class="bar" style="width: 42%"></div></div></div>
                 <div class="m-next" aria-hidden="true">↓</div>
-                <div class="m-row"><div class="k">ゼロに近い</div><div class="track"><div class="bar" style="width: 3%"></div></div></div>
+                <div class="m-row"><div class="k">ゼロに近い</div><div class="track"><div class="bar" style="width: 3%"></div></div>
+                    <div class="say hot">５と１を行き来して、１の割合を最大化する作業！<span class="eq">＝</span>現場密着で、顧客と共に「本来のあるべき」を探し求め、再定義する作業！</div></div>
                 <div class="m-end">「多い → 中くらい → ゼロに近い」という変遷が、AI駆動開発の定量指標となる。</div>
-                <p class="m-note">※ 薄い帯の全体がプロジェクトの稼働時間。棒の長さはイメージで、実測値ではない。</p>
+                <p class="m-note">※ 棒の全体がプロジェクトの稼働時間。明るい青は 1 と 5 の象限に割いている時間。長さはイメージで、実測値ではない。</p>
             </div>
         </dialog>
 
