@@ -156,8 +156,8 @@
             .cell .figs { min-height: 56px; }
         }
 
-        /* ---- これからのLLM計測 ---- */
-        .comic.measure { width: min(1000px, calc(100vw - 24px)); font-size: clamp(15px, 0.6vw + 11px, 19px); }
+        /* ---- AI駆動開発の深度 ---- */
+        .comic.measure { width: min(1000px, calc(100vw - 24px)); font-size: clamp(15px, min(0.6vw + 11px, 2.15vh), 19px); }
         .m-lead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2em; align-items: center; margin-bottom: 1em; }
         .m-map { display: grid; grid-template-columns: repeat(4, 2em); gap: 3px; }
         .m-map span { display: flex; align-items: center; justify-content: center; height: 2em; border: 1.5px solid #74c0fc; background: #74c0fc; color: #212529; font-weight: 700; }
@@ -165,11 +165,18 @@
         .m-lead p { margin: 0; font-size: 1.12em; font-weight: 700; line-height: 1.5; }
         .m-row { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 0.9em; align-items: center; }
         .m-row .k { white-space: nowrap; font-weight: 700; text-align: right; font-size: 1.05em; }
-        .m-row .track { height: 2em; background: #74c0fc; border-radius: 0 4px 4px 0; }
-        .m-row .bar { height: 100%; background: #0b7285; border-right: 2px solid #fff; box-sizing: border-box; }
+        .m-row .track { display: flex; align-items: center; height: 2.1em; background: #74c0fc; border-radius: 0 4px 4px 0; color: #212529; font-weight: 700; white-space: nowrap; }
+        .m-row .rest { flex: 1; text-align: center; }
+        .m-row .bar { height: 100%; background: #0b7285; border-right: 2px solid #fff; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #fff; }
         .m-row .say { grid-column: 2; justify-self: start; position: relative; margin-top: -0.25em; border: 1.5px solid #212529; border-radius: 0.5em; padding: 0.3em 0.8em; font-weight: 700; line-height: 1.45; background: #fff; }
         .m-row .say::before { content: ""; position: absolute; left: 1.4em; top: -8px; border: 7px solid transparent; border-bottom-color: #212529; border-top: 0; }
         .m-row .say::after { content: ""; position: absolute; left: calc(1.4em + 1.5px); top: -5.5px; border: 5.5px solid transparent; border-bottom-color: #fff; border-top: 0; }
+        /* 棒の上に置く吹き出し。しっぽは下向きで、右側の青(1と5)を指す */
+        .m-row .say.top { justify-self: end; margin: 0 0 -0.1em; }
+        .m-row .say.top::before { left: auto; right: 1.4em; top: auto; bottom: -8px; border: 7px solid transparent; border-top-color: #212529; border-bottom: 0; }
+        .m-row .say.top::after { left: auto; right: calc(1.4em + 1.5px); top: auto; bottom: -5.5px; border: 5.5px solid transparent; border-top-color: #fff; border-bottom: 0; }
+        .m-row .say.bad { background: #ffe3e6; } .m-row .say.bad::after { border-top-color: #ffe3e6; } .m-row .say.bad b { color: #c92a2a; }
+        .m-row .say.good { background: #d3f9d8; } .m-row .say.good::after { border-top-color: #d3f9d8; } .m-row .say.good b { color: #1b6e2f; }
         .m-row .say.hot { justify-self: stretch; margin-top: 0.45em; padding: 0.6em 0.9em; background: #ffd43b; font-size: 1.12em; font-weight: 800; line-height: 1.55; }
         .m-row .say.hot::after { border-bottom-color: #ffd43b; }
         .m-row .say.hot .eq { display: block; text-align: center; font-size: 1.3em; line-height: 1.1; }
@@ -272,7 +279,7 @@
                 <div class="switches">
                     <label class="switch"><input type="checkbox" id="royal-toggle"><span class="track"></span>テストの王道パターン</label>
                     <label class="switch"><input type="checkbox" id="llm-toggle"><span class="track"></span>LLMによる中央４象限の消滅</label>
-                    <button type="button" class="linkbtn" id="measure-open" aria-haspopup="dialog">これからのLLM計測</button>
+                    <button type="button" class="linkbtn" id="measure-open" aria-haspopup="dialog">AI駆動開発の深度</button>
                     <label class="switch"><input type="checkbox" id="absent-toggle"><span class="track"></span>不在オラクルの行を表示する(12象限)</label>
                 </div>
             </div>
@@ -309,7 +316,7 @@
 
         <dialog class="comic measure" id="measure" aria-labelledby="measure-title">
             <div class="comic-top">
-                <span class="comic-title" id="measure-title">これからのLLM計測</span>
+                <span class="comic-title" id="measure-title">AI駆動開発の深度（どこまでやれているか？）</span>
                 <button type="button" class="comic-x" id="measure-x" aria-label="閉じる" title="閉じる">✕</button>
             </div>
             <div class="comic-body">
@@ -317,14 +324,18 @@
                     <div class="m-map" aria-hidden="true"><span>1</span><span class="on">2</span><span class="on">3</span><span class="on">4</span><span>5</span><span class="on">6</span><span class="on">7</span><span class="on">8</span></div>
                     <p>プロジェクトの稼働中に、2, 3, 4, 6, 7, 8 象限に時間を割いている度合い</p>
                 </div>
-                <div class="m-row"><div class="k">多い</div><div class="track"><div class="bar" style="width: 82%"></div></div>
-                    <div class="say">AI駆動開発に体が慣れていない</div></div>
+                <div class="m-row">
+                    <div class="say top bad">顧客との格闘時間が短い。<br>＝ <b>UATで燃える</b></div>
+                    <div class="k">多い</div><div class="track"><div class="bar" style="width: 82%">2,3,4,6,7,8 の作業</div></div>
+                    <div class="say">AI駆動開発に体が慣れていない</div>
+                </div>
                 <div class="m-next" aria-hidden="true">↓</div>
-                <div class="m-row"><div class="k">中くらい</div><div class="track"><div class="bar" style="width: 42%"></div></div></div>
-                <div class="m-next" aria-hidden="true">↓</div>
-                <div class="m-row"><div class="k">ゼロに近い</div><div class="track"><div class="bar" style="width: 3%"></div></div>
-                    <div class="say hot">５と１を行き来して、１の割合を最大化する作業！<span class="eq">＝</span>現場密着で、顧客と共に「本来のあるべき」を探し求め、再定義する作業！</div></div>
-                <div class="m-end">「多い → 中くらい → ゼロに近い」という変遷が、AI駆動開発の定量指標となる。</div>
+                <div class="m-row">
+                    <div class="say top good">顧客との格闘に時間を多くかけられている。<br>＝ <b>恒常的UAT状態にあり、プロジェクト終盤になっても燃えない</b></div>
+                    <div class="k">ゼロに近い</div><div class="track"><div class="bar" style="width: 3%"></div><span class="rest">5と1の作業</span></div>
+                    <div class="say hot">５と１を行き来して、１の割合を最大化する作業！<span class="eq">＝</span>現場密着で、顧客と共に「本来のあるべき」を探し求め、再定義する作業！</div>
+                </div>
+                <div class="m-end">2, 3, 4, 6, 7, 8 がゼロに近くなったことを定量計測できれば、そのプロジェクトはAI駆動開発としてハイパフォーマンスしていると言える！</div>
                 <p class="m-note">※ 棒の全体がプロジェクトの稼働時間。明るい青は 1 と 5 の象限に割いている時間。長さはイメージで、実測値ではない。</p>
             </div>
         </dialog>
@@ -652,7 +663,7 @@
         // 表や人物の枠の大きさが変わったら、矢印を引き直す(ウィンドウの変更、文字の読み込み、8と12の切り替え)
         const royalWatch = new ResizeObserver(drawRoyal);
 
-        // これからのLLM計測
+        // AI駆動開発の深度
         const measure = document.getElementById('measure');
         document.getElementById('measure-open').addEventListener('click', () => { measure.showModal(); document.body.classList.add('pop'); });
         document.getElementById('measure-x').addEventListener('click', () => measure.close());
