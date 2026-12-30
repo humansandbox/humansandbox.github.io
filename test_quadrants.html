@@ -150,6 +150,8 @@
         .chip { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 3px; margin: 0 0 3px 2px; letter-spacing: 0.02em; }
         .chip.good { background: #ffe3e8; color: #c92a2a; border: 1px solid #f5b5c0; }
         .chip.bad { background: #3b1d5e; color: #ffe600; border: 1px solid #1c0c33; }
+        .chip.fire { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 2px; white-space: nowrap; padding: 0; margin: 0 0 4px 2px; background: none; color: #c92a2a; font-size: 0.95rem; line-height: 1; }
+        .chip.fire .fl { font-size: 1.9rem; letter-spacing: -0.32em; }
         .caption { font-size: 0.78rem; color: #495057; line-height: 1.5; margin-top: auto; padding-top: 6px; }
         /* 道が分かれる象限のタブ。切り替えてもダイアログの大きさが変わらないよう、両方を同じ場所に重ねておく */
         .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -44px 0 0; }
@@ -289,7 +291,7 @@
 
         // 登場人物: O=オーナー(オラクル) P=開発者(プロダクション) T=テスター CI=ランプ CUST=お客様
         // コマ: { h:見出し, lines:[{who:{r,s}, say:'…', think?, label?}], caption }
-        //   1行 = 話者1人 + その発言。話者が複数なら縦に並ぶ。label は発言の上に出る印(GOOD=薄ピンク / HAPPY=薄ピンク / ASTRAY・STILL_BAD=ばいきんまん色)
+        //   1行 = 話者1人 + その発言。話者が複数なら縦に並ぶ。label は発言の上に出る印(GOOD=薄ピンク / HAPPY=薄ピンク / ASTRAY=ばいきんまん色 / STILL_BAD=背景なしで大きな炎)
         // 道が分かれる象限は panels の代わりに tabs:[ {lamp, title, panels:[…]}, … ] を持つ。先頭のタブ(同方向 = 緑)を最初に出す
         const O_OK = {r:'O', s:'ok'}, O_NG = {r:'O', s:'ng'}, O_AB = {r:'O', s:'absent'};
         const P_OK = {r:'P', s:'ok'}, P_NG = {r:'P', s:'ng'}, T_OK = {r:'T', s:'ok'}, T_NG = {r:'T', s:'ng'};
@@ -298,7 +300,7 @@
         const GOOD = {text: '良い気づきから良い方へ！', kind: 'good'};
         const HAPPY = {text: 'HAPPY', kind: 'good'};
         const ASTRAY = {text: 'さらに迷走へ', kind: 'bad'};
-        const STILL_BAD = {text: 'UATなどで・・🔥', kind: 'bad'};
+        const STILL_BAD = {text: 'UATなどで・・', fire: '🔥🔥🔥', kind: 'fire'};
 
         const RULE_OK     = { h: 'ルール', lines: [{who: O_OK, say: '10,000 円以上で送料無料です。'}], caption: 'ルールは正しく伝わっている。' };
         const RULE_WRONG  = { h: 'ルール', lines: [{who: O_NG, say: '合計が 10,000 円を超えたら送料無料です。'}], caption: 'オーナーの記憶違い。本当のルールは「10,000 円以上」。' };
@@ -548,7 +550,7 @@
                 const row = document.createElement('div'); row.className = 'line';
                 const st = document.createElement('div'); st.className = 'stage'; st.innerHTML = figureSvg([l.who]); row.appendChild(st);
                 const say = document.createElement('div'); say.className = 'say';
-                if (l.label) { const ch = document.createElement('span'); ch.className = 'chip ' + l.label.kind; ch.textContent = l.label.text; say.appendChild(ch); }
+                if (l.label) { const ch = document.createElement('span'); ch.className = 'chip ' + l.label.kind; ch.textContent = l.label.text; if (l.label.fire) { const fl = document.createElement('span'); fl.className = 'fl'; fl.textContent = l.label.fire; ch.appendChild(fl); } say.appendChild(ch); }
                 const bb = document.createElement('div'); bb.className = 'bubble' + (l.think ? ' think' : ''); bb.textContent = l.say; say.appendChild(bb);
                 row.appendChild(say);
                 el.appendChild(row);
