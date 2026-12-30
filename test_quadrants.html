@@ -153,8 +153,10 @@
             .cell .figs { min-height: 56px; }
         }
 
-        /* ---- comic ---- */
-        .comic { width: min(1240px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 0; border: 2px solid #212529; border-radius: 6px; background: #fff; color: inherit; overflow: hidden; }
+        /* ---- comic ----
+           文字・人物・余白はすべて em で決め、.comic の font-size(= せりふの大きさ)に合わせて伸び縮みさせる。
+           その大きさは fitComic() が、スクロールせずに収まる範囲でいちばん大きく決める */
+        .comic { font-size: 17px; width: calc(100vw - 24px); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 0; border: 2px solid #212529; border-radius: 6px; background: #fff; color: inherit; overflow: hidden; }
         .comic[open] { display: flex; flex-direction: column; }
         .comic::backdrop { background: rgba(10, 18, 35, 0.6); }
         body.pop { overflow: hidden; }
@@ -165,36 +167,36 @@
         .comic-x:focus-visible { outline: 2px solid #212529; outline-offset: 2px; }
         .comic-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .comic-head .dots { display: flex; gap: 4px; }
-        .comic-title { font-weight: 700; font-size: 1.15rem; }
-        .comic-sub { font-size: 0.8rem; color: #6c757d; }
+        .comic-title { font-weight: 700; font-size: 1.3em; line-height: 1.35; }
+        .comic-sub { font-size: 0.85em; color: #6c757d; }
         /* コマは左から右へ並べる。--n は横に並べるコマの数 */
         .panels { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 10px; }
-        .panel { border: 2px solid #212529; background: #fff; padding: 8px 10px 10px; display: flex; flex-direction: column; min-width: 0; }
-        .panel .num { font-size: 0.7rem; color: #6c757d; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 4px; }
+        .panel { border: 2px solid #212529; background: #fff; padding: 0.45em 0.6em 0.55em; display: flex; flex-direction: column; min-width: 0; }
+        .panel .num { font-size: 0.82em; color: #6c757d; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 4px; }
         /* 1行 = 話者の棒人間(左) + その発言(右)。話者が複数なら縦に並ぶ */
-        .line { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; margin: 4px 0; }
+        .line { display: grid; grid-template-columns: 3.7em minmax(0, 1fr); gap: 0.6em; align-items: center; margin: 0.2em 0; }
         .line .stage { display: flex; justify-content: center; }
         .panel .num + .line { margin-top: auto; }
-        .line .stage svg { height: 128px; width: auto; display: block; }
+        .line .stage svg { height: 7.8em; width: auto; display: block; }
         .line .say { min-width: 0; }
-        .bubble { position: relative; background: #fff; border: 1.5px solid #212529; border-radius: 10px; padding: 6px 9px; font-size: 0.84rem; line-height: 1.45; }
-        .bubble::before { content: ""; position: absolute; left: -9px; top: 12px; border: 6px solid transparent; border-right-color: #212529; border-left: 0; }
-        .bubble::after { content: ""; position: absolute; left: -6px; top: 13px; border: 5px solid transparent; border-right-color: #fff; border-left: 0; }
+        .bubble { position: relative; background: #fff; border: 1.5px solid #212529; border-radius: 0.6em; padding: 0.4em 0.6em; line-height: 1.4; }
+        .bubble::before { content: ""; position: absolute; left: -9px; top: 0.8em; border: 6px solid transparent; border-right-color: #212529; border-left: 0; }
+        .bubble::after { content: ""; position: absolute; left: -6px; top: calc(0.8em + 1px); border: 5px solid transparent; border-right-color: #fff; border-left: 0; }
         .bubble.think { border-style: dashed; }
         /* 発言の上のラベル: good=薄ピンク・赤文字、fire=背景なしの赤文字と大きな炎 */
-        .chip { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 3px; margin: 0 0 3px 2px; letter-spacing: 0.02em; }
+        .chip { display: inline-block; font-size: 0.85em; font-weight: 700; padding: 1px 7px; border-radius: 3px; margin: 0 0 3px 2px; letter-spacing: 0.02em; }
         .chip.good { background: #ffe3e8; color: #c92a2a; border: 1px solid #f5b5c0; }
-        .chip.fire { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 2px; white-space: nowrap; padding: 0; margin: 0 0 4px 2px; background: none; color: #c92a2a; font-size: 0.95rem; line-height: 1; }
-        .chip.fire .fl { font-size: 1.9rem; letter-spacing: -0.32em; }
+        .chip.fire { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 2px; white-space: nowrap; padding: 0; margin: 0 0 4px 2px; background: none; color: #c92a2a; font-size: 1.1em; line-height: 1; }
+        .chip.fire .fl { font-size: 2em; letter-spacing: -0.32em; }
         /* 金額の条件(記号と金額。せりふと欄外の注で同じ見た目にする) */
         .op { font-weight: 700; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-        .note { margin-top: auto; padding-top: 8px; font-size: 0.84rem; font-weight: 700; line-height: 1.5; color: #212529; }
+        .note { margin-top: auto; padding-top: 0.5em; font-weight: 700; line-height: 1.4; color: #212529; }
         .note + .caption { margin-top: 0; padding-top: 2px; }
-        .caption { font-size: 0.78rem; color: #495057; line-height: 1.5; margin-top: auto; padding-top: 6px; }
+        .caption { font-size: 0.92em; color: #495057; line-height: 1.4; margin-top: auto; padding-top: 0.4em; }
         /* 道が分かれる象限のタブ。切り替えてもダイアログの大きさが変わらないよう、両方を同じ場所に重ねておく */
         .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -44px 0 0; }
         .tabs[hidden] { display: none; }
-        .tabs button { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid #adb5bd; border-radius: 6px; background: #f8f9fa; padding: 5px 14px; font: inherit; font-size: 0.9rem; font-weight: 700; color: #495057; cursor: pointer; }
+        .tabs button { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid #adb5bd; border-radius: 6px; background: #f8f9fa; padding: 0.25em 0.8em; font: inherit; font-size: 0.95em; font-weight: 700; color: #495057; cursor: pointer; }
         .tabs button:hover { border-color: #212529; }
         .tabs button[aria-selected=true] { background: #212529; border-color: #212529; color: #fff; }
         .tabs button:focus-visible { outline: 2px solid #212529; outline-offset: 2px; }
@@ -202,8 +204,8 @@
         .panes > .panels { grid-area: 1 / 1; min-width: 0; }
         .panes > .off { visibility: hidden; }
         @media (max-width: 1000px) { .panels { grid-template-columns: repeat(min(2, var(--n, 2)), minmax(0, 1fr)); } .panels > .panel:last-child:nth-child(odd) { grid-column: 1 / -1; } }
-        @media (max-width: 620px) { .panels { grid-template-columns: minmax(0, 1fr); } .panes > .off { display: none; } .line .stage svg { height: 100px; } .comic-body { padding: 10px; } }
-        .exit { font-size: 0.88rem; margin-top: 12px; padding: 6px 10px; background: #f1f3f5; border-left: 4px solid #212529; line-height: 1.5; }
+        @media (max-width: 620px) { .panels { grid-template-columns: minmax(0, 1fr); } .panes > .off { display: none; } .comic-body { padding: 10px; } }
+        .exit { margin-top: 0.6em; padding: 0.35em 0.6em; background: #f1f3f5; border-left: 4px solid #212529; line-height: 1.5; }
     </style>
 </head>
 <body>
@@ -643,6 +645,22 @@
             return el;
         }
 
+        // 漫画の文字と人物を、スクロールせずに収まる範囲でいちばん大きくする。
+        // スマホ(1列)は縦に読み進めるので 17px に決め打ち。ほかの画面でも、15.5px で収まらないときは 17px にしてスクロールさせる
+        function fitComic() {
+            if (!comic.open) return;
+            const body = document.getElementById('comic-body');
+            const set = px => { comic.style.fontSize = px + 'px'; };
+            if (matchMedia('(max-width: 620px)').matches) { set(17); return; }
+            const fits = () => body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1 &&
+                [...body.querySelectorAll('.op, .chip')].every(e => e.getBoundingClientRect().right <= e.parentElement.getBoundingClientRect().right + 1);
+            let lo = 15.5, hi = 30;
+            set(lo); if (!fits()) { set(17); return; }
+            while (hi - lo > 0.25) { const mid = (lo + hi) / 2; set(mid); if (fits()) lo = mid; else hi = mid; }
+            set(lo);
+        }
+        window.addEventListener('resize', fitComic);
+
         function show(ri, ci) {
             const sc = SCENES[ri][ci];
             if (!sc) return;
@@ -681,6 +699,7 @@
             document.getElementById('comic-exit').textContent = sc.exit;
             if (!comic.open) comic.showModal();
             document.body.classList.add('pop');
+            fitComic();
             document.getElementById('comic-body').scrollTop = 0;
         }
         const comic = document.getElementById('comic');
