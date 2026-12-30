@@ -14,12 +14,20 @@
             --lamp-green: #40c057;
             --lamp-red: #e03131;
         }
-        .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 14px; align-items: start; }
-        .layout > * { min-width: 0; }
-        @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } .comic-card { position: static !important; max-height: none !important; } }
+        /* このページは象限を画面いっぱいに出すので、横メニューは広い画面でも ☰ にしまう */
+        .sidebar { transform: translateX(-100%); transition: transform 0.2s; }
+        .sidebar.active { transform: translateX(0); }
+        .hamburger { display: block; }
+        main { margin-left: 0; max-width: none; padding: 0 14px 40px; }
+        footer { margin-left: 0; max-width: none; padding: 0 14px 30px; }
+        /* 1画面目: 見出しと凡例の残りを、すべて象限に使う */
+        .screen { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding: 10px 0 12px; }
+        .more { max-width: 1100px; margin: 14px auto 0; }
 
         /* ---- toggle ---- */
-        .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 8px; }
+        .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 8px; padding-left: 52px; min-height: 40px; }
+        .toolbar .switch { margin-left: auto; }
+        .hint { font-size: 0.85rem; color: #495057; }
         .switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; user-select: none; }
         .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
         .switch .track { width: 40px; height: 22px; border-radius: 11px; background: #adb5bd; position: relative; transition: background 0.15s; flex: none; }
@@ -29,7 +37,8 @@
         .switch input:focus-visible + .track { outline: 2px solid #212529; outline-offset: 2px; }
 
         /* ---- legend ---- */
-        .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.85rem; margin: 4px 0 12px; align-items: center; }
+        .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.82rem; margin: 0 0 8px; align-items: center; }
+        .legend [hidden] { display: none !important; }
         .legend .item { display: inline-flex; align-items: center; gap: 6px; }
         /* プロダクション・テストは丸(正=白、誤=黒)。オラクルは四角(正=金、誤=さび)。赤・緑は結果のランプだけに使う */
         .dot { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; font-size: 0.8rem; border: 2px solid #212529; flex: none; }
@@ -46,45 +55,92 @@
         .lamp.mixed { background: linear-gradient(90deg, var(--lamp-green) 50%, var(--lamp-red) 50%); }
 
         /* ---- grid ---- */
-        .quad { display: grid; grid-template-columns: 112px repeat(4, minmax(0, 1fr)); gap: 4px; }
-        .quad .hd { background: #212529; color: #fff; font-size: 0.78rem; font-weight: 600; padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+        .quad { --rows: 2; flex: 1; display: grid; grid-template-columns: 128px repeat(4, minmax(0, 1fr)); grid-template-rows: auto repeat(var(--rows), minmax(min-content, 1fr)); gap: 6px; }
+        .quad.all { --rows: 3; }
+        .quad .hd { background: #212529; color: #fff; font-size: 0.95rem; font-weight: 600; padding: 7px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
         .quad .hd .dots { display: flex; gap: 4px; }
-        .quad .hd .dots .dot { width: 20px; height: 20px; font-size: 0.68rem; }
-        .quad .rh { background: #f1f3f5; border: 1px solid #dee2e6; font-size: 0.8rem; font-weight: 600; padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-        .quad .rh .dot { width: 22px; height: 22px; font-size: 0.72rem; }
-        .quad .rh .sub { font-weight: 400; color: #6c757d; font-size: 0.72rem; }
-        .cell { border: 1px solid #dee2e6; background: #fff; padding: 8px 8px 7px; cursor: pointer; text-align: left; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 6px; min-height: 100px; transition: background 0.12s, border-color 0.12s; }
-        .cell:hover, .cell:focus-visible, .cell.active { background: #fffbe6; border-color: #212529; outline: none; }
-        .cell.active { box-shadow: inset 0 0 0 2px #212529; }
-        .cell .dots { display: flex; gap: 5px; }
-        .cell .signal { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; color: #495057; }
-        .cell .name { font-size: 0.82rem; font-weight: 600; line-height: 1.35; }
+        .quad .hd .dots .dot { width: 22px; height: 22px; font-size: 0.72rem; }
+        .quad .rh { background: #f1f3f5; border: 1px solid #dee2e6; font-size: 0.95rem; font-weight: 600; padding: 8px 10px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+        .quad .rh .dot { width: 34px; height: 34px; font-size: 1rem; }
+        .quad .rh .sub { font-weight: 400; color: #6c757d; font-size: 0.78rem; line-height: 1.5; }
+        .cell { border: 1px solid #ced4da; background: #fff; padding: 12px 14px 8px; cursor: pointer; text-align: left; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 8px; min-width: 0; transition: background 0.12s, border-color 0.12s; }
+        .cell:hover, .cell:focus-visible { background: #fffbe6; border-color: #212529; outline: none; box-shadow: inset 0 0 0 2px #212529; }
+        .cell .signal { display: inline-flex; align-items: center; gap: 7px; font-size: 0.95rem; font-weight: 700; color: #495057; }
+        .cell .signal .lamp { width: 22px; height: 22px; }
+        .cell .name { font-size: 1.12rem; font-weight: 700; line-height: 1.35; }
+        /* 三者の人物。残りの高さいっぱいに、下端をそろえて出す */
+        .cell .figs { position: relative; flex: 1; min-height: 84px; }
+        .cell .figs svg { position: absolute; inset: 0; width: 100%; height: 100%; }
         /* 盲点の印: 薄ピンク背景・赤文字の囲み */
-        .cell .tag { display: block; font-size: 0.74rem; color: #c92a2a; background: #ffe3e8; border: 1px solid #f5b5c0; border-radius: 4px; padding: 4px 6px; font-weight: 700; line-height: 1.35; }
-        .cell.unthinkable { background: #000; border-color: #000; color: #adb5bd; cursor: default; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; }
-        .cell.unthinkable:hover { background: #000; border-color: #000; }
-        .corner { background: #f8f9fa; border: 1px solid #dee2e6; font-size: 0.72rem; color: #6c757d; padding: 6px 8px; display: flex; align-items: center; }
-        /* 狭い画面では表を潰さず、横スクロールにする */
-        @media (max-width: 700px) {
-            .quad-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-            .quad { min-width: 620px; grid-template-columns: 96px repeat(4, minmax(0, 1fr)); }
-            .cell { min-height: 88px; padding: 6px 6px; }
-            .cell .name { font-size: 0.76rem; }
-            .cell .dots .dot { width: 22px; height: 22px; font-size: 0.7rem; }
+        .cell .tag { display: block; font-size: 1rem; color: #c92a2a; background: #ffe3e8; border: 1px solid #f5b5c0; border-radius: 4px; padding: 5px 9px; font-weight: 700; line-height: 1.35; }
+        .cell.unthinkable { background: #000; border-color: #000; color: #adb5bd; cursor: default; align-items: center; justify-content: center; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.06em; }
+        .cell.unthinkable:hover { background: #000; border-color: #000; box-shadow: none; }
+        .corner { background: #f8f9fa; border: 1px solid #dee2e6; font-size: 0.74rem; color: #6c757d; padding: 6px 8px; display: flex; align-items: center; }
+        @media (max-width: 1100px) {
+            .quad { grid-template-columns: 96px repeat(4, minmax(0, 1fr)); gap: 4px; }
+            .quad .hd { font-size: 0.82rem; padding: 6px 8px; }
+            .quad .rh { font-size: 0.82rem; padding: 6px 8px; }
+            .cell { padding: 8px 8px 6px; gap: 6px; }
+            .cell .name { font-size: 0.92rem; }
+            .cell .tag { font-size: 0.82rem; padding: 4px 6px; }
+        }
+        /* 縦長の画面では表の縦横を入れ替える(列=オラクル、行=実装・テスト)。横スクロールはさせない */
+        @media (max-width: 760px) and (orientation: portrait) {
+            .quad { grid-auto-flow: column; grid-template-columns: 62px; grid-auto-columns: minmax(0, 1fr); grid-template-rows: auto repeat(4, minmax(min-content, 1fr)); }
+            .quad .hd { flex-direction: column; align-items: flex-start; justify-content: center; font-size: 0.72rem; padding: 6px; }
+            .quad .rh { font-size: 0.8rem; padding: 6px 8px; gap: 3px; }
+            .quad .rh .dot { width: 24px; height: 24px; font-size: 0.76rem; }
+            .quad .rh .sub { font-size: 0.68rem; }
+            .corner { font-size: 0.62rem; padding: 4px; }
+            .cell { padding: 6px; gap: 4px; }
+            .cell .signal { font-size: 0.8rem; }
+            .cell .signal .lamp { width: 16px; height: 16px; }
+            .cell .name { font-size: 0.82rem; }
+            .cell .tag { font-size: 0.74rem; }
+            .cell .figs { min-height: 62px; }
+            .cell.unthinkable { font-size: 0.7rem; letter-spacing: 0; }
+            .legend { gap: 4px 10px; font-size: 0.74rem; }
+            .legend .dot { width: 20px; height: 20px; font-size: 0.66rem; }
+            .toolbar .switch { margin-left: 0; }
+        }
+        /* スマホ: 8象限が1画面に入るように、凡例は表の下へ送り、行の高さは中身に合わせる */
+        @media (max-width: 480px) and (orientation: portrait) {
+            main { padding: 0 8px 30px; }
+            .screen { padding-top: 8px; }
+            .toolbar { padding-left: 54px; gap: 2px 10px; margin-bottom: 6px; }
+            .hint { font-size: 0.72rem; }
+            .toolbar .switch { font-size: 0.76rem; }
+            .legend { order: 3; margin: 10px 0 0; }
+            .quad { grid-template-rows: auto repeat(4, auto); }
+            .quad .rh { flex-direction: row; align-items: center; justify-content: flex-start; }
+            .quad .rh .sub { display: none; }
+            .cell { gap: 3px; }
+            .cell .figs { min-height: 56px; }
         }
 
         /* ---- comic ---- */
-        .comic-card { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; }
-        .comic-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+        .comic { width: min(1240px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 0; border: 2px solid #212529; border-radius: 6px; background: #fff; color: inherit; overflow: hidden; }
+        .comic[open] { display: flex; flex-direction: column; }
+        .comic::backdrop { background: rgba(10, 18, 35, 0.6); }
+        body.pop { overflow: hidden; }
+        .comic-top { position: relative; flex: none; padding: 12px 60px 10px 16px; border-bottom: 1px solid #dee2e6; }
+        .comic-body { overflow-y: auto; padding: 14px 16px 16px; }
+        .comic-x { position: absolute; top: 10px; right: 12px; width: 38px; height: 38px; border: 1.5px solid #212529; border-radius: 50%; background: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+        .comic-x:hover { background: #f1f3f5; }
+        .comic-x:focus-visible { outline: 2px solid #212529; outline-offset: 2px; }
+        .comic-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .comic-head .dots { display: flex; gap: 4px; }
-        .comic-title { font-weight: 700; font-size: 0.98rem; }
-        .comic-sub { font-size: 0.8rem; color: #6c757d; margin-bottom: 10px; }
-        .panel { border: 2px solid #212529; background: #fff; margin-bottom: 8px; padding: 6px 8px 8px; }
+        .comic-title { font-weight: 700; font-size: 1.15rem; }
+        .comic-sub { font-size: 0.8rem; color: #6c757d; }
+        /* コマは左から右へ並べる。--n は横に並べるコマの数 */
+        .panels { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 10px; }
+        .panel { border: 2px solid #212529; background: #fff; padding: 8px 10px 10px; display: flex; flex-direction: column; min-width: 0; }
         .panel .num { font-size: 0.7rem; color: #6c757d; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 4px; }
         /* 1行 = 話者の棒人間(左) + その発言(右)。話者が複数なら縦に並ぶ */
-        .line { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; align-items: center; margin: 2px 0; }
+        .line { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; margin: 4px 0; }
         .line .stage { display: flex; justify-content: center; }
-        .line .stage svg { height: 76px; width: auto; display: block; }
+        .panel .num + .line { margin-top: auto; }
+        .line .stage svg { height: 128px; width: auto; display: block; }
         .line .say { min-width: 0; }
         .bubble { position: relative; background: #fff; border: 1.5px solid #212529; border-radius: 10px; padding: 6px 9px; font-size: 0.84rem; line-height: 1.45; }
         .bubble::before { content: ""; position: absolute; left: -9px; top: 12px; border: 6px solid transparent; border-right-color: #212529; border-left: 0; }
@@ -94,19 +150,17 @@
         .chip { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 3px; margin: 0 0 3px 2px; letter-spacing: 0.02em; }
         .chip.good { background: #ffe3e8; color: #c92a2a; border: 1px solid #f5b5c0; }
         .chip.bad { background: #3b1d5e; color: #ffe600; border: 1px solid #1c0c33; }
-        .caption { font-size: 0.78rem; color: #495057; line-height: 1.45; margin-top: 4px; }
+        .caption { font-size: 0.78rem; color: #495057; line-height: 1.5; margin-top: auto; padding-top: 6px; }
         /* 途中から左右に分裂する(赤になる場合 / 緑になる場合) */
-        .split { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-        .branch { border: 2px dashed #212529; padding: 5px 5px 2px; background: #fafafa; min-width: 0; }
-        .branch-head { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.78rem; margin: 0 0 6px 2px; }
-        .branch .panel { padding: 5px 5px 6px; margin-bottom: 6px; }
-        .branch .line { grid-template-columns: 40px minmax(0, 1fr); gap: 5px; }
-        .branch .line .stage svg { height: 58px; }
-        .branch .bubble { font-size: 0.74rem; padding: 4px 6px; border-radius: 8px; }
-        .branch .chip { font-size: 0.64rem; padding: 1px 5px; }
-        .branch .caption { font-size: 0.7rem; }
-        .branch .num { font-size: 0.66rem; }
-        .exit { font-size: 0.82rem; margin-top: 4px; padding: 6px 10px; background: #f1f3f5; border-left: 4px solid #212529; line-height: 1.5; }
+        .split { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+        .branch { border: 2px dashed #212529; padding: 8px 10px 10px; background: #f8f9fa; min-width: 0; display: flex; flex-direction: column; }
+        .branch-head { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.9rem; margin: 0 0 6px; }
+        .branch .panels { flex: 1; }
+        .has-split .line .stage svg { height: 88px; }
+        .has-split .line { grid-template-columns: 46px minmax(0, 1fr); margin: 2px 0; }
+        @media (max-width: 1000px) { .panels { grid-template-columns: repeat(min(2, var(--n, 2)), minmax(0, 1fr)); } .panels:not(.branch .panels) > .panel:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+        @media (max-width: 620px) { .panels, .split { grid-template-columns: minmax(0, 1fr); } .line .stage svg { height: 100px; } .comic-body { padding: 10px; } }
+        .exit { font-size: 0.88rem; margin-top: 12px; padding: 6px 10px; background: #f1f3f5; border-left: 4px solid #212529; line-height: 1.5; }
     </style>
 </head>
 <body>
@@ -141,58 +195,62 @@
     </nav>
 
     <main>
-        <div class="header-section">
-            <span class="header-title">テスト<span id="qcount">8</span>象限</span>
-            <div class="header-sub">
-                テストの結果が何を意味するかは、三者で決まる。<b>オラクル</b>(何が正しい答えかを言う人)、<b>プロダクション</b>(実装)、<b>テスト</b>。
-                それぞれが正か誤かで分けると 2×2×2 の 8 象限になる。オラクルには「不在(曖昧・未確定)」もあり得るとすれば 12 象限になる(表示オプション)。
-                象限をクリック(タップ)すると、右にその象限の業務シーンがマンガで出る。
+        <div class="screen">
+            <div class="toolbar">
+                <span class="header-title">テスト<span id="qcount">8</span>象限</span>
+                <span class="hint">象限をクリックすると、その象限の業務シーンがマンガで開く。</span>
+                <label class="switch"><input type="checkbox" id="absent-toggle"><span class="track"></span>不在オラクルの行を表示する(12象限)</label>
             </div>
+            <div class="legend">
+                <span class="item"><span class="dot o ok">O</span> 正オラクル</span>
+                <span class="item"><span class="dot o ng">O</span> 誤オラクル</span>
+                <span class="item" id="legend-absent" hidden><span class="dot o absent">?</span> 不在オラクル</span>
+                <span class="item"><span class="dot ok">P</span> プロダクション(実装)</span>
+                <span class="item"><span class="dot ok">T</span> テスト</span>
+                <span class="item"><span class="dot ok">&nbsp;</span> 正</span>
+                <span class="item"><span class="dot ng">&nbsp;</span> 誤</span>
+                <span class="item"><span class="lamp green"></span> 緑</span>
+                <span class="item"><span class="lamp red"></span> 赤</span>
+                <span class="item"><span class="lamp mixed"></span> 緑または赤</span>
+            </div>
+            <div class="quad" id="quad" role="grid" aria-label="テストの象限"></div>
         </div>
 
-        <div class="layout">
-            <div class="section-card">
-                <div class="toolbar">
-                    <div class="section-title" style="margin-bottom:0"><span class="accent-bar"></span>象限</div>
-                    <label class="switch"><input type="checkbox" id="absent-toggle"><span class="track"></span>不在オラクルの行を表示する(12象限)</label>
-                </div>
-                <div class="legend">
-                    <span class="item"><span class="dot o ok">O</span> 正オラクル</span>
-                    <span class="item"><span class="dot o ng">O</span> 誤オラクル</span>
-                    <span class="item" id="legend-absent" hidden><span class="dot o absent">?</span> 不在オラクル</span>
-                    <span class="item"><span class="dot ok">P</span> プロダクション(実装)</span>
-                    <span class="item"><span class="dot ok">T</span> テスト</span>
-                    <span class="item"><span class="dot ok">&nbsp;</span> 正</span>
-                    <span class="item"><span class="dot ng">&nbsp;</span> 誤</span>
-                    <span class="item"><span class="lamp green"></span> 緑</span>
-                    <span class="item"><span class="lamp red"></span> 赤</span>
-                    <span class="item"><span class="lamp mixed"></span> 緑または赤</span>
-                </div>
-                <div class="quad-wrap"><div class="quad" id="quad" role="grid" aria-label="テストの象限"></div></div>
-                <p class="header-sub" style="margin-top:10px">
-                    プロダクションとテストの「正・誤」は<i>オラクルに忠実か</i>で読む。通常の議論は「正オラクル・誤実装・正テスト」の一象限だけを見て
-                    「テストが欠陥を見つける」と語るが、それは象限の一つにすぎない。<b>誤オラクルの行の左端(盲点)が一番意識されない</b>。
-                    盲点の２位は「正オラクル・誤実装・誤テスト」。同一解釈者が同じ方向に誤ると、欠陥にも関わらず緑になり、通常のテスト工程からは見えない。
-                    <span id="absent-note" hidden>不在オラクルの行では、プロダクションとテストのどちらが正でどちらが誤かを決める参照点が無い。片方だけが正という中央の二つは考え得ない(unthinkable)。</span>
-                </p>
-            </div>
-
-            <div class="section-card comic-card" id="comic">
+        <dialog class="comic" id="comic" aria-labelledby="comic-title">
+            <div class="comic-top">
                 <div class="comic-head">
                     <div class="dots" id="comic-dots"></div>
                     <span class="comic-title" id="comic-title"></span>
                 </div>
                 <div class="comic-sub" id="comic-sub"></div>
-                <div id="panels"></div>
+                <button type="button" class="comic-x" id="comic-x" aria-label="閉じる" title="閉じる">✕</button>
+            </div>
+            <div class="comic-body" id="comic-body">
+                <div class="panels" id="panels"></div>
                 <div class="exit" id="comic-exit"></div>
             </div>
+        </dialog>
+
+        <div class="more">
+        <div class="section-card">
+            <div class="section-title"><span class="accent-bar"></span>象限の読み方</div>
+            <p>
+                テストの結果が何を意味するかは、三者で決まる。<b>オラクル</b>(何が正しい答えかを言う人)、<b>プロダクション</b>(実装)、<b>テスト</b>。
+                それぞれが正か誤かで分けると 2×2×2 の 8 象限になる。オラクルには「不在(曖昧・未確定)」もあり得るとすれば 12 象限になる(表示オプション)。
+            </p>
+            <p>
+                プロダクションとテストの「正・誤」は<i>オラクルに忠実か</i>で読む。通常の議論は「正オラクル・誤実装・正テスト」の一象限だけを見て
+                「テストが欠陥を見つける」と語るが、それは象限の一つにすぎない。<b>「誤オラクル・正実装・正テスト」(盲点１位)が一番意識されない</b>。
+                盲点の２位は「正オラクル・誤実装・誤テスト」。同一解釈者が同じ方向に誤ると、欠陥にも関わらず緑になり、通常のテスト工程からは見えない。
+                <span id="absent-note" hidden>不在オラクルの行では、プロダクションとテストのどちらが正でどちらが誤かを決める参照点が無い。片方だけが正という中央の二つは考え得ない(unthinkable)。</span>
+            </p>
         </div>
 
         <div class="section-card">
             <div class="section-title"><span class="accent-bar"></span>例に使っている業務</div>
             <p>
                 通販サイトの送料ルール。シーンの中では、本当の業務ルールは<b>「10,000円以上で送料無料」</b>である。
-                オラクルはルールをチームに伝えるオーナー、プロダクションは開発者のコード、テストは 10,000 円ちょうどの注文に対する検証。
+                オラクルはルールをチームに伝えるオーナー(赤紫)、プロダクションは開発者(青)のコード、テストはテスター(橙)が書く、10,000 円ちょうどの注文に対する検証。
                 ランプは CI の結果。象限ごとに変わるのは、誰が間違っているかと、ランプがそれを教えてくれるかどうかである。
                 最後のコマのお客様が笑顔なら HAPPY、そうでなければ「さらに迷走へ」か「悪いまま」。
             </p>
@@ -200,7 +258,13 @@
                 出典: StrictDev 用語集「テスト12象限」、GRAND INQ 27584・27576・27587。
             </p>
         </div>
+        </div>
     </main>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="0.4" stop-color="#f6c81c"/><stop offset="0.75" stop-color="#c9960c"/><stop offset="1" stop-color="#f2d57a"/></linearGradient>
+        <radialGradient id="rust" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#c8763a"/><stop offset="0.45" stop-color="#9a4f1f"/><stop offset="1" stop-color="#5e3014"/></radialGradient>
+    </defs></svg>
 
     <footer>human sandbox &#8212; 静的ページ。データの取得はしない。</footer>
 
@@ -329,10 +393,16 @@
         };
         // 行の並びは ROWS が決める。シーンは行のキーで引く。
         const SCENES = ROWS.map(r => SCENES_BY_KEY[r.key]);
-        const DEFAULT_CELL = [ROWS.findIndex(r => r.key === 'wrong'), 0]; // 初期表示は盲点
 
         // ---------- 描画部品 ----------
         const COLOR = { ok: '#2f9e44', ng: '#c92a2a', absent: '#868e96', green: '#40c057', red: '#e03131' };
+
+        // 体の色は役で決める。正誤は頭(金・さび・白・黒)で示すので、緑・赤・金・さびは体に使わない。
+        const BODY = {
+            O: { c: '#a3258f', d: '#74186a', name: 'オーナー' },
+            P: { c: '#1971c2', d: '#0f4c86', name: '開発者' },
+            T: { c: '#f0760c', d: '#b45309', name: 'テスター' }
+        };
 
         function dot(letter, state) {
             const d = document.createElement('span');
@@ -347,12 +417,11 @@
             const s = a.s;
             const F = 'font-family="Segoe UI, Meiryo, sans-serif"';
             if (a.r === 'CI') {
-                const fill = s === 'mixed' ? 'url(#mixed)' : COLOR[s];
                 return `<g transform="translate(${x},0)">
                     <rect x="14" y="46" width="12" height="46" fill="#495057"/>
                     <rect x="2" y="6" width="36" height="42" rx="6" fill="#212529"/>
-                    <circle cx="20" cy="27" r="13" fill="${fill}" stroke="#000" stroke-opacity="0.35"/>
-                    <text x="20" y="102" text-anchor="middle" font-size="9" fill="#495057" ${F}>${a.label || 'CI'}</text></g>`;
+                    <circle cx="20" cy="27" r="13" fill="${COLOR[s]}" stroke="#000" stroke-opacity="0.35"/>
+                    <text x="20" y="102" text-anchor="middle" font-size="9.5" fill="#495057" ${F}>${a.label || 'CI'}</text></g>`;
             }
             if (a.r === 'CUST') {
                 const face = s === 'ok' ? 'M13 26 q7 6 14 0' : 'M13 29 q7 -6 14 0';
@@ -367,7 +436,7 @@
                     <line x1="33" y1="51" x2="41" y2="51" stroke="#495057"/><line x1="33" y1="55" x2="41" y2="55" stroke="#495057"/><line x1="33" y1="59" x2="39" y2="59" stroke="#495057" stroke-width="2"/>
                     <line x1="20" y1="66" x2="11" y2="90" stroke="#495057" stroke-width="3" stroke-linecap="round"/>
                     <line x1="20" y1="66" x2="29" y2="90" stroke="#495057" stroke-width="3" stroke-linecap="round"/>
-                    <text x="20" y="102" text-anchor="middle" font-size="9" fill="#495057" ${F}>お客様</text></g>`;
+                    <text x="20" y="102" text-anchor="middle" font-size="9.5" fill="#495057" ${F}>お客様</text></g>`;
             }
             let head;
             if (a.r === 'O') {
@@ -381,23 +450,23 @@
                     ? `<circle cx="20" cy="22" r="13" fill="#000"/><text x="20" y="27" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" ${F}>${a.r}</text>`
                     : `<circle cx="20" cy="22" r="13" fill="#fff" stroke="#212529" stroke-width="2"/><text x="20" y="27" text-anchor="middle" font-size="13" font-weight="700" fill="#212529" ${F}>${a.r}</text>`;
             }
-            const arms = a.r === 'P' ? '<line x1="20" y1="44" x2="4" y2="50" stroke="#495057" stroke-width="3" stroke-linecap="round"/><line x1="20" y1="44" x2="36" y2="50" stroke="#495057" stroke-width="3" stroke-linecap="round"/><rect x="0" y="50" width="40" height="6" rx="1" fill="#adb5bd"/>'
-                       : a.r === 'T' ? '<line x1="20" y1="44" x2="8" y2="58" stroke="#495057" stroke-width="3" stroke-linecap="round"/><line x1="20" y1="44" x2="34" y2="40" stroke="#495057" stroke-width="3" stroke-linecap="round"/><path d="M32 36 l4 5 l7 -9" stroke="#495057" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-                       : '<line x1="20" y1="44" x2="6" y2="58" stroke="#495057" stroke-width="3" stroke-linecap="round"/><line x1="20" y1="44" x2="36" y2="36" stroke="#495057" stroke-width="3" stroke-linecap="round"/>';
-            const role = a.r === 'O' ? 'オーナー' : a.r === 'P' ? '開発者' : 'テスター';
-            return `<g transform="translate(${x},0)">${head}
-                <line x1="20" y1="35" x2="20" y2="66" stroke="#495057" stroke-width="3" stroke-linecap="round"/>${arms}
-                <line x1="20" y1="66" x2="11" y2="90" stroke="#495057" stroke-width="3" stroke-linecap="round"/>
-                <line x1="20" y1="66" x2="29" y2="90" stroke="#495057" stroke-width="3" stroke-linecap="round"/>
-                <text x="20" y="102" text-anchor="middle" font-size="9" fill="#495057" ${F}>${role}</text></g>`;
+            const b = BODY[a.r];
+            const limb = (d, c = b.c, w = 5.5) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+            // 服(胴)と手足を役の色で塗る。持ち物も役ごとに変える
+            const legs = limb('M16 66 L13 90', b.d, 6) + limb('M24 66 L27 90', b.d, 6);
+            const torso = `<path d="M12 37 h16 q4 0 4.5 4 l1.5 27 h-28 l1.5 -27 q0.5 -4 4.5 -4 z" fill="${b.c}"/>`;
+            const prop = a.r === 'P'   // ノートパソコン
+                ? limb('M10 42 L6 57', b.d) + limb('M30 42 L34 57', b.d) + '<rect x="8" y="46" width="24" height="15" rx="1.5" fill="#dee2e6" stroke="#212529" stroke-width="1.5"/><path d="M17 50 l-4 3.5 l4 3.5 M23 50 l4 3.5 l-4 3.5" stroke="#212529" stroke-width="1.5" fill="none"/><rect x="3" y="60" width="34" height="4" rx="1" fill="#868e96" stroke="#212529" stroke-width="1"/>'
+                : a.r === 'T'          // 確認表とペン
+                ? '<rect x="16" y="43" width="19" height="22" rx="1.5" fill="#fff" stroke="#212529" stroke-width="1.5"/><path d="M19 49 l2 2 l3 -4 M19 57 l2 2 l3 -4" stroke="#212529" stroke-width="1.5" fill="none"/><path d="M27 49 h5 M27 57 h5" stroke="#868e96" stroke-width="1.5"/>' + limb('M30 42 L37 53 L34 58', b.d) + limb('M10 42 L5 55 L14 56', b.d)
+                : '<path d="M17 37 h6 l-1.6 4 l2.4 11 l-3.8 5 l-3.8 -5 l2.4 -11 z" fill="#fff"/>' + limb('M10 42 L4 58', b.d) + limb('M30 42 L39 33', b.d);   // ネクタイ、片手を上げて伝える
+            return `<g transform="translate(${x},0)">${legs}${torso}${head}${prop}
+                <text x="20" y="103" text-anchor="middle" font-size="9.5" font-weight="700" fill="${b.d}" ${F}>${b.name}</text></g>`;
         }
-        function figureSvg(a) {
-            const defs = '<defs>'
-                + '<linearGradient id="mixed" x1="0" x2="1"><stop offset="0.5" stop-color="#40c057"/><stop offset="0.5" stop-color="#e03131"/></linearGradient>'
-                + '<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="0.4" stop-color="#f6c81c"/><stop offset="0.75" stop-color="#c9960c"/><stop offset="1" stop-color="#f2d57a"/></linearGradient>'
-                + '<radialGradient id="rust" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#c8763a"/><stop offset="0.45" stop-color="#9a4f1f"/><stop offset="1" stop-color="#5e3014"/></radialGradient>'
-                + '</defs>';
-            return `<svg viewBox="0 0 48 106" width="48" height="106" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs}${figure(a, 4)}</svg>`;
+        // 人物を横に並べた SVG
+        function figureSvg(list) {
+            const w = 50 * list.length;
+            return `<svg viewBox="0 0 ${w} 107" width="${w}" height="107" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${list.map((a, i) => figure(a, 4 + 50 * i)).join('')}</svg>`;
         }
 
         // ---------- 表 ----------
@@ -407,12 +476,10 @@
         toggle.checked = showAbsent;
 
         const quad = document.getElementById('quad');
-        let cells = [];
-        let current = DEFAULT_CELL.slice();
 
         function buildGrid() {
             quad.replaceChildren();
-            cells = [];
+            quad.classList.toggle('all', showAbsent);
             const corner = document.createElement('div'); corner.className = 'corner'; corner.textContent = 'オラクル ＼ 実装・テスト';
             quad.appendChild(corner);
             COLS.forEach(c => {
@@ -442,26 +509,22 @@
                     const b = document.createElement('button');
                     b.type = 'button'; b.className = 'cell'; b.setAttribute('role', 'gridcell');
                     b.setAttribute('aria-label', r.label + '、' + c.label + ': ' + (sc.name || sc.tag));
-                    const d = document.createElement('div'); d.className = 'dots';
-                    d.appendChild(dot('O', r.o)); d.appendChild(dot('P', c.p)); d.appendChild(dot('T', c.t));
-                    b.appendChild(d);
+                    b.setAttribute('aria-haspopup', 'dialog');
                     const sg = document.createElement('span'); sg.className = 'signal';
                     sg.appendChild(lampEl(sc.lamp)); sg.appendChild(document.createTextNode(sc.lamp === 'mixed' ? '緑 / 赤' : sc.lamp === 'green' ? '緑' : '赤'));
                     b.appendChild(sg);
                     if (sc.name) { const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = sc.name; b.appendChild(nm); }
                     if (sc.tag) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = sc.tag; b.appendChild(t); }
-                    b.dataset.ri = ri; b.dataset.ci = ci;
-                    // クリック(タップ・キーボードの Enter/Space)で切り替える。ホバーでは切り替えない。
+                    const fg = document.createElement('div'); fg.className = 'figs';
+                    fg.innerHTML = figureSvg([{r: 'O', s: r.o}, {r: 'P', s: c.p}, {r: 'T', s: c.t}]); b.appendChild(fg);
+                    // クリック(タップ・キーボードの Enter/Space)で、マンガをポップアップで開く
                     b.addEventListener('click', () => show(ri, ci));
                     quad.appendChild(b);
-                    cells.push(b);
                 });
             });
             document.getElementById('qcount').textContent = showAbsent ? '12' : '8';
             document.getElementById('legend-absent').hidden = !showAbsent;
             document.getElementById('absent-note').hidden = !showAbsent;
-            if (!showAbsent && ROWS[current[0]].optional) current = DEFAULT_CELL.slice();
-            show(current[0], current[1]);
         }
 
         toggle.addEventListener('change', () => {
@@ -476,7 +539,7 @@
             const n = document.createElement('div'); n.className = 'num'; n.textContent = numberText + ' · ' + p.h; el.appendChild(n);
             p.lines.forEach(l => {
                 const row = document.createElement('div'); row.className = 'line';
-                const st = document.createElement('div'); st.className = 'stage'; st.innerHTML = figureSvg(l.who); row.appendChild(st);
+                const st = document.createElement('div'); st.className = 'stage'; st.innerHTML = figureSvg([l.who]); row.appendChild(st);
                 const say = document.createElement('div'); say.className = 'say';
                 if (l.label) { const ch = document.createElement('span'); ch.className = 'chip ' + l.label.kind; ch.textContent = l.label.text; say.appendChild(ch); }
                 const bb = document.createElement('div'); bb.className = 'bubble' + (l.think ? ' think' : ''); bb.textContent = l.say; say.appendChild(bb);
@@ -494,18 +557,19 @@
         function show(ri, ci) {
             const sc = SCENES[ri][ci];
             if (!sc) return;
-            current = [ri, ci];
-            cells.forEach(b => b.classList.toggle('active', Number(b.dataset.ri) === ri && Number(b.dataset.ci) === ci));
             const r = ROWS[ri], c = COLS[ci];
             const dd = document.getElementById('comic-dots'); dd.replaceChildren();
             dd.appendChild(dot('O', r.o)); dd.appendChild(dot('P', c.p)); dd.appendChild(dot('T', c.t));
             document.getElementById('comic-title').textContent = sc.name || sc.tag;
             document.getElementById('comic-sub').textContent = r.label + ' · ' + c.label + '(' + countPanels(sc.panels) + 'コマ)';
             const ps = document.getElementById('panels'); ps.replaceChildren();
+            const before = sc.panels.filter(p => !p.split).length; // 分裂する前のコマ数
+            ps.style.setProperty('--n', before);
+            ps.classList.toggle('has-split', before < sc.panels.length);
             let no = 0;
             sc.panels.forEach(p => {
                 if (p.split) {
-                    // ここから左右に分裂: 各列は同じコマ番号から数える
+                    // ここから左右に分裂: 各列は同じコマ番号から数える。列の幅はコマの数に合わせる
                     const start = no;
                     const wrap = document.createElement('div'); wrap.className = 'split';
                     let maxLen = 0;
@@ -513,7 +577,8 @@
                         const col = document.createElement('div'); col.className = 'branch';
                         const hd = document.createElement('div'); hd.className = 'branch-head';
                         hd.appendChild(lampEl(br.lamp)); hd.appendChild(document.createTextNode(br.title)); col.appendChild(hd);
-                        br.panels.forEach((q, k) => col.appendChild(renderPanel(q, String(start + k + 1))));
+                        const row = document.createElement('div'); row.className = 'panels'; row.style.setProperty('--n', br.panels.length);
+                        br.panels.forEach((q, k) => row.appendChild(renderPanel(q, String(start + k + 1)))); col.appendChild(row);
                         maxLen = Math.max(maxLen, br.panels.length);
                         wrap.appendChild(col);
                     });
@@ -525,13 +590,21 @@
                 }
             });
             document.getElementById('comic-exit').textContent = sc.exit;
-            document.getElementById('comic').scrollTop = 0;
+            if (!comic.open) comic.showModal();
+            document.body.classList.add('pop');
+            document.getElementById('comic-body').scrollTop = 0;
         }
+        const comic = document.getElementById('comic');
+        document.getElementById('comic-x').addEventListener('click', () => comic.close());
+        comic.addEventListener('click', e => { if (e.target === comic) comic.close(); }); // 枠の外を押したら閉じる
+        comic.addEventListener('close', () => document.body.classList.remove('pop'));
 
         buildGrid();
 
-        document.getElementById('hamburger').addEventListener('click', function () {
-            document.getElementById('sidebar').classList.toggle('active');
+        const sidebar = document.getElementById('sidebar'), hamburger = document.getElementById('hamburger');
+        document.addEventListener('click', e => {
+            if (hamburger.contains(e.target)) sidebar.classList.toggle('active');
+            else if (!sidebar.contains(e.target)) sidebar.classList.remove('active');
         });
     </script>
 </body>
