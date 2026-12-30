@@ -151,6 +151,10 @@
         .chip.good { background: #ffe3e8; color: #c92a2a; border: 1px solid #f5b5c0; }
         .chip.fire { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 2px; white-space: nowrap; padding: 0; margin: 0 0 4px 2px; background: none; color: #c92a2a; font-size: 0.95rem; line-height: 1; }
         .chip.fire .fl { font-size: 1.9rem; letter-spacing: -0.32em; }
+        /* 金額の条件(記号と金額。せりふと欄外の注で同じ見た目にする) */
+        .op { font-weight: 700; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+        .note { margin-top: auto; padding-top: 8px; font-size: 0.84rem; font-weight: 700; line-height: 1.5; color: #212529; }
+        .note + .caption { margin-top: 0; padding-top: 2px; }
         .caption { font-size: 0.78rem; color: #495057; line-height: 1.5; margin-top: auto; padding-top: 6px; }
         /* 道が分かれる象限のタブ。切り替えてもダイアログの大きさが変わらないよう、両方を同じ場所に重ねておく */
         .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -44px 0 0; }
@@ -254,7 +258,7 @@
         <div class="section-card">
             <div class="section-title"><span class="accent-bar"></span>例に使っている業務</div>
             <p>
-                通販サイトの送料ルール。シーンの中では、本当の業務ルールは<b>「10,000円以上で送料無料」</b>である。
+                通販サイトの送料ルール。シーンの中では、本当の業務ルールは<b>「合計 &gt;= 10,000 円なら送料無料」</b>(10,000 円ちょうども無料)である。
                 オラクルはルールをチームに伝えるオーナー(赤紫)、プロダクションは開発者(青)のコード、テストはテスター(橙)が書く、10,000 円ちょうどの注文に対する検証。
                 ランプは CI の結果。象限ごとに変わるのは、誰が間違っているかと、ランプがそれを教えてくれるかどうかである。
                 最後のコマのお客様が笑顔なら HAPPY、そうでなければ「さらに迷走へ」か「UATなどで・・」(どちらも🔥)。
@@ -301,10 +305,12 @@
         const ASTRAY = {text: 'さらに迷走へ', fire: '🔥🔥🔥', kind: 'fire'};
         const STILL_BAD = {text: 'UATなどで・・', fire: '🔥🔥🔥', kind: 'fire'};
 
-        const RULE_OK     = { h: 'ルール', lines: [{who: O_OK, say: '10,000 円以上で送料無料です。'}], caption: 'ルールは正しく伝わっている。' };
-        const RULE_WRONG  = { h: 'ルール', lines: [{who: O_NG, say: '合計が 10,000 円を超えたら送料無料です。'}], caption: 'オーナーの記憶違い。本当のルールは「10,000 円以上」。' };
-        const RULE_ABSENT = { h: 'ルール', lines: [{who: O_AB, say: 'だいたい 1 万円を超えたら送料無料でいいよ。', think: true}], caption: '「超えたら」は 1 万円ちょうどを含むのか。オーナーはまだ決めていない。' };
-        const CHARGED = '10,000 円ちょうどなのに送料 500 円…';
+        const RULE_OK     = { h: 'ルール', lines: [{who: O_OK, say: '合計 {>= 10,000 円}なら送料無料です。', note: '{>= 10,000 円} は、顧客が求めているものと同じ。'}], caption: 'ルールは正しく伝わっている。' };
+        const RULE_WRONG  = { h: 'ルール', lines: [{who: O_NG, say: '合計 {> 10,000 円}なら送料無料です。', note: '本当は {>= 10,000 円} が、顧客が求めているもの。'}], caption: 'オーナーの記憶違い。' };
+        const RULE_ABSENT = { h: 'ルール', lines: [{who: O_AB, say: '合計 {>? 10,000 円}くらいなら送料無料でいいよ。', think: true, note: '顧客が求めているのは > か >= か、誰も確かめていない。'}], caption: '10,000 円ちょうどを含むのか、オーナーはまだ決めていない。' };
+        // {…} で囲んだ条件には下線が付く(「>」だけに引くと「≥」に見えるので、金額まで囲む)。note はコマの下の欄外に出る注
+        const CHARGED = '合計 {>= 10,000 円}なのに送料 500 円…', WANTED = '注文は 10,000 円ちょうど。顧客が求めているのは {>= 10,000 円}。';
+        const ARRIVED = '合計 {>= 10,000 円}なので、送料無料で届いた。', AS_WANTED = '顧客が求めている {>= 10,000 円} のとおり。';
 
         const SCENES_BY_KEY = {
             correct: [ // 正オラクル
@@ -312,33 +318,33 @@
                 panels: [
                   RULE_OK,
                   { h: '実装とテスト', lines: [{who: P_OK, say: 'total >= 10000 なら無料、と書いた。'}, {who: T_OK, say: '10,000 円は無料、9,999 円は有料、と確認する。'}], caption: 'どちらも忠実。' },
-                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: '他の全ての象限が目指す場所。' } ],
+                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_OK, say: ARRIVED, note: AS_WANTED, label: HAPPY}], caption: '他の全ての象限が目指す場所。' } ],
                 exit: 'ORANGE の成立域(無反復有限分岐)では、結果表の導出でここへ直行する。プロダクションとテストの正誤が、コードから同時に固定される。' },
               { name: 'False Positive', lamp: 'red',
                 panels: [
                   RULE_OK,
                   { h: '実装とテスト', lines: [{who: P_OK, say: 'total >= 10000 なら無料、と書いた。'}, {who: T_NG, say: '10,000 円は有料、と書いてしまった(書き間違い)。'}], caption: 'コードは正しく、テストが誤り。' },
                   { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: P_OK, say: 'テストは仕様だ。コードを > に直そう…'}], caption: 'この象限が生む事故。直す側を間違える。' },
-                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: ASTRAY}], caption: '緑は回復したが、正しかったコードが壊れた。' } ],
+                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, note: WANTED, label: ASTRAY}], caption: '緑は回復したが、正しかったコードが壊れた。' } ],
                 exit: '出口はテストの修正。危険なのは「テストが仕様である」と信じる規律。' },
               { name: 'True Positive(狙い通り)', lamp: 'red',
                 panels: [
                   RULE_OK,
                   { h: '実装とテスト', lines: [{who: P_NG, say: 'total > 10000 なら無料(境界を一つ間違えた)。'}, {who: T_OK, say: '10,000 円は無料、と確認する。'}], caption: 'コードが誤り、テストが正しい。' },
                   { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: P_NG, say: '境界の間違いだ。>= に直す。', label: GOOD}], caption: 'テストが本来の職務を果たす。' },
-                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: 'テストの教科書的な物語。' } ],
+                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_OK, say: ARRIVED, note: AS_WANTED, label: HAPPY}], caption: 'テストの教科書的な物語。' } ],
                 exit: 'テストが本来の職務を果たす唯一の象限。8 つのうちの 1 つ(不在の行を含めても 12 のうちの 1 つ)にすぎない。' },
               { name: '', tag: '盲点２位！ もし緑(同一解釈者による)として出てしまったら', lamp: 'mixed',
                 tabs: [
                   { lamp: 'green', title: '同方向なら緑(同一解釈者)', panels: [
                     RULE_OK,
                     { h: '実装とテスト', lines: [{who: P_NG, say: 'total > 10000 なら無料(境界を一つ間違えた)。'}, {who: T_NG, say: '同じ読み違いで、10,000 円は有料、と書く。'}], caption: '両方が同じ向きに誤っている。fee >= 0 のような常に真のテストでも、同じく緑になる。' },
-                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: STILL_BAD}], caption: '欠陥にも関わらず緑。誰も気づかない。' } ] },
+                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, note: WANTED, label: STILL_BAD}], caption: '欠陥にも関わらず緑。誰も気づかない。' } ] },
                   { lamp: 'red', title: '別方向なら赤', panels: [
                     RULE_OK,
                     { h: '実装とテスト', lines: [{who: P_NG, say: 'total > 10000 なら無料(境界を一つ間違えた)。'}, {who: T_NG, say: '9,999 円も無料、と書いてしまった。'}], caption: '両方が誤っているが、向きが違う。' },
                     { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: T_NG, say: 'テストは 9,999 円でも無料と言っている。'}, {who: P_NG, say: 'コードは有料にしている。'}], caption: '向きが違えば赤が立ち、どちらかが疑われる。' },
-                    { h: '結果', lines: [{who: P_OK, say: '見直して両方直した。', label: GOOD}, {who: CI_G, say: '緑。'}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: '赤が出れば気づける。' } ] } ],
+                    { h: '結果', lines: [{who: P_OK, say: '見直して両方直した。', label: GOOD}, {who: CI_G, say: '緑。'}, {who: CU_OK, say: ARRIVED, note: AS_WANTED, label: HAPPY}], caption: '赤が出れば気づける。' } ] } ],
                 exit: '同方向の誤りは緑、別方向なら赤。緑のまま残る側が盲点２位で、通常のテスト工程からは見えない。' }
             ],
             wrong: [ // 誤オラクル
@@ -347,33 +353,33 @@
                   RULE_WRONG,
                   { h: '実装', lines: [{who: P_OK, say: 'total > 10000 なら無料、と書いた。'}], caption: '言われたとおりに書く。' },
                   { h: 'テスト', lines: [{who: T_OK, say: '10,000 円ちょうどは送料がかかる、と確認する。'}], caption: 'こちらも言われたとおり。' },
-                  { h: '結果', lines: [{who: CI_G, say: '全部緑。'}, {who: CU_NG, say: CHARGED, label: STILL_BAD}], caption: '誰も気づかない。誤りは仕様ごと固定される。テストを増やしても、実装を直しても、出てこない。' } ],
+                  { h: '結果', lines: [{who: CI_G, say: '全部緑。'}, {who: CU_NG, say: CHARGED, note: WANTED, label: STILL_BAD}], caption: '誰も気づかない。誤りは仕様ごと固定される。テストを増やしても、実装を直しても、出てこない。' } ],
                 exit: '出口はオラクルとの対話だけ。期待値を直すと「正オラクル・正実装・正テスト」へ移る。この遷移はテスト工程の外で起きる。だから一番意識されない。' },
               { name: '赤がテストの誤りにされる', lamp: 'red',
                 panels: [
                   RULE_WRONG,
                   { h: '実装とテスト', lines: [{who: P_OK, say: 'total > 10000 なら無料、と書いた。'}, {who: T_NG, say: '10,000 円ちょうどは無料、と書く(現場の運用を覚えている)。'}], caption: 'オラクル基準では「誤テスト」。' },
                   { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: O_NG, say: 'テストが仕様と違う。テストを直せ。'}], caption: '赤は本物の信号だが、参照点が誤っているので、テストの間違いとして処理される。' },
-                  { h: '結果', lines: [{who: T_OK, say: '10,000 円は有料、に書き直した。'}, {who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: ASTRAY}], caption: 'バグは残る。一度出た正しい赤が、手続きで消される。' } ],
+                  { h: '結果', lines: [{who: T_OK, say: '10,000 円は有料、に書き直した。'}, {who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, note: WANTED, label: ASTRAY}], caption: 'バグは残る。一度出た正しい赤が、手続きで消される。' } ],
                 exit: '出口はやはりオラクル。テストを「直す」前に、参照点を疑う必要がある。' },
               { name: '誤った答えへ直される', lamp: 'red',
                 panels: [
                   RULE_WRONG,
                   { h: '実装とテスト', lines: [{who: P_NG, say: 'total >= 10000 なら無料(店の運用を知っている)。'}, {who: T_OK, say: '10,000 円ちょうどは有料、と確認する。'}], caption: '実装は偶然、現実に合っている。テストはオラクルに忠実。' },
                   { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: P_NG, say: 'コードのバグか。>= を > に直す。'}], caption: 'テストは教科書どおりに働く。' },
-                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: ASTRAY}], caption: '検出は機能し、コードを真実から遠ざけた。' } ],
+                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, note: WANTED, label: ASTRAY}], caption: '検出は機能し、コードを真実から遠ざけた。' } ],
                 exit: '検出と正しさは別のもの。テストが完璧に働いて、製品が悪くなる象限。' },
               { name: '雑音', lamp: 'mixed',
                 tabs: [
                   { lamp: 'green', title: '同方向なら緑', panels: [
                     RULE_WRONG,
                     { h: '実装とテスト', lines: [{who: P_NG, say: '記憶で書いた。'}, {who: T_NG, say: '記憶で書いた。'}], caption: '二人とも仕様からずれた。向きは同じ。' },
-                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: STILL_BAD}], caption: '同じ方向にずれただけ。この緑にも意味は無い。' } ] },
+                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, note: WANTED, label: STILL_BAD}], caption: '同じ方向にずれただけ。この緑にも意味は無い。' } ] },
                   { lamp: 'red', title: '別方向なら赤', panels: [
                     RULE_WRONG,
                     { h: '実装とテスト', lines: [{who: P_NG, say: '記憶で書いた。'}, {who: T_NG, say: '記憶で書いた。'}], caption: '二人とも仕様からずれた。向きは別々。' },
                     { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: O_NG, say: '仕様に合わせて直せ。'}], caption: '参照点が誤っている以上、どちらを直しても正しくはならない。' },
-                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: ASTRAY}], caption: '誤オラクルに合わせて直しただけ。' } ] } ],
+                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, note: WANTED, label: ASTRAY}], caption: '誤オラクルに合わせて直しただけ。' } ] } ],
                 exit: 'オラクルを直すまで、ここでは何も推論できない。' }
             ],
             absent: [ // 不在オラクル(表示オプション)
@@ -381,7 +387,7 @@
                 panels: [
                   RULE_ABSENT,
                   { h: '実装とテスト', lines: [{who: P_OK, say: 'total >= 10000 と読んだ。'}, {who: T_OK, say: '10,000 円は無料、と読んだ。'}], caption: '二人とも同じ読みを選んだ。' },
-                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: 'お客様は喜んでいるが、それが正しいルールかは誰も決めていない。二人の読みが一致しただけ。同じ訓練分布、同じ推測。' } ],
+                  { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_OK, say: ARRIVED, label: HAPPY}], caption: 'お客様は喜んでいるが、それが正しいルールかは誰も決めていない。二人の読みが一致しただけ。同じ訓練分布、同じ推測。' } ],
                 exit: '「独立したテスター」の実験が測っているのはこの緑。解釈の一致であって、正しさの証拠ではない。' },
               null,
               null,
@@ -390,12 +396,12 @@
                   { lamp: 'green', title: '同一解釈者なら緑', panels: [
                     RULE_ABSENT,
                     { h: '同一解釈者ムーブ', lines: [{who: P_NG, say: '一つのモデルがコードを書く。> 10000 と読んだ。'}, {who: T_NG, say: '同じモデルがテストも書く。同じく > 10000。'}], caption: '同じ書き手、同じ読み。曖昧さは決着せず、一つの読みに畳まれる。' },
-                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: '1 万円ちょうどなのに送料…', label: STILL_BAD}], caption: '誰も聞かなかった。推測がコードとテストの両方に焼き込まれる。' } ] },
+                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, note: WANTED, label: STILL_BAD}], caption: '誰も聞かなかった。推測がコードとテストの両方に焼き込まれる。' } ] },
                   { lamp: 'red', title: '別々の読み違いなら赤', panels: [
                     RULE_ABSENT,
                     { h: '別々の読み', lines: [{who: P_NG, say: '> 10000 と読んだ。'}, {who: T_NG, say: '>= 10000 と読んだ。'}], caption: '書き手が別で、読みも分かれた。' },
                     { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: O_AB, say: 'どっちが正しいの? 決めてなかった…', think: true}], caption: '赤は欠陥ではなく、曖昧さの露出。オーナーへの質問になる。' },
-                    { h: '結果', lines: [{who: O_OK, say: '10,000 円ちょうども無料にする、と決めた。', label: GOOD}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: '決まった時点で、正オラクルの行に入る。' } ] } ],
+                    { h: '結果', lines: [{who: O_OK, say: '合計 {>= 10,000 円}なら送料無料、と決めた。', label: GOOD}, {who: CU_OK, say: ARRIVED, note: AS_WANTED, label: HAPPY}], caption: '決まった時点で、正オラクルの行に入る。' } ] } ],
                 exit: '曖昧なスタートから、同一解釈者ムーブで緑に着地する(別々の読み違いなら赤)。一つのモデルが実装とテストを書くと、緑側に落ちる確率が最も高い。結果表なら「10,000 → 有料」の行がそのまま出て、オーナーに「これでいいか」と聞ける。推測が行として露出し、裁定される。' }
             ]
         };
@@ -542,6 +548,13 @@
         });
 
         // ---------- マンガ ----------
+        // {…} の部分を下線付きにして入れる
+        function putText(el, text) {
+            text.split(/\{(.+?)\}/).forEach((t, i) => {
+                if (i % 2) { const u = document.createElement('u'); u.className = 'op'; u.textContent = t; el.appendChild(u); }
+                else if (t) el.appendChild(document.createTextNode(t));
+            });
+        }
         function renderPanel(p, numberText) {
             const el = document.createElement('div'); el.className = 'panel';
             const n = document.createElement('div'); n.className = 'num'; n.textContent = numberText + ' · ' + p.h; el.appendChild(n);
@@ -550,10 +563,11 @@
                 const st = document.createElement('div'); st.className = 'stage'; st.innerHTML = figureSvg([l.who]); row.appendChild(st);
                 const say = document.createElement('div'); say.className = 'say';
                 if (l.label) { const ch = document.createElement('span'); ch.className = 'chip ' + l.label.kind; ch.textContent = l.label.text; if (l.label.fire) { const fl = document.createElement('span'); fl.className = 'fl'; fl.textContent = l.label.fire; ch.appendChild(fl); } say.appendChild(ch); }
-                const bb = document.createElement('div'); bb.className = 'bubble' + (l.think ? ' think' : ''); bb.textContent = l.say; say.appendChild(bb);
+                const bb = document.createElement('div'); bb.className = 'bubble' + (l.think ? ' think' : ''); putText(bb, l.say); say.appendChild(bb);
                 row.appendChild(say);
                 el.appendChild(row);
             });
+            p.lines.filter(l => l.note).forEach(l => { const nt = document.createElement('div'); nt.className = 'note'; putText(nt, '※ ' + l.note); el.appendChild(nt); });
             if (p.caption) { const cp = document.createElement('div'); cp.className = 'caption'; cp.textContent = p.caption; el.appendChild(cp); }
             return el;
         }
