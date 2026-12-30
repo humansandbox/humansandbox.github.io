@@ -151,15 +151,18 @@
         .chip.good { background: #ffe3e8; color: #c92a2a; border: 1px solid #f5b5c0; }
         .chip.bad { background: #3b1d5e; color: #ffe600; border: 1px solid #1c0c33; }
         .caption { font-size: 0.78rem; color: #495057; line-height: 1.5; margin-top: auto; padding-top: 6px; }
-        /* 途中から左右に分裂する(赤になる場合 / 緑になる場合) */
-        .split { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
-        .branch { border: 2px dashed #212529; padding: 8px 10px 10px; background: #f8f9fa; min-width: 0; display: flex; flex-direction: column; }
-        .branch-head { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.9rem; margin: 0 0 6px; }
-        .branch .panels { flex: 1; }
-        .has-split .line .stage svg { height: 88px; }
-        .has-split .line { grid-template-columns: 46px minmax(0, 1fr); margin: 2px 0; }
-        @media (max-width: 1000px) { .panels { grid-template-columns: repeat(min(2, var(--n, 2)), minmax(0, 1fr)); } .panels:not(.branch .panels) > .panel:last-child:nth-child(odd) { grid-column: 1 / -1; } }
-        @media (max-width: 620px) { .panels, .split { grid-template-columns: minmax(0, 1fr); } .line .stage svg { height: 100px; } .comic-body { padding: 10px; } }
+        /* 道が分かれる象限のタブ。切り替えてもダイアログの大きさが変わらないよう、両方を同じ場所に重ねておく */
+        .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -44px 0 0; }
+        .tabs[hidden] { display: none; }
+        .tabs button { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid #adb5bd; border-radius: 6px; background: #f8f9fa; padding: 5px 14px; font: inherit; font-size: 0.9rem; font-weight: 700; color: #495057; cursor: pointer; }
+        .tabs button:hover { border-color: #212529; }
+        .tabs button[aria-selected=true] { background: #212529; border-color: #212529; color: #fff; }
+        .tabs button:focus-visible { outline: 2px solid #212529; outline-offset: 2px; }
+        .panes { display: grid; }
+        .panes > .panels { grid-area: 1 / 1; min-width: 0; }
+        .panes > .off { visibility: hidden; }
+        @media (max-width: 1000px) { .panels { grid-template-columns: repeat(min(2, var(--n, 2)), minmax(0, 1fr)); } .panels > .panel:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+        @media (max-width: 620px) { .panels { grid-template-columns: minmax(0, 1fr); } .panes > .off { display: none; } .line .stage svg { height: 100px; } .comic-body { padding: 10px; } }
         .exit { font-size: 0.88rem; margin-top: 12px; padding: 6px 10px; background: #f1f3f5; border-left: 4px solid #212529; line-height: 1.5; }
     </style>
 </head>
@@ -223,10 +226,11 @@
                     <span class="comic-title" id="comic-title"></span>
                 </div>
                 <div class="comic-sub" id="comic-sub"></div>
+                <div class="tabs" id="comic-tabs" role="tablist" aria-label="道の分かれ方" hidden></div>
                 <button type="button" class="comic-x" id="comic-x" aria-label="閉じる" title="閉じる">✕</button>
             </div>
             <div class="comic-body" id="comic-body">
-                <div class="panels" id="panels"></div>
+                <div class="panes" id="panes"></div>
                 <div class="exit" id="comic-exit"></div>
             </div>
         </dialog>
@@ -252,7 +256,7 @@
                 通販サイトの送料ルール。シーンの中では、本当の業務ルールは<b>「10,000円以上で送料無料」</b>である。
                 オラクルはルールをチームに伝えるオーナー(赤紫)、プロダクションは開発者(青)のコード、テストはテスター(橙)が書く、10,000 円ちょうどの注文に対する検証。
                 ランプは CI の結果。象限ごとに変わるのは、誰が間違っているかと、ランプがそれを教えてくれるかどうかである。
-                最後のコマのお客様が笑顔なら HAPPY、そうでなければ「さらに迷走へ」か「悪いまま」。
+                最後のコマのお客様が笑顔なら HAPPY、そうでなければ「さらに迷走へ」か「UATなどで・・🔥」。
             </p>
             <p class="header-sub">
                 出典: StrictDev 用語集「テスト12象限」、GRAND INQ 27584・27576・27587。
@@ -286,7 +290,7 @@
         // 登場人物: O=オーナー(オラクル) P=開発者(プロダクション) T=テスター CI=ランプ CUST=お客様
         // コマ: { h:見出し, lines:[{who:{r,s}, say:'…', think?, label?}], caption }
         //   1行 = 話者1人 + その発言。話者が複数なら縦に並ぶ。label は発言の上に出る印(GOOD=薄ピンク / HAPPY=薄ピンク / ASTRAY・STILL_BAD=ばいきんまん色)
-        // 分裂: { split:[ {lamp:'red', title:'…', panels:[…]}, {lamp:'green', title:'…', panels:[…]} ] } — 左右2列になる
+        // 道が分かれる象限は panels の代わりに tabs:[ {lamp, title, panels:[…]}, … ] を持つ。先頭のタブ(同方向 = 緑)を最初に出す
         const O_OK = {r:'O', s:'ok'}, O_NG = {r:'O', s:'ng'}, O_AB = {r:'O', s:'absent'};
         const P_OK = {r:'P', s:'ok'}, P_NG = {r:'P', s:'ng'}, T_OK = {r:'T', s:'ok'}, T_NG = {r:'T', s:'ng'};
         const CI_G = {r:'CI', s:'green'}, CI_R = {r:'CI', s:'red'};
@@ -294,7 +298,7 @@
         const GOOD = {text: '良い気づきから良い方へ！', kind: 'good'};
         const HAPPY = {text: 'HAPPY', kind: 'good'};
         const ASTRAY = {text: 'さらに迷走へ', kind: 'bad'};
-        const STILL_BAD = {text: '悪いまま', kind: 'bad'};
+        const STILL_BAD = {text: 'UATなどで・・🔥', kind: 'bad'};
 
         const RULE_OK     = { h: 'ルール', lines: [{who: O_OK, say: '10,000 円以上で送料無料です。'}], caption: 'ルールは正しく伝わっている。' };
         const RULE_WRONG  = { h: 'ルール', lines: [{who: O_NG, say: '合計が 10,000 円を超えたら送料無料です。'}], caption: 'オーナーの記憶違い。本当のルールは「10,000 円以上」。' };
@@ -324,15 +328,16 @@
                   { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: 'テストの教科書的な物語。' } ],
                 exit: 'テストが本来の職務を果たす唯一の象限。8 つのうちの 1 つ(不在の行を含めても 12 のうちの 1 つ)にすぎない。' },
               { name: '', tag: '盲点２位！ もし緑(同一解釈者による)として出てしまったら', lamp: 'mixed',
-                panels: [
-                  RULE_OK,
-                  { h: '実装とテスト', lines: [{who: P_NG, say: 'total > 10000 なら無料(境界を一つ間違えた)。'}, {who: T_NG, say: 'fee >= 0 を確認(常に真)。または同じ読み違いで、10,000 円は有料、と書く。'}], caption: '両方が誤っている。向きが違うか、同じか。' },
-                  { split: [
-                    { lamp: 'red', title: '別方向なら赤', panels: [
-                      { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: T_NG, say: 'テストは 10,000 円が無料と言っている。'}, {who: P_NG, say: 'コードは有料にしている。'}], caption: '向きが違えば赤が立ち、どちらかが疑われる。' },
-                      { h: '結果', lines: [{who: P_OK, say: '見直して両方直した。', label: GOOD}, {who: CI_G, say: '緑。'}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: '赤が出れば気づける。' } ] },
-                    { lamp: 'green', title: '同方向なら緑(同一解釈者)', panels: [
-                      { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: STILL_BAD}], caption: '欠陥にも関わらず緑。誰も気づかない。' } ] } ] } ],
+                tabs: [
+                  { lamp: 'green', title: '同方向なら緑(同一解釈者)', panels: [
+                    RULE_OK,
+                    { h: '実装とテスト', lines: [{who: P_NG, say: 'total > 10000 なら無料(境界を一つ間違えた)。'}, {who: T_NG, say: '同じ読み違いで、10,000 円は有料、と書く。'}], caption: '両方が同じ向きに誤っている。fee >= 0 のような常に真のテストでも、同じく緑になる。' },
+                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: STILL_BAD}], caption: '欠陥にも関わらず緑。誰も気づかない。' } ] },
+                  { lamp: 'red', title: '別方向なら赤', panels: [
+                    RULE_OK,
+                    { h: '実装とテスト', lines: [{who: P_NG, say: 'total > 10000 なら無料(境界を一つ間違えた)。'}, {who: T_NG, say: '9,999 円も無料、と書いてしまった。'}], caption: '両方が誤っているが、向きが違う。' },
+                    { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: T_NG, say: 'テストは 9,999 円でも無料と言っている。'}, {who: P_NG, say: 'コードは有料にしている。'}], caption: '向きが違えば赤が立ち、どちらかが疑われる。' },
+                    { h: '結果', lines: [{who: P_OK, say: '見直して両方直した。', label: GOOD}, {who: CI_G, say: '緑。'}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: '赤が出れば気づける。' } ] } ],
                 exit: '同方向の誤りは緑、別方向なら赤。緑のまま残る側が盲点２位で、通常のテスト工程からは見えない。' }
             ],
             wrong: [ // 誤オラクル
@@ -358,15 +363,16 @@
                   { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: ASTRAY}], caption: '検出は機能し、コードを真実から遠ざけた。' } ],
                 exit: '検出と正しさは別のもの。テストが完璧に働いて、製品が悪くなる象限。' },
               { name: '雑音', lamp: 'mixed',
-                panels: [
-                  RULE_WRONG,
-                  { h: '実装とテスト', lines: [{who: P_NG, say: '記憶で書いた。'}, {who: T_NG, say: '記憶で書いた。'}], caption: '二人とも仕様からずれた。向きが違うか、同じか。' },
-                  { split: [
-                    { lamp: 'red', title: '別方向なら赤', panels: [
-                      { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: O_NG, say: '仕様に合わせて直せ。'}], caption: '参照点が誤っている以上、どちらを直しても正しくはならない。' },
-                      { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: ASTRAY}], caption: '誤オラクルに合わせて直しただけ。' } ] },
-                    { lamp: 'green', title: '同方向なら緑', panels: [
-                      { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: STILL_BAD}], caption: '同じ方向にずれただけ。この緑にも意味は無い。' } ] } ] } ],
+                tabs: [
+                  { lamp: 'green', title: '同方向なら緑', panels: [
+                    RULE_WRONG,
+                    { h: '実装とテスト', lines: [{who: P_NG, say: '記憶で書いた。'}, {who: T_NG, say: '記憶で書いた。'}], caption: '二人とも仕様からずれた。向きは同じ。' },
+                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: STILL_BAD}], caption: '同じ方向にずれただけ。この緑にも意味は無い。' } ] },
+                  { lamp: 'red', title: '別方向なら赤', panels: [
+                    RULE_WRONG,
+                    { h: '実装とテスト', lines: [{who: P_NG, say: '記憶で書いた。'}, {who: T_NG, say: '記憶で書いた。'}], caption: '二人とも仕様からずれた。向きは別々。' },
+                    { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: O_NG, say: '仕様に合わせて直せ。'}], caption: '参照点が誤っている以上、どちらを直しても正しくはならない。' },
+                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: CHARGED, label: ASTRAY}], caption: '誤オラクルに合わせて直しただけ。' } ] } ],
                 exit: 'オラクルを直すまで、ここでは何も推論できない。' }
             ],
             absent: [ // 不在オラクル(表示オプション)
@@ -379,15 +385,16 @@
               null,
               null,
               { name: '曖昧なスタートから同一解釈者ムーブ → 緑', lamp: 'mixed',
-                panels: [
-                  RULE_ABSENT,
-                  { h: '同一解釈者ムーブ', lines: [{who: P_NG, say: '一つのモデルがコードを書く。> 10000 と読んだ。'}, {who: T_NG, say: '同じモデルがテストも書く。同じく > 10000。'}], caption: '同じ書き手、同じ読み。曖昧さは決着せず、一つの読みに畳まれる。' },
-                  { split: [
-                    { lamp: 'red', title: '別々の読み違いなら赤', panels: [
-                      { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: O_AB, say: 'どっちが正しいの? 決めてなかった…', think: true}], caption: '赤は欠陥ではなく、曖昧さの露出。オーナーへの質問になる。' },
-                      { h: '結果', lines: [{who: O_OK, say: '10,000 円ちょうども無料にする、と決めた。', label: GOOD}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: '決まった時点で、正オラクルの行に入る。' } ] },
-                    { lamp: 'green', title: '同一解釈者なら緑', panels: [
-                      { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: '1 万円ちょうどなのに送料…', label: STILL_BAD}], caption: '誰も聞かなかった。推測がコードとテストの両方に焼き込まれる。' } ] } ] } ],
+                tabs: [
+                  { lamp: 'green', title: '同一解釈者なら緑', panels: [
+                    RULE_ABSENT,
+                    { h: '同一解釈者ムーブ', lines: [{who: P_NG, say: '一つのモデルがコードを書く。> 10000 と読んだ。'}, {who: T_NG, say: '同じモデルがテストも書く。同じく > 10000。'}], caption: '同じ書き手、同じ読み。曖昧さは決着せず、一つの読みに畳まれる。' },
+                    { h: '結果', lines: [{who: CI_G, say: '緑。'}, {who: CU_NG, say: '1 万円ちょうどなのに送料…', label: STILL_BAD}], caption: '誰も聞かなかった。推測がコードとテストの両方に焼き込まれる。' } ] },
+                  { lamp: 'red', title: '別々の読み違いなら赤', panels: [
+                    RULE_ABSENT,
+                    { h: '別々の読み', lines: [{who: P_NG, say: '> 10000 と読んだ。'}, {who: T_NG, say: '>= 10000 と読んだ。'}], caption: '書き手が別で、読みも分かれた。' },
+                    { h: '赤', lines: [{who: CI_R, say: '赤。'}, {who: O_AB, say: 'どっちが正しいの? 決めてなかった…', think: true}], caption: '赤は欠陥ではなく、曖昧さの露出。オーナーへの質問になる。' },
+                    { h: '結果', lines: [{who: O_OK, say: '10,000 円ちょうども無料にする、と決めた。', label: GOOD}, {who: CU_OK, say: '送料無料で届いた。', label: HAPPY}], caption: '決まった時点で、正オラクルの行に入る。' } ] } ],
                 exit: '曖昧なスタートから、同一解釈者ムーブで緑に着地する(別々の読み違いなら赤)。一つのモデルが実装とテストを書くと、緑側に落ちる確率が最も高い。結果表なら「10,000 → 有料」の行がそのまま出て、オーナーに「これでいいか」と聞ける。推測が行として露出し、裁定される。' }
             ]
         };
@@ -550,10 +557,6 @@
             return el;
         }
 
-        function countPanels(panels) {
-            return panels.reduce((n, p) => n + (p.split ? Math.max(...p.split.map(b => b.panels.length)) : 1), 0);
-        }
-
         function show(ri, ci) {
             const sc = SCENES[ri][ci];
             if (!sc) return;
@@ -561,34 +564,34 @@
             const dd = document.getElementById('comic-dots'); dd.replaceChildren();
             dd.appendChild(dot('O', r.o)); dd.appendChild(dot('P', c.p)); dd.appendChild(dot('T', c.t));
             document.getElementById('comic-title').textContent = sc.name || sc.tag;
-            document.getElementById('comic-sub').textContent = r.label + ' · ' + c.label + '(' + countPanels(sc.panels) + 'コマ)';
-            const ps = document.getElementById('panels'); ps.replaceChildren();
-            const before = sc.panels.filter(p => !p.split).length; // 分裂する前のコマ数
-            ps.style.setProperty('--n', before);
-            ps.classList.toggle('has-split', before < sc.panels.length);
-            let no = 0;
-            sc.panels.forEach(p => {
-                if (p.split) {
-                    // ここから左右に分裂: 各列は同じコマ番号から数える。列の幅はコマの数に合わせる
-                    const start = no;
-                    const wrap = document.createElement('div'); wrap.className = 'split';
-                    let maxLen = 0;
-                    p.split.forEach(br => {
-                        const col = document.createElement('div'); col.className = 'branch';
-                        const hd = document.createElement('div'); hd.className = 'branch-head';
-                        hd.appendChild(lampEl(br.lamp)); hd.appendChild(document.createTextNode(br.title)); col.appendChild(hd);
-                        const row = document.createElement('div'); row.className = 'panels'; row.style.setProperty('--n', br.panels.length);
-                        br.panels.forEach((q, k) => row.appendChild(renderPanel(q, String(start + k + 1)))); col.appendChild(row);
-                        maxLen = Math.max(maxLen, br.panels.length);
-                        wrap.appendChild(col);
-                    });
-                    ps.appendChild(wrap);
-                    no = start + maxLen;
-                } else {
-                    no++;
-                    ps.appendChild(renderPanel(p, String(no)));
-                }
+            const tabs = sc.tabs || [{ panels: sc.panels }];
+            const panes = document.getElementById('panes'), bar = document.getElementById('comic-tabs');
+            panes.replaceChildren(); bar.replaceChildren(); bar.hidden = !sc.tabs;
+            const pick = (n, focus) => {
+                [...panes.children].forEach((el, i) => el.classList.toggle('off', i !== n));
+                [...bar.children].forEach((b, i) => { b.setAttribute('aria-selected', String(i === n)); b.tabIndex = i === n ? 0 : -1; });
+                if (focus) bar.children[n].focus();
+                document.getElementById('comic-sub').textContent = r.label + ' · ' + c.label + '(' + tabs[n].panels.length + 'コマ)';
+                document.getElementById('comic-body').scrollTop = 0;
+            };
+            tabs.forEach((t, i) => {
+                const pane = document.createElement('div'); pane.className = 'panels'; pane.id = 'pane' + i;
+                pane.style.setProperty('--n', t.panels.length);
+                t.panels.forEach((p, k) => pane.appendChild(renderPanel(p, String(k + 1))));
+                panes.appendChild(pane);
+                if (!sc.tabs) return;
+                pane.setAttribute('role', 'tabpanel'); pane.setAttribute('aria-labelledby', 'tab' + i);
+                const b = document.createElement('button');
+                b.type = 'button'; b.id = 'tab' + i; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', pane.id);
+                b.appendChild(lampEl(t.lamp)); b.appendChild(document.createTextNode(t.title));
+                b.addEventListener('click', () => pick(i));
+                b.addEventListener('keydown', e => {
+                    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+                    if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); }
+                });
+                bar.appendChild(b);
             });
+            pick(0);
             document.getElementById('comic-exit').textContent = sc.exit;
             if (!comic.open) comic.showModal();
             document.body.classList.add('pop');
