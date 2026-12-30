@@ -26,7 +26,7 @@
 
         /* ---- toggle ---- */
         .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 8px; padding-left: 52px; min-height: 40px; }
-        .switches { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+        .switches { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
         .hint { font-size: 0.85rem; color: #495057; }
         .switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; user-select: none; }
         .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
@@ -77,11 +77,20 @@
         .cell.unthinkable:hover { background: #000; border-color: #000; box-shadow: none; }
         .corner { background: #f8f9fa; border: 1px solid #dee2e6; font-size: 0.74rem; color: #6c757d; padding: 6px 8px; display: flex; align-items: center; }
         /* 「LLMによる中央４象限の消滅」: 中央の4象限を暗転させ、その上に解説をかぶせる */
-        .cell.mid > * { transition: opacity 0.5s; }
-        .cell.mid { transition: background 0.5s, border-color 0.5s; }
-        .quad.llm .cell.mid { background: #05070a; border-color: #05070a; box-shadow: none; }
-        .quad.llm .cell.mid > * { opacity: 0.13; }
-        .quad.llm .cell.mid:focus-visible { box-shadow: inset 0 0 0 3px #adb5bd; }
+        .cell > * { transition: opacity 0.5s; }
+        .cell.mid, .quad.royal .cell { transition: background 0.5s, border-color 0.5s; }
+        .quad.llm .cell.mid, .quad.royal .cell:not(.keep) { background: #05070a; border-color: #05070a; box-shadow: none; }
+        .quad.llm .cell.mid > *, .quad.royal .cell:not(.keep) > * { opacity: 0.13; }
+        .quad.llm .cell.mid:focus-visible, .quad.royal .cell:not(.keep):focus-visible { box-shadow: inset 0 0 0 3px #adb5bd; }
+        /* 「テストの王道パターン」: 1と3だけを残し、3から1へ伸びる緑の矢印をのせる。位置は drawRoyal() が決める */
+        .royal-arrow { position: absolute; z-index: 2; pointer-events: none; overflow: visible; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45)); animation: royal-in 1.1s 0.35s ease-out both; }
+        .royal-arrow.up { animation-name: royal-up; }
+        @keyframes royal-in { from { clip-path: inset(-12px -12px -12px 100%); } to { clip-path: inset(-12px); } }
+        @keyframes royal-up { from { clip-path: inset(100% -12px -12px -12px); } to { clip-path: inset(-12px); } }
+        .cell .no { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; height: 1.5em; padding: 0 0.2em; background: #e9ecef; border-radius: 3px; color: #343a40; font-size: 0.9em; line-height: 1; }
+        .linkbtn { border: 0; background: none; padding: 0; font: inherit; font-size: 0.85rem; color: #1864ab; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .linkbtn:hover { color: #0b3d6b; }
+        .linkbtn:focus-visible { outline: 2px solid #212529; outline-offset: 2px; }
         .llm-pop { position: absolute; inset: 0; grid-column: 3 / 5; grid-row: 2 / 4; display: flex; align-items: center; justify-content: center; padding: 14px; pointer-events: none; z-index: 2; }
         .llm-pop[hidden] { display: none; }
         .llm-card { position: relative; pointer-events: auto; width: min(100%, 540px); background: #fff; border: 2px solid #212529; border-radius: 6px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); padding: 18px 22px 20px; animation: llm-in 0.35s 0.25s both; }
@@ -97,7 +106,7 @@
         .llm-nav button.back { background: #fff; color: #212529; }
         .llm-nav button:focus-visible { outline: 2px solid #212529; outline-offset: 2px; }
         @keyframes llm-in { from { opacity: 0; transform: translateY(10px); } }
-        @media (prefers-reduced-motion: reduce) { .cell.mid, .cell.mid > * { transition: none; } .llm-card { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .cell, .cell > *, .quad.royal .cell { transition: none; } .llm-card, .royal-arrow { animation: none; } }
         @media (max-width: 1100px) {
             .quad { grid-template-columns: 96px repeat(4, minmax(0, 1fr)); gap: 4px; }
             .quad .hd { font-size: 0.82rem; padding: 6px 8px; }
@@ -144,7 +153,8 @@
             .screen { padding-top: 8px; }
             .toolbar { padding-left: 54px; gap: 2px 10px; margin-bottom: 6px; }
             .hint { font-size: 0.72rem; }
-            .toolbar .switch { font-size: 0.76rem; }
+            .toolbar .switch, .linkbtn { font-size: 0.76rem; }
+            .switches { gap: 4px 12px; }
             .legend { order: 3; margin: 10px 0 0; }
             .quad { grid-template-rows: auto repeat(4, auto); }
             .quad .rh { flex-direction: row; align-items: center; justify-content: flex-start; }
@@ -152,6 +162,25 @@
             .cell { gap: 3px; }
             .cell .figs { min-height: 56px; }
         }
+
+        /* ---- これからのLLM計測 ---- */
+        .comic.measure { width: min(1000px, calc(100vw - 24px)); font-size: clamp(15px, 0.6vw + 11px, 19px); }
+        .m-lead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2em; align-items: center; margin-bottom: 1em; }
+        .m-map { display: grid; grid-template-columns: repeat(4, 2em); gap: 3px; }
+        .m-map span { display: flex; align-items: center; justify-content: center; height: 2em; border: 1.5px solid #adb5bd; background: #fff; color: #495057; font-weight: 700; }
+        .m-map span.on { background: #0b7285; border-color: #0b7285; color: #fff; }
+        .m-lead p { margin: 0; font-size: 1.12em; font-weight: 700; line-height: 1.5; }
+        .m-row { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 0.9em; align-items: center; }
+        .m-row .k { white-space: nowrap; font-weight: 700; text-align: right; font-size: 1.05em; }
+        .m-row .track { height: 2em; background: #e9ecef; border-radius: 0 4px 4px 0; }
+        .m-row .bar { height: 100%; background: #0b7285; border-radius: 0 4px 4px 0; }
+        .m-row .say { grid-column: 2; justify-self: start; position: relative; margin-top: -0.25em; border: 1.5px solid #212529; border-radius: 0.5em; padding: 0.3em 0.8em; font-weight: 700; line-height: 1.45; background: #fff; }
+        .m-row .say::before { content: ""; position: absolute; left: 1.4em; top: -8px; border: 7px solid transparent; border-bottom-color: #212529; border-top: 0; }
+        .m-row .say::after { content: ""; position: absolute; left: calc(1.4em + 1.5px); top: -5.5px; border: 5.5px solid transparent; border-bottom-color: #fff; border-top: 0; }
+        .m-next { width: 6em; text-align: right; padding: 0.15em 2em 0.15em 0; color: #495057; font-size: 1.2em; line-height: 1.2; box-sizing: border-box; }
+        .m-end { margin-top: 1.1em; padding: 0.5em 0.8em; background: #f1f3f5; border-left: 4px solid #212529; font-size: 1.12em; font-weight: 700; line-height: 1.55; }
+        .m-note { margin: 0.6em 0 0; font-size: 0.85em; color: #6c757d; }
+        @media (max-width: 620px) { .m-lead { grid-template-columns: minmax(0, 1fr); gap: 0.7em; } .m-row { grid-template-columns: 5.4em minmax(0, 1fr); gap: 0.6em; } .m-next { width: 5.4em; } }
 
         /* ---- comic ----
            文字・人物・余白はすべて em で決め、.comic の font-size(= せりふの大きさ)に合わせて伸び縮みさせる。
@@ -245,7 +274,9 @@
                 <span class="header-title">テスト<span id="qcount">8</span>象限</span>
                 <span class="hint">象限をクリックすると、その象限の業務シーンがマンガで開く。</span>
                 <div class="switches">
+                    <label class="switch"><input type="checkbox" id="royal-toggle"><span class="track"></span>テストの王道パターン</label>
                     <label class="switch"><input type="checkbox" id="llm-toggle"><span class="track"></span>LLMによる中央４象限の消滅</label>
+                    <button type="button" class="linkbtn" id="measure-open" aria-haspopup="dialog">これからのLLM計測</button>
                     <label class="switch"><input type="checkbox" id="absent-toggle"><span class="track"></span>不在オラクルの行を表示する(12象限)</label>
                 </div>
             </div>
@@ -277,6 +308,27 @@
             <div class="comic-body" id="comic-body">
                 <div class="panes" id="panes"></div>
                 <div class="exit" id="comic-exit"></div>
+            </div>
+        </dialog>
+
+        <dialog class="comic measure" id="measure" aria-labelledby="measure-title">
+            <div class="comic-top">
+                <span class="comic-title" id="measure-title">これからのLLM計測</span>
+                <button type="button" class="comic-x" id="measure-x" aria-label="閉じる" title="閉じる">✕</button>
+            </div>
+            <div class="comic-body">
+                <div class="m-lead">
+                    <div class="m-map" aria-hidden="true"><span>1</span><span class="on">2</span><span class="on">3</span><span class="on">4</span><span>5</span><span class="on">6</span><span class="on">7</span><span class="on">8</span></div>
+                    <p>プロジェクトの稼働中に、2, 3, 4, 6, 7, 8 象限に時間を割いている度合い</p>
+                </div>
+                <div class="m-row"><div class="k">多い</div><div class="track"><div class="bar" style="width: 82%"></div></div>
+                    <div class="say">人間が過去の方式に引っ張られている</div></div>
+                <div class="m-next" aria-hidden="true">↓</div>
+                <div class="m-row"><div class="k">中くらい</div><div class="track"><div class="bar" style="width: 42%"></div></div></div>
+                <div class="m-next" aria-hidden="true">↓</div>
+                <div class="m-row"><div class="k">ゼロに近い</div><div class="track"><div class="bar" style="width: 3%"></div></div></div>
+                <div class="m-end">「多い → 中くらい → ゼロに近い」という変遷が、AI駆動開発の定量指標となる。</div>
+                <p class="m-note">※ 薄い帯の全体がプロジェクトの稼働時間。棒の長さはイメージで、実測値ではない。</p>
             </div>
         </dialog>
 
@@ -559,9 +611,59 @@
         llmBack.addEventListener('click', () => { turnLlm(llmPage - 1); if (llmPage === 0) llmNext.focus(); });
         // 開くときは、いつも1ページ目から
         const setLlm = open => { quad.classList.toggle('llm', llmToggle.checked); llmPop.hidden = !(llmToggle.checked && open); if (open) turnLlm(0); };
-        llmToggle.addEventListener('change', () => setLlm(true));
+        llmToggle.addEventListener('change', () => { if (llmToggle.checked) setRoyal(false); setLlm(true); });
+
+        // テストの王道パターン: 3(赤で欠陥が見つかる)から 1(あるべき状態)へ。上の「消滅」とは同時に使わない
+        const royalToggle = document.getElementById('royal-toggle');
+        royalToggle.checked = false;
+        const SVGNS = 'http://www.w3.org/2000/svg';
+        const royalArrow = document.createElementNS(SVGNS, 'svg'); royalArrow.setAttribute('aria-hidden', 'true');
+        royalArrow.setAttribute('class', 'royal-arrow');   // 先に付けておかないと、測るときに表のマスの一つとして場所を取る
+        const royalPoly = document.createElementNS(SVGNS, 'polygon'); royalArrow.appendChild(royalPoly);
+        [['fill', '#2f9e44'], ['stroke', '#fff'], ['stroke-width', '3'], ['stroke-linejoin', 'round']].forEach(([k, v]) => royalPoly.setAttribute(k, v));
+        function drawRoyal() {
+            royalArrow.style.display = royalToggle.checked ? '' : 'none';
+            if (!royalToggle.checked) return;
+            const q = quad.getBoundingClientRect(), [one, three] = [...quad.querySelectorAll('.keep')];
+            const a = one.getBoundingClientRect(), b = three.getBoundingClientRect();
+            const up = b.top > a.bottom - 1;             // 縦長の画面では、3 は 1 の下にある
+            const head = up ? 28 : 46, shaft = up ? 11 : 19, tip = up ? 22 : 36;
+            let from, to, mid;
+            if (up) {
+                from = three.querySelector('.name').getBoundingClientRect().top - 2; to = a.bottom - a.height * 0.3; mid = a.left + a.width * 0.9;
+            } else {
+                from = b.left + b.width * 0.42; to = a.right - a.width * 0.42;
+                // 象限の名前と人物の頭の間を通す
+                const fig = one.querySelector('.figs').getBoundingClientRect();
+                const figTop = fig.bottom - 107 * Math.min(fig.width / 150, fig.height / 107);
+                const nameEnd = Math.max(...[one, three].map(c => c.querySelector('.name').getBoundingClientRect().bottom));
+                mid = Math.max((nameEnd + figTop) / 2 + 2, nameEnd + shaft / 2 + 2);
+            }
+            const len = from - to, c = head / 2, h = shaft / 2;
+            const pts = [[0, c], [tip, 0], [tip, c - h], [len, c - h], [len, c + h], [tip, c + h], [tip, head]];
+            royalPoly.setAttribute('points', pts.map(p => (up ? [p[1], p[0]] : p).join(',')).join(' '));
+            const w = up ? head : len, ht = up ? len : head;
+            royalArrow.setAttribute('width', w); royalArrow.setAttribute('height', ht);
+            royalArrow.setAttribute('class', 'royal-arrow' + (up ? ' up' : ''));
+            royalArrow.style.left = (up ? mid - c : to) - q.left + 'px';
+            royalArrow.style.top = (up ? to : mid - c) - q.top + 'px';
+        }
+        const setRoyal = on => { royalToggle.checked = on; quad.classList.toggle('royal', on); drawRoyal(); };
+        royalToggle.addEventListener('change', () => {
+            if (royalToggle.checked && llmToggle.checked) { llmToggle.checked = false; setLlm(false); }
+            setRoyal(royalToggle.checked);
+        });
+        // 表や人物の枠の大きさが変わったら、矢印を引き直す(ウィンドウの変更、文字の読み込み、8と12の切り替え)
+        const royalWatch = new ResizeObserver(drawRoyal);
+
+        // これからのLLM計測
+        const measure = document.getElementById('measure');
+        document.getElementById('measure-open').addEventListener('click', () => { measure.showModal(); document.body.classList.add('pop'); });
+        document.getElementById('measure-x').addEventListener('click', () => measure.close());
+        measure.addEventListener('click', e => { if (e.target === measure) measure.close(); });
+        measure.addEventListener('close', () => document.body.classList.remove('pop'));
         llmPop.querySelector('.comic-x').addEventListener('click', () => { setLlm(false); llmToggle.focus(); });
-        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !comic.open && !llmPop.hidden) setLlm(false); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !comic.open && !measure.open && !llmPop.hidden) setLlm(false); });
 
         function buildGrid() {
             quad.replaceChildren();
@@ -593,10 +695,11 @@
                         return;
                     }
                     const b = document.createElement('button');
-                    b.type = 'button'; b.className = 'cell' + (r.o !== 'absent' && c.p !== c.t ? ' mid' : ''); b.setAttribute('role', 'gridcell');
-                    b.setAttribute('aria-label', r.label + '、' + c.label + ': ' + (sc.name || sc.tag));
+                    b.type = 'button'; b.className = 'cell' + (r.o !== 'absent' && c.p !== c.t ? ' mid' : '') + (r.o === 'ok' && c.t === 'ok' ? ' keep' : ''); b.setAttribute('role', 'gridcell');
+                    b.setAttribute('aria-label', '象限' + (ri * COLS.length + ci + 1) + ': ' + r.label + '、' + c.label + ': ' + (sc.name || sc.tag));
                     b.setAttribute('aria-haspopup', 'dialog');
                     const sg = document.createElement('span'); sg.className = 'signal';
+                    const no = document.createElement('span'); no.className = 'no'; no.textContent = ri * COLS.length + ci + 1; sg.appendChild(no);
                     sg.appendChild(lampEl(sc.lamp)); sg.appendChild(document.createTextNode(sc.lamp === 'mixed' ? '緑 / 赤' : sc.lamp === 'green' ? '緑' : '赤'));
                     b.appendChild(sg);
                     if (sc.name) { const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = sc.name; b.appendChild(nm); }
@@ -608,7 +711,8 @@
                     quad.appendChild(b);
                 });
             });
-            quad.appendChild(llmPop);
+            quad.appendChild(llmPop); quad.appendChild(royalArrow); drawRoyal();
+            royalWatch.disconnect(); royalWatch.observe(quad); quad.querySelectorAll('.keep .figs, .keep .name').forEach(e => royalWatch.observe(e));
             document.getElementById('qcount').textContent = showAbsent ? '12' : '8';
             document.getElementById('legend-absent').hidden = !showAbsent;
             document.getElementById('absent-note').hidden = !showAbsent;
