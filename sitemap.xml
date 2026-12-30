@@ -47,6 +47,11 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://humansandbox.github.io/jungle_gym/</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://humansandbox.github.io/room_runner/</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
