@@ -466,14 +466,14 @@
             }
             const b = BODY[a.r];
             const limb = (d, c = b.c, w = 5.5) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-            // 服(胴)と手足を役の色で塗る。持ち物も役ごとに変える
-            const legs = limb('M16 66 L13 90', b.d, 6) + limb('M24 66 L27 90', b.d, 6);
-            const torso = `<path d="M12 37 h16 q4 0 4.5 4 l1.5 27 h-28 l1.5 -27 q0.5 -4 4.5 -4 z" fill="${b.c}"/>`;
+            // 胴は直角の長方形、脚はまっすぐな2本の長方形。役の色で塗る。持ち物も役ごとに変える
+            const legs = `<path d="M8 66 h10 v26 h-10 z M22 66 h10 v26 h-10 z" fill="${b.d}"/>`;
+            const torso = `<rect x="8" y="36" width="24" height="32" fill="${b.c}"/>`;
             const prop = a.r === 'P'   // ノートパソコン
-                ? limb('M10 42 L6 57', b.d) + limb('M30 42 L34 57', b.d) + '<rect x="8" y="46" width="24" height="15" rx="1.5" fill="#dee2e6" stroke="#212529" stroke-width="1.5"/><path d="M17 50 l-4 3.5 l4 3.5 M23 50 l4 3.5 l-4 3.5" stroke="#212529" stroke-width="1.5" fill="none"/><rect x="3" y="60" width="34" height="4" rx="1" fill="#868e96" stroke="#212529" stroke-width="1"/>'
+                ? limb('M7 40 L5 57', b.d) + limb('M33 40 L35 57', b.d) + '<rect x="8" y="46" width="24" height="15" rx="1.5" fill="#dee2e6" stroke="#212529" stroke-width="1.5"/><path d="M17 50 l-4 3.5 l4 3.5 M23 50 l4 3.5 l-4 3.5" stroke="#212529" stroke-width="1.5" fill="none"/><rect x="3" y="60" width="34" height="4" rx="1" fill="#868e96" stroke="#212529" stroke-width="1"/>'
                 : a.r === 'T'          // 確認表とペン
-                ? '<rect x="16" y="43" width="19" height="22" rx="1.5" fill="#fff" stroke="#212529" stroke-width="1.5"/><path d="M19 49 l2 2 l3 -4 M19 57 l2 2 l3 -4" stroke="#212529" stroke-width="1.5" fill="none"/><path d="M27 49 h5 M27 57 h5" stroke="#868e96" stroke-width="1.5"/>' + limb('M30 42 L37 53 L34 58', b.d) + limb('M10 42 L5 55 L14 56', b.d)
-                : '<path d="M17 37 h6 l-1.6 4 l2.4 11 l-3.8 5 l-3.8 -5 l2.4 -11 z" fill="#fff"/>' + limb('M10 42 L4 58', b.d) + limb('M30 42 L39 33', b.d);   // ネクタイ、片手を上げて伝える
+                ? '<rect x="16" y="43" width="19" height="22" rx="1.5" fill="#fff" stroke="#212529" stroke-width="1.5"/><path d="M19 49 l2 2 l3 -4 M19 57 l2 2 l3 -4" stroke="#212529" stroke-width="1.5" fill="none"/><path d="M27 49 h5 M27 57 h5" stroke="#868e96" stroke-width="1.5"/>' + limb('M33 40 L38 53 L35 58', b.d) + limb('M7 40 L4 55 L14 56', b.d)
+                : '<path d="M13 36 h14 l-7 11 z" fill="#fff"/><path d="M18 37 h4 l-0.8 3 l1.8 12 l-3 4 l-3 -4 l1.8 -12 z" fill="#212529"/>' + limb('M7 40 L5 60', b.d) + limb('M33 41 L41 31', b.d);   // ネクタイ、片手を上げて伝える
             return `<g transform="translate(${x},0)">${legs}${torso}${head}${prop}
                 <text x="20" y="103" text-anchor="middle" font-size="9.5" font-weight="700" fill="${b.d}" ${F}>${b.name}</text></g>`;
         }
