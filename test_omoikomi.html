@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>テスト思い込み — human sandbox</title>
-<meta name="description" content="テストの常識を YES / NO で確かめる質問チャート。答えると解説が出て、そこから次の問いが生まれる。最後に、常識を否定するテーゼが並ぶ。">
+<meta name="description" content="テストの常識を YES / NO で確かめる質問チャート。答えると解説が出て、そこから次の問いが生まれる。テストの思い込みを打破するための９つのキャッチフレーズ付き。">
 <style>
   :root {
     --navy: #14213d;
@@ -514,7 +514,7 @@
     bar.classList.toggle("ready", rest === 0);
     count.textContent = rest ? `残り${rest}問` : `${Object.keys(answered).length}問すべてに回答`;
     go.hidden = rest === 0;
-    see.textContent = rest ? `${THESES.length}のテーゼ` : `${THESES.length}のテーゼを見る`;
+    see.textContent = rest ? `${THESES.length}つのキャッチフレーズ` : `${THESES.length}つのキャッチフレーズを見る`;
     refreshTheses(rest);
     if (!rest) theses.hidden = false;
   }
@@ -543,7 +543,7 @@
     marks.forEach((m, i) => { m.hidden = !THESES[i][3].some(k => answered[k] === false); });
     const marked = marks.some(m => !m.hidden);
     if (rest) {
-      $("score").textContent = `テストの常識に × を付ける、${THESES.length}のテーゼ。`;
+      $("score").textContent = "テストの思い込みを打破するための９つのキャッチフレーズ。";
       $("scoreNote").textContent = `問いはまだ ${rest}問残っています。あなたの答えにもあった常識には、印が付きます。`;
       return;
     }
@@ -551,9 +551,9 @@
       ? `${all.length}問のうち、${miss.length}問が思い込みでした。`
       : `${all.length}問すべてを見抜きました。`;
     $("scoreNote").textContent = marked
-      ? "ここから先は、テストの常識に、1つずつ × を付けていきます。あなたの答えにもあった常識には、印を付けました。"
+      ? "ここから先は、テストの思い込みを打破するための９つのキャッチフレーズです。あなたの答えにもあった常識には、印を付けました。"
       : miss.length
-      ? "ここから先は、テストの常識に、1つずつ × を付けていきます。"
+      ? "ここから先は、テストの思い込みを打破するための９つのキャッチフレーズです。"
       : "それでも、職場ではこの常識が基準になっているかもしれません。1つずつ × を付けていきます。";
   }
 
