@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM時代は「意味判断の場」が形成される — human sandbox</title>
+<meta name="description" content="ITプロジェクトの複雑性を、純技術的問題と意味判断に分けて描いた図解。混在した Bad と、LLM と構造化で分かれた Good を、ボタンで見比べる。">
+<style>
+  :root { --night: #14213d; --paper: #f8f6f1; --mist: #c9d3e6; --pink: #ff6fc0; --sky: #8fb9f2; --green: #5fd08c; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--night); color: var(--paper); font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", sans-serif; line-height: 1.6; }
+  main { max-width: 1500px; margin: 0 auto; padding: 24px 24px 40px; }
+  header { margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 36px; }
+  h1 { font-family: "BIZ UDPMincho", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.3; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 0; list-style: none; font-weight: 700; }
+  .key li::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; background: currentColor; vertical-align: -1px; }
+  .key .mean { color: var(--pink); } .key .tech { color: var(--sky); } .key .cust { color: var(--green); }
+  .key .wrench::before { content: none; }
+  .key .wrench svg { width: 34px; height: 40px; margin: -10px 8px -10px 0; vertical-align: middle; }
+  .bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 14px; border-bottom: 4px solid #d92d3a; }
+  .bar[data-tab="good"] { border-color: #fff; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { min-width: 116px; min-height: 48px; font-size: 1.25rem; border-bottom: 0; border-radius: 3px 3px 0 0; }
+  .tabs #tab-bad[aria-selected="true"] { background: #d92d3a; border-color: #d92d3a; color: #fff; }
+  .tabs #tab-good[aria-selected="true"] { background: #fff; border-color: #fff; color: var(--night); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px 10px; padding-bottom: 8px; }
+  [data-tab="bad"] .tools { visibility: hidden; }
+  .tools button { padding: 0 12px; font-size: .94rem; }
+  h2 { padding: 10px 0; font-size: clamp(1.1rem, 1.8vw, 1.4rem); }
+  .box { background: var(--paper); border: 4px solid var(--mist); overflow-x: auto; }
+  .tag { position: sticky; left: 0; padding: 3px 4px; background: var(--mist); color: var(--night); font-weight: 700; text-align: center; }
+  .box svg { display: block; width: 100%; min-width: 860px; height: auto; }
+  .telop { position: sticky; bottom: 0; margin-top: 14px; min-height: 6.6em; padding: 12px 20px; background: #05080f; border-left: 8px solid #ffc21a; font-size: clamp(1rem, 1.5vw, 1.2rem); font-weight: 700; }
+  .telop p, h1, h2 { text-wrap: balance; word-break: auto-phrase; }
+  .telop b { display: block; color: #ffc21a; }
+  .telop.in > * { animation: telop .3s ease-out; }
+  @keyframes telop { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .telop.in > * { animation: none; } }
+  button { min-height: 44px; padding: 0 18px; font: inherit; font-weight: 700; color: inherit; background: transparent; border: 2px solid var(--mist); border-radius: 3px; cursor: pointer; }
+  button:hover { background: #2a3b60; }
+  button[aria-pressed="true"] { background: #ffc21a; border-color: #ffc21a; color: var(--night); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .pair { display: flex; }
+  .pair button + button { margin-left: -2px; border-radius: 0 3px 3px 0; }
+  .pair button:first-child { border-radius: 3px 0 0 3px; }
+  .pair button[aria-pressed="true"] { background: var(--green); border-color: var(--green); }
+  text { text-anchor: middle; font-weight: 700; }
+  .jp { font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  .code { font-family: Consolas, Menlo, monospace; }
+  .math { font-family: "Cambria Math", Cambria, Georgia, serif; }
+  .defs { position: absolute; width: 0; height: 0; }
+  /* 下の絵の切り替え。LLM はブルドーザーを出すだけで、左右の配置は動かさない */
+  .s-rand, .s-grid, .s-dozer, .s-low, .s-high, .s-free, .s-stuck { display: none; }
+  [data-grid="off"] .s-rand, [data-grid="on"] .s-grid, [data-llm="on"] .s-dozer,
+  [data-stuck="off"] .s-free, [data-stuck="on"] .s-stuck,
+  [data-close="low"] .s-low, [data-close="high"] .s-high { display: inline; }
+  @media (max-width: 1150px) {   /* ボタンがタブの横に並ばない幅 */
+    .bar { border: 0; }
+    .tabs { flex: 1 0 100%; border-bottom: 4px solid #d92d3a; }
+    [data-tab="good"] .tabs { border-color: #fff; }
+    .tools { padding-bottom: 0; }
+    [data-tab="bad"] .tools { display: none; }
+  }
+  @media (max-width: 620px) {
+    main { padding: 20px 14px 32px; }
+    button { padding: 0 12px; }
+    .tabs button { flex: 1; }
+    .telop { min-height: 0; padding: 8px 14px; font-size: .95rem; }
+  }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+    <g id="m1"><g transform="translate(-62 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(62 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-106" y="58" width="212" height="14" rx="3" fill="#8a5a3c"/><path d="M-90 72 V100 M90 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-88.0 -93.0 H-28.0 Q-14.0 -93.0 -14.0 -79.0 V-53.0 Q-14.0 -39.0 -28.0 -39.0 H-44 L-56 -21.0 L-66 -39.0 H-88.0 Q-102.0 -39.0 -102.0 -53.0 V-79.0 Q-102.0 -93.0 -88.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><text class="jp" x="-58" y="-50.16" font-size="44" fill="#b5007d">？</text><path d="M28.0 -93.0 H88.0 Q102.0 -93.0 102.0 -79.0 V-53.0 Q102.0 -39.0 88.0 -39.0 H68 L56 -21.0 L46 -39.0 H28.0 Q14.0 -39.0 14.0 -53.0 V-79.0 Q14.0 -93.0 28.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><text class="jp" x="58" y="-50.16" font-size="44" fill="#b5007d">！</text></g>
+    <g id="m2"><g transform="translate(-72 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(72 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#8e3a6e"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-112" y="58" width="224" height="14" rx="3" fill="#8a5a3c"/><path d="M-96 72 V100 M96 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-90.0 -93.0 H90.0 Q104.0 -93.0 104.0 -79.0 V-53.0 Q104.0 -39.0 90.0 -39.0 H12 L0 -21.0 L-10 -39.0 H-90.0 Q-104.0 -39.0 -104.0 -53.0 V-79.0 Q-104.0 -93.0 -90.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><circle cx="-75.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-50.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-25.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="0.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="25.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="50.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="75.0" cy="-66.0" r="6" fill="#b5007d"/></g>
+    <g id="m3"><g transform="translate(0 22) scale(1.25)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 -58) rotate(8)"><text class="jp" x="0" y="28.08" font-size="78" fill="#b5007d">？</text></g></g>
+    <g id="m4"><g transform="translate(-62 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#8e3a6e"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(62 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-106" y="58" width="212" height="14" rx="3" fill="#8a5a3c"/><path d="M-90 72 V100 M90 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-88.0 -93.0 H-28.0 Q-14.0 -93.0 -14.0 -79.0 V-53.0 Q-14.0 -39.0 -28.0 -39.0 H-44 L-56 -21.0 L-66 -39.0 H-88.0 Q-102.0 -39.0 -102.0 -53.0 V-79.0 Q-102.0 -93.0 -88.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><text class="jp" x="-58" y="-50.88" font-size="42" fill="#b5007d">A</text><path d="M28.0 -93.0 H88.0 Q102.0 -93.0 102.0 -79.0 V-53.0 Q102.0 -39.0 88.0 -39.0 H68 L56 -21.0 L46 -39.0 H28.0 Q14.0 -39.0 14.0 -53.0 V-79.0 Q14.0 -93.0 28.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><text class="jp" x="58" y="-50.88" font-size="42" fill="#b5007d">B</text></g>
+    <g id="m5"><g transform="translate(-62 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(62 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#8e3a6e"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-106" y="58" width="212" height="14" rx="3" fill="#8a5a3c"/><path d="M-90 72 V100 M90 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-88.0 -93.0 H-28.0 Q-14.0 -93.0 -14.0 -79.0 V-53.0 Q-14.0 -39.0 -28.0 -39.0 H-44 L-56 -21.0 L-66 -39.0 H-88.0 Q-102.0 -39.0 -102.0 -53.0 V-79.0 Q-102.0 -93.0 -88.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><circle cx="-70.5" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-45.5" cy="-66.0" r="6" fill="#b5007d"/><g transform="translate(62 -58) rotate(10)"><text class="jp" x="0" y="22.32" font-size="62" fill="#b5007d">？</text></g></g>
+    <g id="m6"><g transform="translate(0 22) scale(1.25)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><rect x="-66.0" y="-94.0" width="132" height="56" rx="28.0" fill="#fff" stroke="#b5007d" stroke-width="5"/><circle cx="22" cy="-25.0" r="7" fill="#fff" stroke="#b5007d" stroke-width="4"/><circle cx="-37.5" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-12.5" cy="-66.0" r="6" fill="#b5007d"/><circle cx="12.5" cy="-66.0" r="6" fill="#b5007d"/><circle cx="37.5" cy="-66.0" r="6" fill="#b5007d"/></g>
+    <g id="m7"><g transform="translate(-72 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(72 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><rect x="-112" y="58" width="224" height="14" rx="3" fill="#8a5a3c"/><path d="M-96 72 V100 M96 72 V100" stroke="#8a5a3c" stroke-width="9"/><g transform="translate(-72 -50) rotate(-12)"><text class="jp" x="0" y="18.72" font-size="52" fill="#b5007d">？</text></g><g transform="translate(0 -62) rotate(0)"><text class="jp" x="0" y="21.599999999999998" font-size="60" fill="#b5007d">？</text></g><g transform="translate(72 -50) rotate(12)"><text class="jp" x="0" y="18.72" font-size="52" fill="#b5007d">？</text></g></g>
+    <g id="m8"><g transform="translate(-62 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(62 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-106" y="58" width="212" height="14" rx="3" fill="#8a5a3c"/><path d="M-90 72 V100 M90 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-74.0 -93.0 H54.0 Q68.0 -93.0 68.0 -79.0 V-53.0 Q68.0 -39.0 54.0 -39.0 H-40 L-52 -21.0 L-62 -39.0 H-74.0 Q-88.0 -39.0 -88.0 -53.0 V-79.0 Q-88.0 -93.0 -74.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><circle cx="-60.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-35.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-10.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="15.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="40.0" cy="-66.0" r="6" fill="#b5007d"/></g>
+    <g id="m9"><g transform="translate(-72 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#8e3a6e"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(72 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-112" y="58" width="224" height="14" rx="3" fill="#8a5a3c"/><path d="M-96 72 V100 M96 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-90.0 -93.0 H6.0 Q20.0 -93.0 20.0 -79.0 V-53.0 Q20.0 -39.0 6.0 -39.0 H-54 L-66 -21.0 L-76 -39.0 H-90.0 Q-104.0 -39.0 -104.0 -53.0 V-79.0 Q-104.0 -93.0 -90.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><circle cx="-79.5" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-54.5" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-29.5" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-4.5" cy="-66.0" r="6" fill="#b5007d"/><g transform="translate(74 -54) rotate(10)"><text class="jp" x="0" y="20.88" font-size="58" fill="#b5007d">？</text></g></g>
+    <g id="h2"><g transform="translate(-102 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(-34 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(-34 0) scale(1.0)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g><g transform="translate(34 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(102 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#8e3a6e"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-138" y="58" width="276" height="14" rx="3" fill="#8a5a3c"/><path d="M-122 72 V100 M122 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-68.0 -93.0 H0.0 Q14.0 -93.0 14.0 -79.0 V-53.0 Q14.0 -39.0 0.0 -39.0 H-22 L-34 -21.0 L-44 -39.0 H-68.0 Q-82.0 -39.0 -82.0 -53.0 V-79.0 Q-82.0 -93.0 -68.0 -93.0 Z" fill="#fff" stroke="#1f8a4c" stroke-width="5" stroke-linejoin="round"/><circle cx="-59.0" cy="-66.0" r="6" fill="#1f8a4c"/><circle cx="-34.0" cy="-66.0" r="6" fill="#1f8a4c"/><circle cx="-9.0" cy="-66.0" r="6" fill="#1f8a4c"/><path d="M36.0 -93.0 H116.0 Q130.0 -93.0 130.0 -79.0 V-53.0 Q130.0 -39.0 116.0 -39.0 H62.0 L40 -21.0 L40.0 -39.0 H36.0 Q22.0 -39.0 22.0 -53.0 V-79.0 Q22.0 -93.0 36.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><circle cx="51.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="76.0" cy="-66.0" r="6" fill="#b5007d"/><circle cx="101.0" cy="-66.0" r="6" fill="#b5007d"/></g>
+    <g id="h7"><g transform="translate(-102 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(-34 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(-34 0) scale(1.0)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g><g transform="translate(34 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(102 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-138" y="58" width="276" height="14" rx="3" fill="#8a5a3c"/><path d="M-122 72 V100 M122 72 V100" stroke="#8a5a3c" stroke-width="9"/><g transform="translate(-102 -52) rotate(-10)"><text class="jp" x="0" y="18.72" font-size="52" fill="#b5007d">？</text></g><path d="M-52.0 -93.0 H-16.0 Q-2.0 -93.0 -2.0 -79.0 V-53.0 Q-2.0 -39.0 -16.0 -39.0 H-22 L-34 -21.0 L-44 -39.0 H-52.0 Q-66.0 -39.0 -66.0 -53.0 V-79.0 Q-66.0 -93.0 -52.0 -93.0 Z" fill="#fff" stroke="#1f8a4c" stroke-width="5" stroke-linejoin="round"/><text class="jp" x="-34" y="-50.88" font-size="42" fill="#1f8a4c">！</text><g transform="translate(36 -58) rotate(0)"><text class="jp" x="0" y="19.439999999999998" font-size="54" fill="#b5007d">？</text></g><g transform="translate(102 -52) rotate(10)"><text class="jp" x="0" y="18.72" font-size="52" fill="#b5007d">？</text></g><g transform="translate(102 0)"><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g></g></g>
+    <g id="h9"><g transform="translate(-102 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#8e3a6e"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(-34 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(-34 0) scale(1.0)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g><g transform="translate(34 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(102 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><rect x="-138" y="58" width="276" height="14" rx="3" fill="#8a5a3c"/><path d="M-122 72 V100 M122 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-81.0 -93.0 H41.0 Q55.0 -93.0 55.0 -79.0 V-53.0 Q55.0 -39.0 41.0 -39.0 H-22 L-34 -21.0 L-44 -39.0 H-81.0 Q-95.0 -39.0 -95.0 -53.0 V-79.0 Q-95.0 -93.0 -81.0 -93.0 Z" fill="#fff" stroke="#1f8a4c" stroke-width="5" stroke-linejoin="round"/><circle cx="-70.0" cy="-66.0" r="6" fill="#1f8a4c"/><circle cx="-45.0" cy="-66.0" r="6" fill="#1f8a4c"/><circle cx="-20.0" cy="-66.0" r="6" fill="#1f8a4c"/><circle cx="5.0" cy="-66.0" r="6" fill="#1f8a4c"/><circle cx="30.0" cy="-66.0" r="6" fill="#1f8a4c"/><g transform="translate(102 -54) rotate(10)"><text class="jp" x="0" y="20.16" font-size="56" fill="#b5007d">？</text></g></g>
+    <g id="w0"><g transform="translate(0 18) scale(1.6)"><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#a9744f"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g></g></g>
+    <g id="w1"><g transform="translate(0 18) scale(1.6)"><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g></g><path d="M-36.0 -97.0 H36.0 Q50.0 -97.0 50.0 -83.0 V-57.0 Q50.0 -43.0 36.0 -43.0 H12 L0 -25.0 L-10 -43.0 H-36.0 Q-50.0 -43.0 -50.0 -57.0 V-83.0 Q-50.0 -97.0 -36.0 -97.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><circle cx="-25.0" cy="-70.0" r="6" fill="#b5007d"/><circle cx="0.0" cy="-70.0" r="6" fill="#b5007d"/><circle cx="25.0" cy="-70.0" r="6" fill="#b5007d"/></g>
+    <g id="w2"><g transform="translate(0 18) scale(1.6)"><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g></g><g transform="translate(0 -62) rotate(8)"><text class="jp" x="0" y="25.2" font-size="70" fill="#b5007d">？</text></g></g>
+    <g id="w3"><g transform="translate(0 18) scale(1.6)"><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g></g><path d="M-52.0 -97.0 H52.0 Q66.0 -97.0 66.0 -83.0 V-57.0 Q66.0 -43.0 52.0 -43.0 H12 L0 -25.0 L-10 -43.0 H-52.0 Q-66.0 -43.0 -66.0 -57.0 V-83.0 Q-66.0 -97.0 -52.0 -97.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><circle cx="-37.5" cy="-70.0" r="6" fill="#b5007d"/><circle cx="-12.5" cy="-70.0" r="6" fill="#b5007d"/><circle cx="12.5" cy="-70.0" r="6" fill="#b5007d"/><circle cx="37.5" cy="-70.0" r="6" fill="#b5007d"/></g>
+    <g id="v1"><g transform="translate(0 18) scale(1.6)"><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g><path d="M-13 -6 L-4 -2 M13 -6 L4 -2 M-6 14 Q-3 10 0 13 T6 13" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linecap="round"/><path transform="translate(-31 -12) rotate(-35)" d="M0 -9 C4 -3 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -4 -3 0 -9 Z" fill="#3f9be8"/><path transform="translate(31 -12) rotate(35)" d="M0 -9 C4 -3 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -4 -3 0 -9 Z" fill="#3f9be8"/><path transform="translate(-33 8) rotate(-20)" d="M0 -9 C4 -3 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -4 -3 0 -9 Z" fill="#3f9be8"/><path transform="translate(33 8) rotate(20)" d="M0 -9 C4 -3 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -4 -3 0 -9 Z" fill="#3f9be8"/></g></g>
+    <g id="v2"><g transform="translate(0 18) scale(1.6)"><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g><path d="M-13 -6 L-4 -2 M13 -6 L4 -2 M-6 14 Q-3 10 0 13 T6 13" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linecap="round"/><path transform="translate(-31 -12) rotate(-35)" d="M0 -9 C4 -3 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -4 -3 0 -9 Z" fill="#3f9be8"/><path transform="translate(31 -12) rotate(35)" d="M0 -9 C4 -3 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -4 -3 0 -9 Z" fill="#3f9be8"/><path transform="translate(-33 8) rotate(-20)" d="M0 -9 C4 -3 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -4 -3 0 -9 Z" fill="#3f9be8"/><path transform="translate(33 8) rotate(20)" d="M0 -9 C4 -3 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -4 -3 0 -9 Z" fill="#3f9be8"/></g></g>
+    <g id="v3"><g transform="translate(0 18) scale(1.6)"><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g><path d="M-13 -2 L-4 -6 M13 -2 L4 -6 M-5 15 Q0 10 5 15" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linecap="round"/></g></g>
+    <g id="w7"><g transform="translate(-72 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#6b4a35"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(0 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#e0559f"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(72 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><rect x="-112" y="58" width="224" height="14" rx="3" fill="#8a5a3c"/><path d="M-96 72 V100 M96 72 V100" stroke="#8a5a3c" stroke-width="9"/><g transform="translate(-72 -50) rotate(-12)"><text class="jp" x="0" y="18.72" font-size="52" fill="#b5007d">？</text></g><g transform="translate(0 -62) rotate(0)"><text class="jp" x="0" y="21.599999999999998" font-size="60" fill="#b5007d">？</text></g><g transform="translate(72 -50) rotate(12)"><text class="jp" x="0" y="18.72" font-size="52" fill="#b5007d">？</text></g><g transform="translate(72 0)"><g transform="translate(0 43) rotate(45) scale(.72)"><path d="M-4.5 -24 V-13 L0 -10 L4.5 -13 V-24 A11 11 0 0 1 5 -4.2 V12 A8 8 0 1 1 -5 12 V-4.2 A11 11 0 0 1 -4.5 -24 Z" fill="#fff"/><circle cy="18.2" r="3.4" fill="#b5007d"/></g></g></g>
+    <g id="t1"><path d="M49.0 -9.4 L63.5 -7.6 L63.5 7.6 L49.0 9.4 L45.2 21.3 L55.9 31.2 L46.9 43.5 L34.2 36.4 L24.0 43.7 L26.9 58.1 L12.4 62.8 L6.3 49.5 L-6.3 49.5 L-12.4 62.8 L-26.9 58.1 L-24.0 43.7 L-34.2 36.4 L-46.9 43.5 L-55.9 31.2 L-45.2 21.3 L-49.0 9.4 L-63.5 7.6 L-63.5 -7.6 L-49.0 -9.4 L-45.2 -21.3 L-55.9 -31.2 L-46.9 -43.5 L-34.2 -36.4 L-24.0 -43.7 L-26.9 -58.1 L-12.4 -62.8 L-6.3 -49.5 L6.3 -49.5 L12.4 -62.8 L26.9 -58.1 L24.0 -43.7 L34.2 -36.4 L46.9 -43.5 L55.9 -31.2 L45.2 -21.3 Z" fill="#1d3f78" stroke="#1d3f78" stroke-width="4" stroke-linejoin="round"/><circle cx="0" cy="0" r="20.5" fill="#f8f6f1"/></g>
+    <g id="t2"><path d="M7.9 12.4 L17.5 13.8 L17.5 26.2 L7.9 27.6 L3.9 37.1 L9.8 45.0 L1.0 53.8 L-6.9 47.9 L-16.4 51.9 L-17.8 61.5 L-30.2 61.5 L-31.6 51.9 L-41.1 47.9 L-49.0 53.8 L-57.8 45.0 L-51.9 37.1 L-55.9 27.6 L-65.5 26.2 L-65.5 13.8 L-55.9 12.4 L-51.9 2.9 L-57.8 -5.0 L-49.0 -13.8 L-41.1 -7.9 L-31.6 -11.9 L-30.2 -21.5 L-17.8 -21.5 L-16.4 -11.9 L-6.9 -7.9 L1.0 -13.8 L9.8 -5.0 L3.9 2.9 Z" fill="#3f78c9" stroke="#3f78c9" stroke-width="4" stroke-linejoin="round"/><circle cx="-24" cy="20" r="13.4" fill="#f8f6f1"/><path d="M62.2 -27.3 L68.7 -24.0 L65.6 -13.9 L58.4 -15.0 L52.5 -8.6 L54.0 -1.5 L44.2 2.4 L40.5 -4.0 L31.9 -4.6 L27.3 1.1 L18.1 -4.2 L20.8 -11.0 L15.9 -18.2 L8.6 -18.3 L7.0 -28.7 L14.0 -30.9 L16.5 -39.2 L12.0 -44.9 L19.2 -52.7 L25.3 -48.6 L33.3 -51.7 L35.1 -58.9 L45.6 -58.1 L46.2 -50.8 L53.6 -46.4 L60.3 -49.5 L66.2 -40.8 L60.9 -35.8 Z" fill="#1d3f78" stroke="#1d3f78" stroke-width="4" stroke-linejoin="round"/><circle cx="38" cy="-28" r="9.9" fill="#f8f6f1"/></g>
+    <g id="t3"><path d="M-46 -40 V40 A46 17 0 0 0 46 40 V-40 Z" fill="#3f78c9"/><ellipse cy="-40" rx="46" ry="17" fill="#a9c8ee"/><path d="M-46 -12 A46 17 0 0 0 46 -12 M-46 15 A46 17 0 0 0 46 15" fill="none" stroke="#a9c8ee" stroke-width="5"/></g>
+    <g id="t4"><path d="M-46 -40 V40 A46 17 0 0 0 46 40 V-40 Z" fill="#1d3f78"/><ellipse cy="-40" rx="46" ry="17" fill="#8fb2e2"/><path d="M-46 -12 A46 17 0 0 0 46 -12 M-46 15 A46 17 0 0 0 46 15" fill="none" stroke="#8fb2e2" stroke-width="5"/></g>
+    <g id="t5"><text class="code" x="-30" y="34" font-size="104" fill="#1d3f78">{</text><text class="code" x="30" y="34" font-size="104" fill="#1d3f78">}</text></g>
+    <g id="t6"><rect x="-69.0" y="-42.0" width="138" height="84" rx="8" fill="#cfe1f7"/><text class="code" x="0" y="14.280000000000001" font-size="42" fill="#1d3f78">20 &gt;=</text></g>
+    <g id="t9"><rect x="-50.0" y="-42.0" width="100" height="84" rx="8" fill="#3f78c9"/><text class="code" x="0" y="18.360000000000003" font-size="54" fill="#fff">&amp;&amp;</text></g>
+    <g id="t10"><rect x="-50" y="-52" width="100" height="30" rx="5" fill="#1d3f78"/><circle cx="-32" cy="-37" r="5" fill="#8fe0c0"/><path d="M-8 -37 H36" stroke="#cfe1f7" stroke-width="5"/><rect x="-50" y="-15" width="100" height="30" rx="5" fill="#1d3f78"/><circle cx="-32" cy="0" r="5" fill="#8fe0c0"/><path d="M-8 0 H36" stroke="#cfe1f7" stroke-width="5"/><rect x="-50" y="22" width="100" height="30" rx="5" fill="#1d3f78"/><circle cx="-32" cy="37" r="5" fill="#8fe0c0"/><path d="M-8 37 H36" stroke="#cfe1f7" stroke-width="5"/></g>
+    <g id="t11"><path d="M0 -36 L-42 34 M0 -36 L42 34 M0 -36 V34" stroke="#1d3f78" stroke-width="6"/><rect x="-18" y="-56" width="36" height="34" rx="5" fill="#1d3f78"/><circle cx="-44" cy="38" r="17" fill="#3f78c9"/><circle cx="0" cy="38" r="17" fill="#3f78c9"/><circle cx="44" cy="38" r="17" fill="#3f78c9"/></g>
+    <g id="t13"><rect x="-52" y="-44" width="104" height="88" rx="5" fill="#fff" stroke="#1d3f78" stroke-width="6"/><rect x="-52" y="-44" width="104" height="26" fill="#1d3f78"/><path d="M-52 10 H52 M-18 -18 V44 M18 -18 V44" stroke="#1d3f78" stroke-width="5"/></g>
+    <g id="t14"><text class="math" x="0" y="26" font-size="68" fill="#1d3f78">f(x)</text></g>
+    <g id="t15"><rect x="-50.0" y="-42.0" width="100" height="84" rx="8" fill="#cfe1f7"/><text class="code" x="0" y="19.040000000000003" font-size="56" fill="#1d3f78">!=</text></g>
+    <g id="t17"><rect x="-62.0" y="-42.0" width="124" height="84" rx="8" fill="#1d3f78"/><text class="code" x="0" y="14.96" font-size="44" fill="#8fe0c0">0101</text></g>
+</defs></svg>
+<main>
+  <header>
+    <h1>LLM時代は「意味判断の場」が形成される</h1>
+    <ul class="key"><li class="tech">純技術的問題</li><li class="mean">意味判断</li><li class="cust">顧客</li><li class="wrench" id="key-wrench" hidden><svg viewBox="-58 -20 116 140" aria-hidden="true"><use href="#w0"/></svg>技術寄り人材</li></ul>
+  </header>
+  <div class="bar" id="bar" data-tab="bad">
+    <div class="tabs" role="tablist" aria-label="Bad と Good の切り替え">
+      <button type="button" role="tab" id="tab-bad" aria-controls="bad" aria-selected="true">Bad</button>
+      <button type="button" role="tab" id="tab-good" aria-controls="good" aria-selected="false" tabindex="-1">Good</button>
+    </div>
+    <div class="tools">
+      <button type="button" id="llm" aria-pressed="false">LLM</button>
+      <button type="button" id="grid" aria-pressed="false">構造化された状態</button>
+      <button type="button" id="stuck" aria-pressed="false">技術寄りの人が技術マターに拘束される</button>
+      <div class="pair" role="group" aria-label="顧客密着度">
+        <button type="button" data-v="high" aria-pressed="false">顧客密着度が高い</button><button type="button" data-v="low" aria-pressed="true">顧客密着度が低い</button>
+      </div>
+    </div>
+  </div>
+  <section role="tabpanel" id="bad" aria-labelledby="tab-bad">
+    <h2>通常のITプロジェクトは技術的問題と意味判断が混在</h2>
+    <div class="box"><p class="tag">ITプロジェクトの複雑性</p>
+      <svg viewBox="0 0 2400 860" role="img" aria-label="意味判断の人々と、歯車や表などの純技術的問題が、向きもばらばらに入り混じっている。顧客は左上の囲いの中にいる">
+      <g class="mix">
+        <use href="#t1" transform="translate(476 623) rotate(18) scale(.85)"/>
+        <use href="#t3" transform="translate(1250 514) rotate(-20) scale(.85)"/>
+        <use href="#t15" transform="translate(1752 797) rotate(14) scale(.85)"/>
+        <use href="#m6" transform="translate(2196 190) rotate(9) scale(.87)"/>
+        <use href="#t1" transform="translate(371 241) rotate(16) scale(.85)"/>
+        <use href="#t6" transform="translate(1689 267) rotate(6) scale(.85)"/>
+        <use href="#m6" transform="translate(1131 738) rotate(-12) scale(.87)"/>
+        <use href="#m7" transform="translate(2186 500) rotate(18) scale(.87)"/>
+        <use href="#t13" transform="translate(1292 173) rotate(9) scale(.85)"/>
+        <use href="#t14" transform="translate(1950 383) rotate(14) scale(.85)"/>
+        <use href="#t17" transform="translate(865 501) rotate(-13) scale(.85)"/>
+        <use href="#t5" transform="translate(2311 675) rotate(13) scale(.85)"/>
+        <use href="#t14" transform="translate(261 504) rotate(14) scale(.85)"/>
+        <use href="#t14" transform="translate(976 232) rotate(-16) scale(.85)"/>
+        <use href="#t11" transform="translate(1517 346) rotate(-7) scale(.85)"/>
+        <use href="#m2" transform="translate(757 382) rotate(-9) scale(.87)"/>
+        <use href="#m8" transform="translate(1527 562) rotate(14) scale(.87)"/>
+        <use href="#t13" transform="translate(1757 63) rotate(-19) scale(.85)"/>
+        <use href="#t14" transform="translate(2328 573) rotate(17) scale(.85)"/>
+        <use href="#t5" transform="translate(386 730) rotate(-10) scale(.85)"/>
+        <use href="#t1" transform="translate(1470 714) rotate(13) scale(.85)"/>
+        <use href="#t4" transform="translate(1903 762) rotate(-16) scale(.85)"/>
+        <use href="#t10" transform="translate(1213 250) rotate(-17) scale(.85)"/>
+        <use href="#t3" transform="translate(1298 759) rotate(15) scale(.85)"/>
+        <use href="#t1" transform="translate(1034 417) rotate(-8) scale(.85)"/>
+        <use href="#t6" transform="translate(662 694) rotate(-7) scale(.85)"/>
+        <use href="#m9" transform="translate(122 584) rotate(-16) scale(.87)"/>
+        <use href="#t4" transform="translate(63 758) rotate(16) scale(.85)"/>
+        <use href="#m4" transform="translate(1866 247) rotate(11) scale(.87)"/>
+        <use href="#t14" transform="translate(1379 500) rotate(12) scale(.85)"/>
+        <use href="#t9" transform="translate(770 223) rotate(11) scale(.85)"/>
+        <use href="#t13" transform="translate(503 238) rotate(12) scale(.85)"/>
+        <use href="#t13" transform="translate(1720 442) rotate(-18) scale(.85)"/>
+        <use href="#t3" transform="translate(615 63) rotate(-18) scale(.85)"/>
+        <use href="#t1" transform="translate(2334 369) rotate(-10) scale(.85)"/>
+        <use href="#m5" transform="translate(162 378) rotate(-15) scale(.87)"/>
+        <use href="#t6" transform="translate(978 747) rotate(-12) scale(.85)"/>
+        <use href="#m3" transform="translate(878 139) rotate(14) scale(.87)"/>
+        <use href="#m3" transform="translate(1556 122) rotate(-10) scale(.87)"/>
+        <use href="#m1" transform="translate(610 532) rotate(-9) scale(.87)"/>
+        <use href="#t13" transform="translate(84 239) rotate(7) scale(.85)"/>
+      </g>
+      <g class="pen">
+        <rect x="20" y="20" width="404" height="146" fill="none" stroke="#1f8a4c" stroke-width="7"/><g transform="translate(92 72) scale(1.15)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(92 72) scale(1.15)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g><g transform="translate(222 72) scale(1.15)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(222 72) scale(1.15)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g><g transform="translate(352 72) scale(1.15)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(352 72) scale(1.15)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g>
+      </g>
+      </svg></div>
+  </section>
+  <section role="tabpanel" id="good" aria-labelledby="tab-good" hidden>
+    <h2>良好な状態では、純技術的問題と意味判断が分離されている。</h2>
+    <div class="box" id="after" data-llm="off" data-grid="off" data-stuck="off" data-close="low"><p class="tag">ITプロジェクトの複雑性</p>
+      <svg viewBox="0 0 2400 860" role="img" aria-label="">
+      <g class="s-rand">
+        <use href="#t11" transform="translate(63 183) rotate(-20) scale(.85)"/>
+        <use href="#t4" transform="translate(355 384) rotate(-18) scale(.85)"/>
+        <use href="#t13" transform="translate(626 765) rotate(-12) scale(.85)"/>
+        <use href="#t14" transform="translate(222 676) rotate(-10) scale(.85)"/>
+        <use href="#t14" transform="translate(524 793) rotate(13) scale(.85)"/>
+        <use href="#t6" transform="translate(331 257) rotate(14) scale(.85)"/>
+        <use href="#t3" transform="translate(490 693) rotate(17) scale(.85)"/>
+        <use href="#t3" transform="translate(653 147) rotate(-19) scale(.85)"/>
+        <use href="#t13" transform="translate(189 149) rotate(-16) scale(.85)"/>
+        <use href="#t5" transform="translate(129 756) rotate(12) scale(.85)"/>
+        <use href="#t13" transform="translate(507 425) rotate(-9) scale(.85)"/>
+        <use href="#t1" transform="translate(383 675) rotate(9) scale(.85)"/>
+        <use href="#t9" transform="translate(653 557) rotate(-16) scale(.85)"/>
+        <use href="#t6" transform="translate(449 302) rotate(-18) scale(.85)"/>
+        <use href="#t1" transform="translate(650 354) rotate(14) scale(.85)"/>
+        <use href="#t14" transform="translate(466 185) rotate(12) scale(.85)"/>
+        <use href="#t1" transform="translate(257 433) rotate(14) scale(.85)"/>
+        <use href="#t3" transform="translate(63 682) rotate(7) scale(.85)"/>
+        <use href="#t5" transform="translate(223 275) rotate(14) scale(.85)"/>
+        <use href="#t13" transform="translate(194 544) rotate(18) scale(.85)"/>
+        <use href="#t1" transform="translate(121 274) rotate(-10) scale(.85)"/>
+        <use href="#t14" transform="translate(653 663) rotate(18) scale(.85)"/>
+        <use href="#t17" transform="translate(499 588) rotate(-10) scale(.85)"/>
+        <use href="#t6" transform="translate(300 590) rotate(-16) scale(.85)"/>
+        <use href="#t13" transform="translate(225 783) rotate(-8) scale(.85)"/>
+        <use href="#t1" transform="translate(610 458) rotate(-15) scale(.85)"/>
+        <use href="#t14" transform="translate(135 426) rotate(16) scale(.85)"/>
+        <use href="#t4" transform="translate(364 782) rotate(9) scale(.85)"/>
+        <use href="#t10" transform="translate(63 560) rotate(16) scale(.85)"/>
+        <use href="#t15" transform="translate(368 147) rotate(15) scale(.85)"/>
+      <g class="s-stuck">
+        <use href="#v1" transform="translate(576 205) rotate(0) scale(.87)"/>
+        <use href="#v2" transform="translate(405 457) rotate(0) scale(.87)"/>
+      </g>
+      </g>
+      <g class="s-grid">
+        <path d="M20 84 V840 M156 84 V840 M292 84 V840 M428 84 V840 M564 84 V840 M700 84 V840 M20 84 H700 M20 210 H700 M20 336 H700 M20 462 H700 M20 588 H700 M20 714 H700 M20 840 H700 " fill="none" stroke="#9db4d6" stroke-width="4"/>
+        <use href="#t1" transform="translate(88 147) rotate(0) scale(.85)"/>
+        <use href="#t1" transform="translate(224 147) rotate(0) scale(.85)"/>
+        <use href="#t1" transform="translate(360 147) rotate(0) scale(.85)"/>
+        <use href="#t1" transform="translate(496 147) rotate(0) scale(.85)"/>
+        <use href="#t1" transform="translate(632 147) rotate(0) scale(.85)"/>
+        <use href="#t13" transform="translate(88 273) rotate(0) scale(.85)"/>
+        <use href="#t13" transform="translate(224 273) rotate(0) scale(.85)"/>
+        <use href="#t13" transform="translate(360 273) rotate(0) scale(.85)"/>
+        <use href="#t13" transform="translate(632 273) rotate(0) scale(.85)"/>
+        <use href="#t14" transform="translate(88 399) rotate(0) scale(.85)"/>
+        <use href="#t14" transform="translate(224 399) rotate(0) scale(.85)"/>
+        <use href="#t14" transform="translate(360 399) rotate(0) scale(.85)"/>
+        <use href="#t14" transform="translate(496 399) rotate(0) scale(.85)"/>
+        <use href="#t14" transform="translate(632 399) rotate(0) scale(.85)"/>
+        <use href="#t3" transform="translate(88 525) rotate(0) scale(.85)"/>
+        <use href="#t4" transform="translate(224 525) rotate(0) scale(.85)"/>
+        <use href="#t3" transform="translate(360 525) rotate(0) scale(.85)"/>
+        <use href="#t4" transform="translate(496 525) rotate(0) scale(.85)"/>
+        <use href="#t3" transform="translate(632 525) rotate(0) scale(.85)"/>
+        <use href="#t5" transform="translate(88 651) rotate(0) scale(.85)"/>
+        <use href="#t6" transform="translate(360 651) rotate(0) scale(.85)"/>
+        <use href="#t6" transform="translate(496 651) rotate(0) scale(.85)"/>
+        <use href="#t6" transform="translate(632 651) rotate(0) scale(.85)"/>
+        <use href="#t10" transform="translate(88 777) rotate(0) scale(.85)"/>
+        <use href="#t11" transform="translate(224 777) rotate(0) scale(.85)"/>
+        <use href="#t9" transform="translate(360 777) rotate(0) scale(.85)"/>
+        <use href="#t15" transform="translate(496 777) rotate(0) scale(.85)"/>
+        <use href="#t17" transform="translate(632 777) rotate(0) scale(.85)"/>
+      <g class="s-free">
+        <use href="#t13" transform="translate(496 273) rotate(0) scale(.85)"/>
+        <use href="#t5" transform="translate(224 651) rotate(0) scale(.85)"/>
+      </g>
+      <g class="s-stuck">
+        <use href="#v1" transform="translate(496 229) rotate(0) scale(.87)"/>
+        <use href="#v2" transform="translate(224 607) rotate(0) scale(.87)"/>
+      </g>
+      </g>
+      <g class="s-dozer">
+        <path d="M1130 187 L1210 187 L1210 172 L1258 198 L1210 224 L1210 209 L1130 209 Z" fill="#f08a00"/><g transform="translate(2042 0) scale(-1 1)"><path d="M737 84 Q791 472 737 844 H752 Q806 472 752 84 Z" fill="#5b6475"/></g>
+        <g transform="translate(1522.2 101.7) scale(-0.325 0.325)"><path d="M770 690 H900 M770 600 L900 640" stroke="#5b6475" stroke-width="22" stroke-linecap="round"/>
+        <rect x="1092" y="470" width="16" height="70" fill="#5b6475"/>
+        <path d="M856 560 H1000 V420 H1150 Q1164 420 1164 434 V560 H1196 V716 H856 Z" fill="#ffc21a"/>
+        <rect x="1018" y="440" width="128" height="108" rx="8" fill="#dff1ff"/>
+        <path d="M1082 462 V448" stroke="#14213d" stroke-width="6"/><circle cx="1082" cy="446" r="7" fill="#f08a00"/>
+        <rect x="1044" y="462" width="76" height="62" rx="12" fill="#14213d"/><circle cx="1066" cy="488" r="8" fill="#8fe0c0"/><circle cx="1098" cy="488" r="8" fill="#8fe0c0"/><path d="M1068 508 H1096" stroke="#8fe0c0" stroke-width="5"/>
+        <rect x="846" y="706" width="362" height="138" rx="69" fill="#3a4354"/><circle cx="918" cy="775" r="40" fill="#8d97a8"/><circle cx="918" cy="775" r="14" fill="#3a4354"/><circle cx="1027" cy="775" r="40" fill="#8d97a8"/><circle cx="1027" cy="775" r="14" fill="#3a4354"/><circle cx="1136" cy="775" r="40" fill="#8d97a8"/><circle cx="1136" cy="775" r="14" fill="#3a4354"/></g><text class="jp" x="1189" y="318" font-size="29" fill="#14213d">LLM</text>
+        <path d="M912 575 L832 575 L832 560 L784 586 L832 612 L832 597 L912 597 Z" fill="#f08a00"/><path d="M737 84 Q791 472 737 844 H752 Q806 472 752 84 Z" fill="#5b6475"/>
+        <g transform="translate(519.8 489.7) scale(0.325 0.325)"><path d="M770 690 H900 M770 600 L900 640" stroke="#5b6475" stroke-width="22" stroke-linecap="round"/>
+        <rect x="1092" y="470" width="16" height="70" fill="#5b6475"/>
+        <path d="M856 560 H1000 V420 H1150 Q1164 420 1164 434 V560 H1196 V716 H856 Z" fill="#ffc21a"/>
+        <rect x="1018" y="440" width="128" height="108" rx="8" fill="#dff1ff"/>
+        <path d="M1082 462 V448" stroke="#14213d" stroke-width="6"/><circle cx="1082" cy="446" r="7" fill="#f08a00"/>
+        <rect x="1044" y="462" width="76" height="62" rx="12" fill="#14213d"/><circle cx="1066" cy="488" r="8" fill="#8fe0c0"/><circle cx="1098" cy="488" r="8" fill="#8fe0c0"/><path d="M1068 508 H1096" stroke="#8fe0c0" stroke-width="5"/>
+        <rect x="846" y="706" width="362" height="138" rx="69" fill="#3a4354"/><circle cx="918" cy="775" r="40" fill="#8d97a8"/><circle cx="918" cy="775" r="14" fill="#3a4354"/><circle cx="1027" cy="775" r="40" fill="#8d97a8"/><circle cx="1027" cy="775" r="14" fill="#3a4354"/><circle cx="1136" cy="775" r="40" fill="#8d97a8"/><circle cx="1136" cy="775" r="14" fill="#3a4354"/></g><text class="jp" x="853" y="706" font-size="29" fill="#14213d">LLM</text>
+      </g>
+      <g class="mean">
+        <rect x="1338" y="80" width="690" height="768" rx="44" fill="none" stroke="#b5007d" stroke-width="4"/>
+        <use href="#m3" transform="translate(1620 178) rotate(0) scale(.87)"/>
+        <use href="#m6" transform="translate(1620 368) rotate(0) scale(.87)"/>
+        <use href="#m3" transform="translate(1620 556) rotate(0) scale(.87)"/>
+        <use href="#m6" transform="translate(1620 746) rotate(0) scale(.87)"/>
+      <g class="s-free">
+        <use href="#w1" transform="translate(1436 210) rotate(0) scale(.87)"/>
+        <use href="#w2" transform="translate(1436 462) rotate(0) scale(.87)"/>
+        <use href="#w3" transform="translate(1436 714) rotate(0) scale(.87)"/>
+      </g>
+      <g class="s-stuck">
+        <use href="#v3" transform="translate(1436 462) rotate(0) scale(.87)"/>
+      </g>
+      <g class="s-low">
+        <use href="#m2" transform="translate(1868 210) rotate(0) scale(.87)"/>
+        <use href="#w7" transform="translate(1868 462) rotate(0) scale(.87)"/>
+        <use href="#m9" transform="translate(1868 714) rotate(0) scale(.87)"/>
+      </g>
+      <g class="s-high">
+        <use href="#h2" transform="translate(1868 210) rotate(0) scale(.87)"/>
+        <use href="#h7" transform="translate(1868 462) rotate(0) scale(.87)"/>
+        <use href="#h9" transform="translate(1868 714) rotate(0) scale(.87)"/>
+      </g><text class="jp" x="1683" y="60" font-size="46" fill="#b5007d">意味判断</text>
+      </g>
+      <g class="s-low">
+        <g transform="translate(2210 250) scale(1.15)"><g transform="translate(-66 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#b5007d"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#14213d"/><circle cx="-1" cy="4" r="2.8" fill="#14213d"/><circle cx="13" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(66 0) scale(1.0)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-13" cy="4" r="2.8" fill="#14213d"/><circle cx="1" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(66 0) scale(1.0)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g><rect x="-112" y="58" width="224" height="14" rx="3" fill="#8a5a3c"/><path d="M-96 72 V100 M96 72 V100" stroke="#8a5a3c" stroke-width="9"/><path d="M-92.0 -93.0 H-28.0 Q-14.0 -93.0 -14.0 -79.0 V-53.0 Q-14.0 -39.0 -28.0 -39.0 H-48 L-60 -21.0 L-70 -39.0 H-92.0 Q-106.0 -39.0 -106.0 -53.0 V-79.0 Q-106.0 -93.0 -92.0 -93.0 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><circle cx="-72.5" cy="-66.0" r="6" fill="#b5007d"/><circle cx="-47.5" cy="-66.0" r="6" fill="#b5007d"/><path d="M28.0 -93.0 H92.0 Q106.0 -93.0 106.0 -79.0 V-53.0 Q106.0 -39.0 92.0 -39.0 H72 L60 -21.0 L50 -39.0 H28.0 Q14.0 -39.0 14.0 -53.0 V-79.0 Q14.0 -93.0 28.0 -93.0 Z" fill="#fff" stroke="#1f8a4c" stroke-width="5" stroke-linejoin="round"/><circle cx="35.0" cy="-66.0" r="6" fill="#1f8a4c"/><circle cx="60.0" cy="-66.0" r="6" fill="#1f8a4c"/><circle cx="85.0" cy="-66.0" r="6" fill="#1f8a4c"/></g><text class="jp" x="2210" y="424" font-size="34" fill="#176b3a">週1時間程度の打合せ</text><g transform="translate(2134 640) scale(1.3)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(2134 640) scale(1.3)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g><g transform="translate(2286 640) scale(1.3)"><path d="M-34 62 C-34 34 -18 25 0 25 C18 25 34 34 34 62 Z" fill="#1f8a4c"/><circle r="22" fill="#f6d5b8"/><path d="M-22 -2 A22 22 0 0 1 22 -2 C12 -12 -8 -14 -22 -2 Z" fill="#176b3a"/><circle cx="-7" cy="4" r="2.8" fill="#14213d"/><circle cx="7" cy="4" r="2.8" fill="#14213d"/></g><g transform="translate(2286 640) scale(1.3)"><text class="jp" x="0" y="51" font-size="23" fill="#fff">顧客</text></g>
+      </g>
+      <g class="s-stuck">
+        <path d="M939 385 H1231 Q1245 385 1245 399 V468 L1380 490 L1245 502 V561 Q1245 575 1231 575 H939 Q925 575 925 561 V399 Q925 385 939 385 Z" fill="#fff" stroke="#b5007d" stroke-width="5" stroke-linejoin="round"/><text class="jp" x="1085" y="448" font-size="33" fill="#b5007d">そこはLLMと</text><text class="jp" x="1085" y="493" font-size="33" fill="#b5007d">決定論機構で</text><text class="jp" x="1085" y="538" font-size="33" fill="#b5007d">完結するのに・・・</text>
+      </g>
+      <text class="jp" x="360" y="60" font-size="46" fill="#1d3f78">純技術的問題</text><g class="s-low"><text class="jp" x="2210" y="60" font-size="46" fill="#1f8a4c">顧客</text></g>
+      </svg></div>
+  </section>
+  <div class="telop" id="telop" aria-live="polite"><b></b><p></p></div>
+</main>
+<script>
+  const box = document.getElementById("after"), d = box.dataset;
+  // テロップの文。キーは操作のあとの状態
+  const TELOP = {
+    bad: ["混在した状態", "技術の問題と、何が正しいかを人が決める意味判断が、同じ場所に散らばっています。どれが顧客に確かめるべき話なのか、見分けがつきません。"],
+    good: ["分離された状態", "左は技術だけで答えが決まる問題、右は人が話し合って決める意味判断です。スパナの付いた技術寄り人材が、意味判断の側で技術の事情を伝えます。"],
+    "llm-on": ["LLM あり", "LLM が間に入り、技術の問題は左へ、意味判断は右へ押し分けます。技術の問題は LLM に任せやすくなり、人は意味判断に集中できます。"],
+    "llm-off": ["LLM なし", "LLM が抜けました。分かれた状態は人の手でも保てますが、両者がまた混ざらないように気を配る手間がかかります。"],
+    "grid-on": ["構造化された状態", "純技術的問題を種類ごとに並べました。同じ種類がまとまると、漏れや重複に気づきやすく、同じやり方で片付けられます。"],
+    "grid-off": ["構造化されていない状態", "純技術的問題がばらばらに置かれています。意味判断とは分かれていても、何がどれだけあるのかはつかみにくいままです。"],
+    "stuck-on": ["技術寄りの人が技術マターに拘束される", "技術寄り人材が2人、純技術的問題の片付けに取られました。LLM と決定論の機構に任せられる仕事なので、そのぶん意味判断の側が手薄になります。"],
+    "stuck-off": ["技術寄りの人が意味判断に加わる", "技術寄り人材が、意味判断の側に戻りました。技術の事情を踏まえた判断が、その場でできます。"],
+    high: ["顧客密着度が高い", "顧客が、開発側の3つのテーブルに1人ずつ入りました。疑問が出たその場で確かめられるので、意味判断が早く決まります。"],
+    low: ["顧客密着度が低い", "顧客と話せるのは、週1時間程度の打合せだけです。次の打合せまで疑問がたまり、開発側が推測で決める場面が増えます。"],
+  };
+  const telop = document.getElementById("telop");
+  function say(k) {
+    [telop.children[0].textContent, telop.children[1].textContent] = TELOP[k];
+    telop.classList.remove("in"); void telop.offsetWidth; telop.classList.add("in");
+  }
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function open(name) {
+    document.getElementById("bar").dataset.tab = name;
+    for (const t of tabs) {
+      const on = t.id === "tab-" + name;
+      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    }
+    document.getElementById("key-wrench").hidden = name !== "good";
+    say(name);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => open(t.id.slice(4)));
+    t.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { tabs[1-i].focus(); tabs[1-i].click(); } });
+  });
+  function show() {
+    for (const id of ["llm", "grid", "stuck"]) document.getElementById(id).setAttribute("aria-pressed", d[id] === "on");
+    document.querySelectorAll(".pair button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === d.close));
+    box.querySelector("svg").setAttribute("aria-label", "純技術的問題は左、意味判断は右に分かれ、間が空いている。"
+      + (d.stuck === "on" ? "体にスパナが付いた技術寄り人材のうち2人が、純技術的問題の中で汗をかいている。意味判断の枠に残った1人が「そこはLLMと決定論機構で完結するのに・・・」と心配している。" : "意味判断の枠の左端に、体にスパナが付いた技術寄り人材が3人並び、3人掛けのテーブルにも1人いる。")
+      + (d.llm === "on" ? "LLM のブルドーザーが2台、大きな板で押している。上の1台は意味判断を右へ、下の1台は純技術的問題を左へ片寄せしている。" : "")
+      + (d.grid === "on" ? "純技術的問題は、縦横のグリッド線に沿って種類ごとに並んでいる。" : "純技術的問題は、ばらばらに置かれている。")
+      + (d.close === "high" ? "顧客は、開発部隊の3人テーブルに混ざっている。" : "顧客は右端にいて、そのうち1人が、開発部隊の1人と週1時間程度の打合せをしている。"));
+  }
+  for (const id of ["llm", "grid", "stuck"]) document.getElementById(id).addEventListener("click", () => { d[id] = d[id] === "on" ? "off" : "on"; show(); say(id + "-" + d[id]); });
+  document.querySelectorAll(".pair button").forEach(b => b.addEventListener("click", () => { d.close = b.dataset.v; show(); say(d.close); }));
+  show(); open("bad");
+</script>
+</body>
+</html>
