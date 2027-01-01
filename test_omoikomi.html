@@ -52,10 +52,11 @@
   .intro button { margin-top: 20px; min-height: 46px; padding: 0 20px; border: 2px solid var(--mist); border-radius: 4px; background: transparent; font-weight: 700; }
   .intro button:hover, .intro button[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
 
-  .home { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid currentColor; border-radius: 3px; color: inherit; font-size: .94rem; font-weight: 700; text-decoration: none; }
-  .home:hover { text-decoration: underline; }
+  .home { display: block; position: relative; width: 34px; height: 34px; border: 1.5px solid currentColor; border-radius: 50%; color: inherit; font-size: 18px; font-weight: 400; line-height: 30px; text-align: center; text-decoration: none; }
+  .home::after { content: ""; position: absolute; inset: -7px; }
+  .home:hover { background: rgba(127, 140, 165, .35); }
   .intro .home { margin-bottom: 22px; }
-  .last .home { min-height: 50px; padding: 0 26px; border-radius: 4px; font-size: 1rem; }
+  .last .home { display: inline-block; vertical-align: 1px; margin-left: 6px; }
 
   /* ---- カードの領域 ---- */
   .field {
@@ -206,7 +207,7 @@
 <body>
 
 <header class="intro">
-  <a class="home" href="https://humansandbox.github.io/">← human sandbox へ戻る</a>
+  <a class="home" href="https://humansandbox.github.io/" aria-label="sandboxへ戻る" title="sandboxへ戻る">←</a>
   <h1>テスト思い込み</h1>
   <p>カードの主張が正しければ YES、誤りなら NO を押してください。どのカードからでも始められます。答えによっては、そこから次の問いが生まれます。</p>
   <button type="button" id="all" aria-pressed="false">派生問題も全部表示する</button>
@@ -222,7 +223,7 @@
   <div class="last">
     <button type="button" class="back">問いに戻る</button>
     <button type="button" id="again">最初からやり直す</button>
-    <a class="home" href="https://humansandbox.github.io/">← human sandbox へ戻る</a>
+    <a class="home" href="https://humansandbox.github.io/" aria-label="sandboxへ戻る" title="sandboxへ戻る">←</a>
   </div>
   <div class="src">
     <p>テスト件数の数値：IPA「<a href="https://www.ipa.go.jp/files/000102172.pdf">ソフトウェア開発分析データ集2022 金融・保険業編</a>」表5-1-2（新規開発、結合テスト）。</p>

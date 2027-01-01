@@ -13,7 +13,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
 main{max-width:1140px;margin:0 auto;padding:14px 20px 32px}
-.home{font-size:13px;color:#666}
+.home{display:block;box-sizing:border-box;width:34px;height:34px;font-size:18px;line-height:30px;text-align:center;border:1.5px solid #222;border-radius:50%;background:#fff;color:#222;text-decoration:none}
+.home:hover{background:#eee}
 h1{margin:6px 0 2px;font-size:26px;font-weight:700}
 h1 small{font-size:14px;font-weight:400;color:#777;margin-left:10px}
 .lead{margin:0 0 10px;max-width:46em}
@@ -40,7 +41,7 @@ canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid var
 </head>
 <body>
 <main>
-  <a class="home" href="../">&larr; human sandbox</a>
+  <a class="home" href="https://humansandbox.github.io/" aria-label="sandboxへ戻る" title="sandboxへ戻る">←</a>
   <h1>運搬<small>Transportation</small></h1>
   <p class="lead">左の台の材料置き場からキューブを拾って、モジュールを作ります。できたモジュールは、車が1つずつ右へ運び、右の台でタワーに組みます。時間がないと、モジュールを作るときに「捨て去り」や「誤ピック」が起こります。</p>
   <p id="cap" aria-live="polite"></p>
