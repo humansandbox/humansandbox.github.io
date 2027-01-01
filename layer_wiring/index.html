@@ -17,7 +17,11 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px) 4px}
-h1{flex:1 1 0;margin:0;font-size:17px;font-weight:700;white-space:nowrap}
+.home{box-sizing:border-box;flex:none;width:34px;height:34px;font-size:18px;line-height:30px;text-align:center;border:1.5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);text-decoration:none}
+.home:hover{background:#eee}
+.home:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ttl{flex:1 1 0;display:flex;align-items:center;gap:12px}
+h1{margin:0;font-size:17px;font-weight:700;white-space:nowrap}
 .optwrap{flex:1 1 0;display:flex;justify-content:flex-end}
 .opt{display:flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
 .opt button{all:unset;box-sizing:border-box;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
@@ -51,7 +55,8 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
 .note{margin:0;font-size:13px;color:#888}
 @media (max-width:700px){
   header{flex-wrap:wrap;padding-top:8px}
-  h1{flex:1 0 100%;font-size:16px}
+  .ttl{flex:1 0 100%}
+  h1{font-size:16px}
   .optwrap{flex:1 0 100%;justify-content:center;order:3}
   .phase{width:100%;justify-content:center}
   .phase .mid{min-width:0;flex:1}
@@ -62,7 +67,7 @@ footer{padding:4px max(3vw,16px) 10px;display:flex;flex-direction:column;align-i
 </head>
 <body>
 <header>
-  <h1>プロジェクト・レイヤー配線</h1>
+  <div class="ttl"><a class="home" href="https://humansandbox.github.io/" aria-label="sandboxへ戻る" title="sandboxへ戻る">←</a><h1>プロジェクト・レイヤー配線</h1></div>
   <div class="phase">
     <button type="button" class="arrow" id="prev" aria-label="前の段階へ">◀</button>
     <div class="mid">

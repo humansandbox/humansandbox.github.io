@@ -15,6 +15,9 @@
 html,body{height:100%;margin:0}
 body{background:#0f3025;display:flex;align-items:center;justify-content:center;overflow:hidden;font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
 #stage{display:block;width:100%;height:100%;max-width:calc(100vh * 1700 / 860);font-family:inherit}
+.home{position:fixed;top:10px;left:12px;box-sizing:border-box;flex:none;width:34px;height:34px;font-size:18px;line-height:30px;text-align:center;border:1.5px solid #e9f3ee;border-radius:50%;background:rgba(10,36,27,.8);color:#e9f3ee;text-decoration:none}
+.home:hover{background:#2b5a48}
+.home:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
 .size{position:fixed;top:10px;right:12px;display:flex;border:1.5px solid #e9f3ee;border-radius:16px;overflow:hidden;background:rgba(10,36,27,.8)}
 .size button{all:unset;box-sizing:border-box;padding:5px 14px;font-size:14px;color:#e9f3ee;cursor:pointer;white-space:nowrap}
 .size button+button{border-left:1.5px solid #e9f3ee}
@@ -23,6 +26,7 @@ body{background:#0f3025;display:flex;align-items:center;justify-content:center;o
 </style>
 </head>
 <body>
+<a class="home" href="https://humansandbox.github.io/" aria-label="sandboxへ戻る" title="sandboxへ戻る">←</a>
 <svg id="stage" viewBox="0 0 1700 860" role="img" aria-label="2階にいる顧客と開発者の視野。顧客は「頂点にタンポポの花を載せてほしい」と言っている">
   <defs>
     <radialGradient id="felt" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2b7058"/><stop offset="1" stop-color="#123a2d"/></radialGradient>

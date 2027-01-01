@@ -15,7 +15,11 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden;display:flex}
 nav{flex:0 0 220px;background:var(--side);border-right:1px solid var(--line);padding:24px 16px;overflow:auto}
-nav h2{margin:0 0 10px;font-size:15px;font-weight:400;color:#666}
+.home{box-sizing:border-box;flex:none;width:34px;height:34px;font-size:18px;line-height:30px;text-align:center;border:1.5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);text-decoration:none}
+.home:hover{background:#eee}
+.home:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.navtop{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+nav h2{margin:0;font-size:15px;font-weight:400;color:#666}
 nav ul{list-style:none;margin:0;padding:0}
 nav button{all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 10px;margin:2px 0;border-radius:6px;cursor:pointer;font-size:16px;line-height:1.35}
 nav button:hover{background:#dededa}
@@ -25,7 +29,9 @@ main{position:relative;flex:1;min-width:0;height:100%}
 @media (max-width:700px){
   body{flex-direction:column}
   nav{flex:0 0 auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px}
-  nav h2{margin:0 0 4px}
+  .navtop{height:26.5px;margin:0}   /* メニューの高さを変えない（変えると立方体の並びが縦から横になる） */
+  .navtop .home{position:relative;width:26px;height:26px;font-size:15px;line-height:22px}
+  .navtop .home::after{content:"";position:absolute;inset:-9px}
   nav ul{display:flex;flex-wrap:wrap;gap:4px}
   nav li{flex:1 1 45%}
   nav button{margin:0;padding:6px 8px;font-size:14px}
@@ -121,7 +127,7 @@ header{position:absolute;left:max(4vw,16px);top:max(3vh,16px);display:flex;flex-
 </head>
 <body>
 <nav aria-label="サイトマップ">
-  <h2>見え方</h2>
+  <div class="navtop"><a class="home" href="https://humansandbox.github.io/" aria-label="sandboxへ戻る" title="sandboxへ戻る">←</a><h2>見え方</h2></div>
   <ul>
     <li><button type="button" data-view="review">進捗レビュー観点</button></li>
     <li><button type="button" data-view="cost">コスト・要員の観点</button></li>

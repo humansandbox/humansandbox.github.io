@@ -19,6 +19,9 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Meiryo,"メイリオ","BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:16px;padding:8px max(3vw,16px) 4px;flex-wrap:wrap}
+.home{box-sizing:border-box;flex:none;width:34px;height:34px;font-size:18px;line-height:30px;text-align:center;border:1.5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);text-decoration:none}
+.home:hover{background:#eee}
+.home:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 h1{flex:1 1 auto;margin:0;font-size:17px;font-weight:700;white-space:nowrap}
 .opt{display:flex;flex-wrap:wrap;border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;background:#fff}
 .opt button{all:unset;box-sizing:border-box;padding:6px 14px;font-size:13px;cursor:pointer}
@@ -46,11 +49,12 @@ footer{padding:4px max(3vw,16px) 8px;display:flex;flex-direction:column;align-it
 .ph button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 #cap{margin:0;font-size:16px;text-align:center;max-width:62em;min-height:3.1em;text-wrap:balance}
 .note{margin:0;font-size:13px;color:#888;text-align:center}
-@media (max-width:700px){h1{flex:1 0 100%;font-size:16px;white-space:normal}.opt button{padding:6px 10px;font-size:12px}#cap{font-size:14px}.ph button{font-size:11px}}
+@media (max-width:700px){h1{flex:1 0 calc(100% - 50px);font-size:16px;white-space:normal}.opt button{padding:6px 10px;font-size:12px}#cap{font-size:14px}.ph button{font-size:11px}}
 </style>
 </head>
 <body>
 <header>
+  <a class="home" href="https://humansandbox.github.io/" aria-label="sandboxへ戻る" title="sandboxへ戻る">←</a>
   <h1>RoomRunnerProject</h1>
   <div class="opt" role="group" aria-label="プロジェクトの進行">
     <button type="button" data-g="good" aria-pressed="false">良いプロジェクト進行（整合した正しいゴール設定）</button>
