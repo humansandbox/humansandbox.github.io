@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMBOKのその先 — human sandbox</title>
+<meta name="description" content="クリティカルパスで順序・合流地点・期間を正確に見積もっても、計画が破綻するのはなぜか。同じ目盛りの工程図を並べて示す。">
+<style>
+  :root {
+    --navy: #14213d; --paper: #f7f6f2; --ink: #161a24; --ink-2: #4a5163; --line: #cfcfc8;
+    --crit: #b8008a; --norm: #ccd5e2; --red: #d0021b;
+    --gothic: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --mincho: "BIZ UDPMincho", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--gothic); font-size: 16px; line-height: 1.8; word-break: auto-phrase; overflow-wrap: anywhere; }
+  .top { background: var(--navy); color: var(--paper); padding: 52px 20px 44px; }
+  .top h1 { max-width: 1000px; margin: 0 auto; }
+  .home { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid currentColor; border-radius: 3px; color: inherit; font-size: .94rem; font-weight: 700; text-decoration: none; }
+  .home:hover { text-decoration: underline; }
+  .top-in { max-width: 1000px; margin: 0 auto; }
+  .top .home { margin-bottom: 20px; }
+  main > .home { margin-top: 40px; }
+  main { max-width: 1040px; margin: 0 auto; }
+  h1 { font-family: var(--mincho); font-size: clamp(2.3rem, 6.5vw, 4.4rem); line-height: 1.2; text-wrap: balance; }
+  main { padding: 0 20px 80px; }
+  article { display: grid; grid-template-columns: 76px minmax(0, 1fr); padding-top: 52px; }
+  .num { margin: 0; font-family: var(--mincho); font-weight: 700; font-size: 3.6rem; line-height: 1; color: var(--crit); }
+  h2 { margin: 0 0 14px; font-family: var(--mincho); font-size: clamp(1.45rem, 3.2vw, 2.1rem); line-height: 1.5; text-wrap: balance; }
+  .why { margin: 0; max-width: 44em; }
+  .figs { grid-column: 1 / -1; }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 30px 0 0; padding: 0; list-style: none; font-size: .88rem; color: var(--ink-2); }
+  .key li { display: flex; align-items: center; gap: 8px; }
+  .key svg { width: 26px; height: 14px; }
+  .fig { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .tag { margin: 0; font-size: .88rem; font-weight: 700; color: var(--ink-2); }
+  .bad .tag { color: var(--red); }
+  h3 { margin: 0 0 14px; font-size: 1.2rem; line-height: 1.6; }
+  .cap { margin: 8px 0 0; max-width: 52em; font-size: .95rem; color: var(--ink-2); }
+  .chart svg { display: block; width: 100%; height: auto; font-family: var(--gothic); font-weight: 700; }
+  .chart .n, .defs { display: none; }
+  .defs { display: block; position: absolute; width: 0; height: 0; }
+  .crit { fill: var(--crit); } .norm { fill: var(--norm); }
+  .on-crit { fill: #fff; } .on-norm, .row { fill: var(--ink); }
+  .small { fill: var(--ink-2); font-weight: 400; }
+  .slack { stroke: #8c95a6; stroke-width: 2; stroke-dasharray: 3 4; fill: none; }
+  .plan { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 4; }
+  .over { stroke: var(--red); stroke-width: 5; } .late, .redo, .head { fill: var(--red); }
+  .back { stroke: var(--red); stroke-width: 3; fill: none; }
+  .ex { margin: 26px 0 0; font-size: .85rem; color: var(--ink-2); }
+  @media (max-width: 640px) {
+    .top { padding: 36px 14px 30px; }
+    main { padding: 0 14px 60px; }
+    article { grid-template-columns: 1fr; padding-top: 34px; }
+    .num { font-size: 2.8rem; margin-bottom: 10px; }
+    .chart .w { display: none; } .chart .n { display: block; }
+  }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+  <pattern id="gc" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#f3b6e1"/><rect width="4" height="9" fill="#b8008a"/></pattern>
+  <pattern id="gn" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#eef1f6"/><rect width="4" height="9" fill="#93a1b8"/></pattern>
+</defs></svg>
+<header class="top"><div class="top-in"><a class="home" href="https://humansandbox.github.io/">← human sandbox へ戻る</a><h1>PMBOKのその先</h1></div></header>
+<main>
+  <article>
+    <p class="num">1</p>
+    <div>
+      <h2>クリティカルパスで、各工程の期間の長さを考慮しても、破綻することはよくある。</h2>
+      <p class="why">なぜなら、クリティカルパスで順序・合流地点・各工程の期間を正確に見積もっても、次の2つが起こるからである。</p>
+    </div>
+    <div class="figs">
+    <ul class="key">
+      <li><svg aria-hidden="true"><rect class="crit" width="26" height="14"/></svg>クリティカルパス</li>
+      <li><svg aria-hidden="true"><rect class="norm" width="26" height="14"/></svg>それ以外の工程</li>
+      <li><svg aria-hidden="true"><rect fill="url(#gc)" width="13" height="14"/><rect x="13" fill="url(#gn)" width="13" height="14"/></svg>延びた分</li>
+    </ul>
+    <section class="fig">
+      <p class="tag">計画</p>
+      <h3>順序も、合流地点も、各工程の期間も、正確に見積もった。</h3>
+      <div class="chart" role="img" aria-label="計画。Aの枝は設計5日と製造6日、Bの枝は設計4日と製造4日。11日目に合流し、結合試験4日、総合試験3日を経て18日目に完了する。"><svg class="w" viewBox="0 0 1000 150" aria-hidden="true" font-size="17"><text class="row" x="2" y="63.1">A</text><text class="row" x="2" y="121.1">B</text><path class="slack" d="M334.0 115.0 H437.0"/><text class="small" x="385.5" y="108.0" text-anchor="middle" font-size="14.6">余裕3日</text><rect class="crit" x="35.0" y="34" width="183.0" height="46"/><text class="on-crit" x="126.5" y="63.1" text-anchor="middle">設計A</text><rect class="crit" x="220.0" y="34" width="220.0" height="46"/><text class="on-crit" x="330.0" y="63.1" text-anchor="middle">製造A</text><rect class="norm" x="35.0" y="92" width="146.0" height="46"/><text class="on-norm" x="108.0" y="121.1" text-anchor="middle">設計B</text><rect class="norm" x="183.0" y="92" width="146.0" height="46"/><text class="on-norm" x="256.0" y="121.1" text-anchor="middle">製造B</text><rect class="crit" x="442.0" y="34" width="146.0" height="104"/><text class="on-crit" x="515.0" y="92.1" text-anchor="middle">結合試験</text><rect class="crit" x="590.0" y="34" width="109.0" height="104"/><text class="on-crit" x="644.5" y="92.1" text-anchor="middle">総合試験</text><path class="plan" d="M700.0 26 V146"/><text class="small" x="700.0" y="20" text-anchor="middle">計画の完了 18日目</text></svg><svg class="n" viewBox="0 0 360 126" aria-hidden="true" font-size="12.5"><text class="row" x="2" y="51.5">A</text><text class="row" x="2" y="99.5">B</text><path class="slack" d="M127.4 95.0 H158.2"/><text class="small" x="142.8" y="88.0" text-anchor="middle" font-size="10.8">3日</text><rect class="crit" x="21.0" y="28" width="62.6" height="38"/><text class="on-crit" x="52.3" y="51.5" text-anchor="middle">設計A</text><rect class="crit" x="85.6" y="28" width="75.5" height="38"/><text class="on-crit" x="123.4" y="51.5" text-anchor="middle">製造A</text><rect class="norm" x="21.0" y="76" width="49.7" height="38"/><text class="on-norm" x="45.8" y="99.5" text-anchor="middle">設計B</text><rect class="norm" x="72.7" y="76" width="49.7" height="38"/><text class="on-norm" x="97.5" y="99.5" text-anchor="middle">製造B</text><rect class="crit" x="163.2" y="28" width="49.7" height="86"/><text class="on-crit" x="188.0" y="75.5" text-anchor="middle">結合</text><rect class="crit" x="214.8" y="28" width="36.8" height="86"/><text class="on-crit" x="233.2" y="75.5" text-anchor="middle">総合</text><path class="plan" d="M252.6 20 V122"/><text class="small" x="252.6" y="14" text-anchor="middle">計画の完了 18日目</text></svg></div>
+      <p class="cap">いちばん長い A の枝がクリティカルパスで、18日で終わる。B の枝には3日の余裕がある。</p>
+    </section>
+    <section class="fig bad">
+      <p class="tag">破綻 その1</p>
+      <h3>あらゆる工程に、不確実な工数増大要素が含まれる。</h3>
+      <div class="chart" role="img" aria-label="すべての工程が延びた場合。Bの枝が15日かかってAの枝の14日を追い越し、クリティカルパスがBに移る。完了は25日目で、7日遅れる。"><svg class="w" viewBox="0 0 1000 172" aria-hidden="true" font-size="17"><text class="row" x="2" y="63.1">A</text><text class="row" x="2" y="121.1">B</text><path class="slack" d="M556.0 57.0 H585.0"/><rect class="norm" x="35.0" y="34" width="220.0" height="46"/><rect fill="url(#gn)" x="219.0" y="34" width="36.0" height="46"/><text class="on-norm" x="126.5" y="63.1" text-anchor="middle">設計A</text><rect class="norm" x="257.0" y="34" width="294.0" height="46"/><rect fill="url(#gn)" x="478.0" y="34" width="73.0" height="46"/><text class="on-norm" x="367.0" y="63.1" text-anchor="middle">製造A</text><rect class="crit" x="35.0" y="92" width="220.0" height="46"/><rect fill="url(#gc)" x="182.0" y="92" width="73.0" height="46"/><text class="on-crit" x="108.0" y="121.1" text-anchor="middle">設計B</text><rect class="crit" x="257.0" y="92" width="331.0" height="46"/><rect fill="url(#gc)" x="404.0" y="92" width="184.0" height="46"/><text class="on-crit" x="330.0" y="121.1" text-anchor="middle">製造B</text><rect class="crit" x="590.0" y="34" width="220.0" height="104"/><rect fill="url(#gc)" x="737.0" y="34" width="73.0" height="104"/><text class="on-crit" x="644.5" y="92.1" text-anchor="middle">結合試験</text><rect class="crit" x="812.0" y="34" width="146.0" height="104"/><rect fill="url(#gc)" x="922.0" y="34" width="36.0" height="104"/><text class="on-crit" x="866.5" y="92.1" text-anchor="middle">総合試験</text><path class="plan" d="M700.0 26 V146"/><text class="small" x="700.0" y="20" text-anchor="middle">計画の完了 18日目</text><path class="over" d="M700.0 150 H958.0"/><text class="late" x="959.0" y="169.6" text-anchor="end">完了 25日目（7日遅れ）</text></svg><svg class="n" viewBox="0 0 360 148" aria-hidden="true" font-size="12.5"><text class="row" x="2" y="51.5">A</text><text class="row" x="2" y="99.5">B</text><path class="slack" d="M204.9 47.0 H209.8"/><rect class="norm" x="21.0" y="28" width="75.5" height="38"/><rect fill="url(#gn)" x="84.6" y="28" width="11.9" height="38"/><text class="on-norm" x="52.3" y="51.5" text-anchor="middle">設計A</text><rect class="norm" x="98.5" y="28" width="101.4" height="38"/><rect fill="url(#gn)" x="175.1" y="28" width="24.8" height="38"/><text class="on-norm" x="136.3" y="51.5" text-anchor="middle">製造A</text><rect class="crit" x="21.0" y="76" width="75.5" height="38"/><rect fill="url(#gc)" x="71.7" y="76" width="24.8" height="38"/><text class="on-crit" x="45.8" y="99.5" text-anchor="middle">設計B</text><rect class="crit" x="98.5" y="76" width="114.3" height="38"/><rect fill="url(#gc)" x="149.2" y="76" width="63.6" height="38"/><text class="on-crit" x="123.4" y="99.5" text-anchor="middle">製造B</text><rect class="crit" x="214.8" y="28" width="75.5" height="86"/><rect fill="url(#gc)" x="265.5" y="28" width="24.8" height="86"/><text class="on-crit" x="233.2" y="75.5" text-anchor="middle">結合</text><rect class="crit" x="292.4" y="28" width="49.7" height="86"/><rect fill="url(#gc)" x="330.2" y="28" width="11.9" height="86"/><text class="on-crit" x="310.8" y="75.5" text-anchor="middle">総合</text><path class="plan" d="M252.6 20 V122"/><text class="small" x="252.6" y="14" text-anchor="middle">計画の完了 18日目</text><path class="over" d="M252.6 126 H342.1"/><text class="late" x="343.1" y="140.4" text-anchor="end">完了 25日目（7日遅れ）</text></svg></div>
+      <p class="cap">どの工程も延びた。余裕のあった B の枝のほうが長くなり、クリティカルパスそのものが B へ移った。</p>
+    </section>
+    <section class="fig bad">
+      <p class="tag">破綻 その2</p>
+      <h3>後半の工程が、他の枝の工程のやり直しを余儀なくすることがある。</h3>
+      <div class="chart" role="img" aria-label="やり直しが起きた場合。11日目に製造Aが終わったところで、設計Bと製造Bが3日ずつやり直しになる。合流は17日目、完了は24日目で、6日遅れる。"><svg class="w" viewBox="0 0 1000 172" aria-hidden="true" font-size="17"><text class="row" x="2" y="63.1">A</text><text class="row" x="2" y="121.1">B</text><path class="slack" d="M334.0 115.0 H437.0"/><rect class="crit" x="35.0" y="34" width="183.0" height="46"/><text class="on-crit" x="126.5" y="63.1" text-anchor="middle">設計A</text><rect class="crit" x="220.0" y="34" width="220.0" height="46"/><text class="on-crit" x="330.0" y="63.1" text-anchor="middle">製造A</text><rect class="norm" x="35.0" y="92" width="146.0" height="46"/><text class="on-norm" x="108.0" y="121.1" text-anchor="middle">設計B</text><rect class="norm" x="183.0" y="92" width="146.0" height="46"/><text class="on-norm" x="256.0" y="121.1" text-anchor="middle">製造B</text><rect class="crit" x="442.0" y="92" width="109.0" height="46"/><text class="on-crit" x="496.5" y="121.1" text-anchor="middle">設計B</text><rect class="crit" x="553.0" y="92" width="109.0" height="46"/><text class="on-crit" x="607.5" y="121.1" text-anchor="middle">製造B</text><rect class="crit" x="664.0" y="34" width="146.0" height="104"/><text class="on-crit" x="755.5" y="92.1" text-anchor="middle">結合試験</text><rect class="crit" x="812.0" y="34" width="109.0" height="104"/><text class="on-crit" x="866.5" y="92.1" text-anchor="middle">総合試験</text><path class="back" d="M445.0 57.0 H463.0 V89"/><path class="head" d="M457.0 83 L463.0 91 L469.0 83 Z"/><text class="redo" x="472.0" y="63.1">やり直し</text><path class="plan" d="M700.0 26 V146"/><text class="small" x="700.0" y="20" text-anchor="middle">計画の完了 18日目</text><path class="over" d="M700.0 150 H921.0"/><text class="late" x="922.0" y="169.6" text-anchor="end">完了 24日目（6日遅れ）</text></svg><svg class="n" viewBox="0 0 360 148" aria-hidden="true" font-size="12.5"><text class="row" x="2" y="51.5">A</text><text class="row" x="2" y="99.5">B</text><path class="slack" d="M127.4 95.0 H158.2"/><rect class="crit" x="21.0" y="28" width="62.6" height="38"/><text class="on-crit" x="52.3" y="51.5" text-anchor="middle">設計A</text><rect class="crit" x="85.6" y="28" width="75.5" height="38"/><text class="on-crit" x="123.4" y="51.5" text-anchor="middle">製造A</text><rect class="norm" x="21.0" y="76" width="49.7" height="38"/><text class="on-norm" x="45.8" y="99.5" text-anchor="middle">設計B</text><rect class="norm" x="72.7" y="76" width="49.7" height="38"/><text class="on-norm" x="97.5" y="99.5" text-anchor="middle">製造B</text><rect class="crit" x="163.2" y="76" width="36.8" height="38"/><text class="on-crit" x="181.5" y="99.5" text-anchor="middle">設計B</text><rect class="crit" x="201.9" y="76" width="36.8" height="38"/><text class="on-crit" x="220.3" y="99.5" text-anchor="middle">製造B</text><rect class="crit" x="240.7" y="28" width="49.7" height="86"/><text class="on-crit" x="272.0" y="75.5" text-anchor="middle">結合</text><rect class="crit" x="292.4" y="28" width="36.8" height="86"/><text class="on-crit" x="310.8" y="75.5" text-anchor="middle">総合</text><path class="back" d="M166.2 47.0 H176.2 V73"/><path class="head" d="M170.2 67 L176.2 75 L182.2 67 Z"/><text class="redo" x="185.2" y="51.5">やり直し</text><path class="plan" d="M252.6 20 V122"/><text class="small" x="252.6" y="14" text-anchor="middle">計画の完了 18日目</text><path class="over" d="M252.6 126 H329.2"/><text class="late" x="330.2" y="140.4" text-anchor="end">完了 24日目（6日遅れ）</text></svg></div>
+      <p class="cap">製造A の終わりに、設計B の前提が崩れた。終わっていた B の枝が設計からやり直しになる。クリティカルパスの図は前へ進む矢印だけでできていて、戻る矢印を描けない。</p>
+    </section>
+    <p class="ex">日数は、説明のために作った例です。</p>
+    </div>
+  </article>
+  <a class="home" href="https://humansandbox.github.io/">← human sandbox へ戻る</a>
+</main>
+</body>
+</html>

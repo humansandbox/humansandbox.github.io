@@ -39,7 +39,10 @@
   button { min-height: 44px; padding: 0 18px; font: inherit; font-weight: 700; color: inherit; background: transparent; border: 2px solid var(--mist); border-radius: 3px; cursor: pointer; }
   button:hover { background: #2a3b60; }
   button[aria-pressed="true"] { background: #ffc21a; border-color: #ffc21a; color: var(--night); }
-  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .home { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid currentColor; border-radius: 3px; color: inherit; font-size: .94rem; font-weight: 700; text-decoration: none; }
+  .home:hover { text-decoration: underline; }
+  main > .home { margin-bottom: 16px; }
+  .home:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .pair { display: flex; }
   .pair button + button { margin-left: -2px; border-radius: 0 3px 3px 0; }
   .pair button:first-child { border-radius: 3px 0 0 3px; }
@@ -106,6 +109,7 @@
     <g id="t17"><rect x="-62.0" y="-42.0" width="124" height="84" rx="8" fill="#1d3f78"/><text class="code" x="0" y="14.96" font-size="44" fill="#8fe0c0">0101</text></g>
 </defs></svg>
 <main>
+  <a class="home" href="https://humansandbox.github.io/">← human sandbox へ戻る</a>
   <header>
     <h1>LLM時代は「意味判断の場」が形成される</h1>
     <ul class="key"><li class="tech">純技術的問題</li><li class="mean">意味判断</li><li class="cust">顧客</li><li class="wrench" id="key-wrench" hidden><svg viewBox="-58 -20 116 140" aria-hidden="true"><use href="#w0"/></svg>技術寄り人材</li></ul>

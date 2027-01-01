@@ -27,6 +27,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://humansandbox.github.io/pmbok_beyond.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://humansandbox.github.io/meaning_judgment.html</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
