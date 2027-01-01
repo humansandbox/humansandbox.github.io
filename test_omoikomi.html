@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>テスト思い込み — human sandbox</title>
+<meta name="description" content="テストの常識を YES / NO で確かめる質問チャート。答えると解説が出て、そこから次の問いが生まれる。最後に、常識を否定するテーゼが並ぶ。">
+<style>
+  :root {
+    --navy: #14213d;
+    --navy-2: #1f3052;
+    --navy-3: #33476f;
+    --paper: #f7f6f2;
+    --ink: #161a24;
+    --ink-2: #4a5163;
+    --pink: #e711af;
+    --pink-on-navy: #ff7fd6;
+    --pink-on-paper: #b8008a;
+    --red: #d0021b;
+    --mist: #c9d3e0;
+    --code: #e9e8e1;
+    --gothic: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    --mincho: "BIZ UDPMincho", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--navy);
+    color: var(--paper);
+    font-family: var(--gothic);
+    font-size: 16px;
+    line-height: 1.8;
+    word-break: auto-phrase;
+    overflow-wrap: anywhere;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--pink-on-navy); outline-offset: 3px; }
+  code { font-family: Consolas, "BIZ UDGothic", monospace; font-size: .95em; }
+
+  /* ---- はじめに ---- */
+  .intro { max-width: 1088px; margin: 0 auto; padding: 56px 24px 8px; }
+  h1 {
+    margin: 0 0 14px;
+    font-family: var(--mincho);
+    font-size: clamp(2.5rem, 6.5vw, 4.6rem);
+    line-height: 1.2;
+    letter-spacing: .02em;
+  }
+  .intro p { margin: 0; max-width: 38em; color: var(--mist); }
+
+  /* ---- カードの領域 ---- */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    max-width: 1088px;
+    margin: 0 auto;
+    padding: 30px 24px 150px;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 232px;
+    column-gap: 36px;
+    align-items: center;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 22px 26px;
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .75);
+  }
+  .claim {
+    margin: 0;
+    font-family: var(--mincho);
+    font-weight: 700;
+    font-size: 1.3rem;
+    line-height: 1.65;
+  }
+  .quad { margin: 0 0 4px; font-size: .9rem; font-weight: 700; color: var(--pink-on-paper); line-height: 1.4; letter-spacing: .1em; }
+  .yn { display: flex; gap: 12px; }
+  .yn button {
+    flex: 1;
+    min-height: 50px;
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    background: transparent;
+    font-weight: 700;
+    letter-spacing: .08em;
+    transition: background .15s, color .15s;
+  }
+  .yn button:hover { background: var(--ink); color: var(--paper); }
+  .card :focus-visible { outline-color: var(--pink-on-paper); }
+  .done .yn button { cursor: default; border-color: #b9bac0; color: #6a6f7c; background: transparent; }
+  .done .yn button.picked { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+  .reveal { grid-column: 1 / -1; display: grid; grid-template-columns: 178px minmax(0, 1fr); column-gap: 26px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #cfcfc8; animation: rise .55s cubic-bezier(.2, .8, .3, 1) both; }
+  @keyframes rise { from { opacity: 0; translate: 0 26px; } }
+  .verdict { margin: 0; outline: none; }
+  .detail { max-width: 46em; }
+  .verdict b { display: block; font-size: 1.75rem; line-height: 1.35; }
+  .verdict b small { display: block; font-size: 1.15rem; }
+  .verdict span { font-size: .92rem; font-weight: 700; color: var(--ink-2); }
+  .missed .verdict b, .missed .verdict span { color: var(--pink-on-paper); }
+  .reveal p { margin: 0 0 12px; font-size: .97rem; }
+  .reveal p:last-child { margin-bottom: 0; }
+  .reveal p code { background: var(--code); padding: 1px 5px; border-radius: 3px; }
+  .reveal a { color: var(--pink-on-paper); font-weight: 700; }
+  .reveal pre {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    background: var(--code);
+    border-radius: 4px;
+    font-size: .88rem;
+    line-height: 1.65;
+  }
+  .reveal table { border-collapse: collapse; width: 100%; max-width: 560px; margin: 0 0 12px; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  .reveal ol, .reveal ul { margin: 0 0 12px; padding-left: 1.5em; font-size: .97rem; }
+  .reveal li { margin-bottom: 6px; }
+  .reveal th, .reveal td { padding: 5px 6px; border-bottom: 1px solid #cfcfc8; text-align: left; line-height: 1.5; }
+
+  /* 派生した問い */
+  .branch { padding-left: 40px; }
+  .thread { position: relative; padding: 12px 0 10px 18px; color: var(--pink-on-navy); font-weight: 700; font-size: .95rem; animation: rise .5s .15s both; }
+  .thread::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--pink); transform-origin: top; animation: grow .5s .1s both; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .born { animation: born .7s .3s cubic-bezier(.2, .8, .3, 1) both; }
+  @keyframes born { from { opacity: 0; translate: 0 -40px; scale: .9; } }
+
+  /* ---- 進み具合 ---- */
+  .bar {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    max-width: calc(100vw - 24px);
+    padding: 9px 10px 9px 22px;
+    background: #0c1529;
+    border: 1px solid var(--navy-3);
+    border-radius: 6px;
+    box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .7);
+    z-index: 5;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 4px; background: var(--navy-3); color: #fff; font-weight: 700; }
+  .bar button:hover { background: #415887; }
+  .bar .btns { display: flex; gap: 8px; }
+  .bar.ready #see { background: var(--paper); color: var(--ink); }
+
+  /* ---- テーゼ ---- */
+  .theses { background: var(--paper); color: var(--ink); padding: 0 24px 90px; }
+  .theses :focus-visible { outline-color: var(--pink-on-paper); }
+  .theses > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
+  .turn { padding: 110px 0 40px; outline: none; }
+  .turn h2 { margin: 0 0 18px; font-family: var(--mincho); font-size: clamp(2.1rem, 5.6vw, 4rem); line-height: 1.35; text-wrap: balance; }
+  .turn p { margin: 0; font-size: 1.05rem; color: var(--ink-2); max-width: 36em; }
+  .theses ol { list-style: none; padding: 0; }
+  .thesis { padding: 64px 0; border-top: 1px solid #cfcfc8; }
+  .old { display: flex; align-items: flex-start; gap: .5em; margin: 0; color: var(--ink-2); font-size: clamp(1.1rem, 2vw, 1.4rem); line-height: 1.6; }
+  .old b { flex: none; color: var(--red); font-size: 1.7em; line-height: .94; transition: opacity .4s .2s, scale .4s .2s; }
+  .new { margin: 16px 0 0; font-family: var(--mincho); font-weight: 700; font-size: clamp(1.75rem, 4.7vw, 3.5rem); line-height: 1.45; text-wrap: balance; transition: opacity .7s .7s, translate .7s .7s; }
+  .why { margin: 18px 0 0; max-width: 40em; color: var(--ink-2); transition: opacity .6s 1.1s; }
+  .yours { margin: 14px 0 0; font-weight: 700; color: var(--pink-on-paper); transition: opacity .6s 1.1s; }
+  .wait .old b { opacity: 0; scale: 1.8; }
+  .wait .new { opacity: 0; translate: 0 22px; }
+  .wait .why, .wait .yours { opacity: 0; }
+
+  .last { padding: 48px 0 40px; border-top: 1px solid #cfcfc8; }
+  .last button, .turn button { min-height: 50px; padding: 0 26px; border: 2px solid var(--ink); border-radius: 4px; background: transparent; font-weight: 700; }
+  .turn button { margin-top: 26px; }
+  .last button { margin: 0 10px 10px 0; }
+  .last button:hover, .turn button:hover { background: var(--ink); color: var(--paper); }
+  .src { font-size: .86rem; line-height: 1.75; color: var(--ink-2); }
+  .src p { margin: 0 0 6px; max-width: 62em; }
+  .src a { color: var(--pink-on-paper); }
+
+  @media (max-width: 720px) {
+    .intro { padding: 34px 18px 0; }
+    .field { padding: 26px 18px 130px; }
+    .theses { padding: 0 18px 70px; }
+    .branch { padding-left: 14px; }
+    .card { grid-template-columns: minmax(0, 1fr); row-gap: 16px; padding: 20px 18px; }
+    .reveal { grid-template-columns: minmax(0, 1fr); row-gap: 10px; margin-top: 2px; }
+    .thesis { padding: 48px 0; }
+    .bar { gap: 10px; padding-left: 14px; font-size: .9rem; }
+    .bar button { padding: 0 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <h1>テスト思い込み</h1>
+  <p>カードの主張が正しければ YES、誤りなら NO を押してください。どのカードからでも始められます。答えによっては、そこから次の問いが生まれます。</p>
+</header>
+
+<main class="field" id="field" aria-label="問いのカード"></main>
+
+<div class="bar" id="bar"><span id="count" role="status"></span><span class="btns"><button type="button" id="go">次の問いへ</button><button type="button" id="see"></button></span></div>
+
+<section class="theses" id="theses" hidden>
+  <div class="turn" id="turn" tabindex="-1"><h2 id="score"></h2><p id="scoreNote"></p><button type="button" class="back">問いに戻る</button></div>
+  <ol id="list"></ol>
+  <div class="last">
+    <button type="button" class="back">問いに戻る</button>
+    <button type="button" id="again">最初からやり直す</button>
+  </div>
+  <div class="src">
+    <p>テスト件数の数値：IPA「<a href="https://www.ipa.go.jp/files/000102172.pdf">ソフトウェア開発分析データ集2022 金融・保険業編</a>」表5-1-2（新規開発、結合テスト）。</p>
+    <p>OSS の数値：AngleSharp・Markdig・Scriban・Tomlyn で利用者が報告したバグ修正363件のうち、機械で判定できた197件を調べた自前の実験（AllShouldHaves）。直した行だけを後から壊し、修正前のテストでは生き残り、修正後のテストでは倒せたミュータントがある修正を数えた。当時の作者が必ず気づけた、という意味ではない。</p>
+    <p>航空機ソフトの形式証明：Moy ほか「<a href="https://www.adacore.com/uploads/papers/IEEE_Software_Formal_Or_Testing.pdf">Testing or Formal Verification: DO-178C Alternatives and Industrial Experience</a>」IEEE Software, 2013。実機のテストが残ることは、Souyris ほか「<a href="https://www.di.ens.fr/~delmas/papers/fm09.pdf">Formal Verification of Avionics Software Products</a>」2009。規格の原文ではなく、この2本の論文の説明による。年齢の例は、このページで作ったもの。</p>
+    <p>1978年の論文：DeMillo, Lipton, Sayward, "Hints on Test Data Selection: Help for the Practicing Programmer", IEEE Computer。</p>
+  </div>
+</section>
+
+<script>
+(() => {
+  "use strict";
+
+  // quad: テスト8象限に関する問い（★★★ を付ける）
+  // next: 答えたあとに生まれる問い。when = "always" | "miss"(外したとき) | "hit"(当てたとき)
+  const Q = {
+    c2: {
+      claim: "C2 カバレッジが 100% なら、境界条件の網羅は完全である。", ans: false,
+      body: `<p><code>x &gt; 10</code> を 5 と 20 で試せば、条件は false と true の両方になり、C2 は 100% です。</p>
+        <p>ここで <code>&gt;</code> を <code>&gt;=</code> に書き間違えても、5 と 20 の結果は変わりません。違いが出るのは 10 だけで、その 10 を試していないからです。C2 は、境界の隣接値（ここでは 10 と 11）を試したかどうかを見ていません。</p>`,
+      next: [["age", "miss"], ["whitebox", "always"]]
+    },
+    age: {
+      claim: "「20歳以上」の判定を、10歳と30歳だけで試した。20歳ちょうどを誤って断るバグは、これで見つかる。", ans: false,
+      body: `<p>10歳は断られ、30歳は通ります。正しいコードでも、20歳を断るコードでも、この2件の結果は同じです。</p>
+        <p>それでも C2 は 100% と表示されます。見つけるには、20歳そのものを試すしかありません。</p>`
+    },
+    whitebox: {
+      claim: "ホワイトボックスによってカバレッジ 100% を作ることができるが、そのようにして作ったテスト結果は、ブラックボックスと同等の効果を持つといえる。", ans: false,
+      body: `<p>仕様に「65歳以上は半額」とあるのに、実装し忘れたとします。コードにその分岐がないので、コードを見て作ったテストは 65歳を試さないまま、カバレッジ 100% になります。</p>
+        <p>仕様から作るブラックボックスのテストなら、65歳を試して半額にならないことに気づきます。カバレッジが測るのは、書かれたコードをどこまで実行したかだけです。書き忘れた機能は、数字に表れません。</p>`
+    },
+    wbfull: {
+      quad: true,
+      claim: "ホワイトボックスで C2 カバレッジ 100% を達成し、境界条件も網羅すれば、そのテストの効果はブラックボックスを不要なものとする。", ans: false,
+      body: `<p>仕様は「65歳以上は半額」なのに、<code>age &gt; 65</code> と書き間違えたとします。</p>
+        <p>コードを見て境界を選べば、65 と 66 を試せます。ところが期待値までコードから取ると、「65歳は定価」が正解になり、テストは合格します。境界の値は試したのに、境界が間違っていることには気づけません。</p>
+        <p>65歳は半額のはずだと言えるのは、仕様から期待値を作るブラックボックスのほうです。</p>`,
+      next: [["bothmax", "always"]]
+    },
+    bothmax: {
+      quad: true,
+      claim: "ブラックボックステストもホワイトボックステストも最大限に実施すれば、リリース後のユーザーによるバグ発覚はゼロになる。", ans: false,
+      body: `<p>両方を尽くしても、次のものは残ります。</p>
+        <ul>
+          <li>仕様そのものの誤りや書き忘れ。ブラックボックスは仕様を正解として使うので、仕様の誤りも正解になる。</li>
+          <li>実装した人とテストを作った人が、仕様を同じように誤って解釈した所。コードとテストが一致するので、合格する。</li>
+          <li>試さなかった入力、処理の順番、利用者の環境との組み合わせ。すべてを試し尽くすことはできない。</li>
+        </ul>`,
+      next: [["split", "always"]]
+    },
+    split: {
+      quad: true,
+      claim: "ブラックボックステストが意味をなすのは、「実装者とテスト設計者が、それぞれ仕様に対して別々に異なった解釈をするという期待」があるからであり、この「異なった解釈をするかどうか」は偶然に依拠している。", ans: true,
+      body: `<p>仕様に「30日以内なら返品できる」とあります。購入日を1日目と数えるか、翌日を1日目と数えるか。実装者とテスト設計者の解釈が分かれれば、テストが落ちて問題が表に出ます。同じ解釈なら、間違っていても合格します。どちらになるかを決める仕組みはありません。</p>
+        <p>ここには、2つの期待が隠れています。</p>
+        <ul>
+          <li><strong>解釈分裂期待</strong>：2人の解釈が、うまく食い違ってくれるだろうという期待。</li>
+          <li><strong>可謬性期待</strong>：解釈が同じでも、人は間違えるものだから、どちらか片方だけが書き間違えてくれるだろうという期待。</li>
+        </ul>
+        <p>LLM 時代には、同じ LLM が実装もテストも同じ解釈で書くことが増えます。解釈の誤りは両方にそろって入り、片方だけが間違えることは減ります。このような期待をすること自体が、無意味になってきています。</p>
+        <p>片方だけが間違える場合が消えていく様子は、<a href="test_quadrants.html" target="_blank" rel="noopener">テスト8象限</a>の表も参考になります。</p>`
+    },
+    kill: {
+      claim: "倒せるミュータントをすべて倒せば、C2 カバレッジも必ず 100% になる。", ans: false,
+      body: `<p><code>a &amp;&amp; b</code> を、次の2件だけで試します。</p>
+        <table><tr><th>a</th><th>b</th><th>正しい結果</th><th><code>a || b</code> に壊すと</th></tr>
+        <tr><td>true</td><td>true</td><td>true</td><td>true</td></tr>
+        <tr><td>true</td><td>false</td><td>false</td><td>true（倒せた）</td></tr></table>
+        <p>条件全体を逆にしたミュータントも、この2件で倒せます。ところが <code>a</code> が false の場合は一度も試していないので、C2 は 100% になりません。何を倒せるかは、どんな壊し方を用意したかで決まります。</p>`,
+      next: [["weaker", "always"]]
+    },
+    weaker: {
+      claim: "ならば、ミューテーションテストは C2 より弱い基準である。", ans: false,
+      body: `<p>C2 100% は、結果を確かめないテストでも達成できます。そのテストは、例外や無限ループを起こすもの以外、ミュータントを1つも倒せません。</p>
+        <p>さらに、<code>a</code> を true に固定する、false に固定する、という壊し方まで用意して倒しきれば、<code>a</code> は必ず両方の値を取ります。この場合は C2 の要求を含んだうえで、結果の違いまで確かめたことになります。</p>`
+    },
+    interleave: {
+      claim: "機能要件に限定すれば、単体テスト結果が C2 カバレッジ 100% かつミューテーションスコアも高く、NG がつぶせた場合、結合テストで起こる NG は、インターリーブ空間のみだと言える。", ans: true, cond: "ただし、条件付き",
+      body: `<p>インターリーブ空間とは、複数の処理が互いに割り込み合う順番の、すべての組み合わせのことです。単体テストは部品を1つずつ動かすので、この順番を試せません。</p>
+        <p>NG がそこだけに残ると言えるのは、次の条件がすべてそろったときです。</p>
+        <ol>
+          <li>期待値が、コードからではなく仕様から来ている。</li>
+          <li>仕様の項目がすべてテストになっている。書き忘れた機能は、C2 にもミューテーションスコアにも表れない。</li>
+          <li>部品どうしの約束（単位、null、例外、呼ぶ順番）が決まっていて、呼ぶ側と呼ばれる側の両方を、同じ約束で試している。</li>
+          <li>単体テストで使った代役が、本物の部品や DB と同じ答えを返す。</li>
+          <li>設定、SQL、部品のつなぎ込みも、どこかのテストで確かめてある。</li>
+        </ol>
+        <p>1つでも欠ければ、順番と関係のない NG が結合テストで出ます。たとえば、片方が円、もう片方が千円のつもりで値を渡していれば、どちらの単体テストも合格したまま、つないだ瞬間に金額が狂います。</p>`
+    },
+    immortal: {
+      claim: "どんなテストを書いても倒せないミュータントがある。", ans: true,
+      body: `<pre>int Max(int a, int b)
+  =&gt; a &gt; b ? a : b;</pre>
+        <p><code>&gt;</code> を <code>&gt;=</code> に壊しても、違いが出るのは <code>a</code> と <code>b</code> が等しいときだけです。そのときはどちらを返しても同じ値なので、どんなテストでも見分けられません。これを等価ミュータントと呼びます。</p>
+        <p>この関数に無駄な所はありません。大小を比べて片方を選ぶ、というコードの性質から出てくるものです。</p>`,
+      next: [["decide", "hit"]]
+    },
+    decide: {
+      claim: "ならば、倒せないミュータントかどうかは、道具がいつでも自動で判定できる。", ans: false,
+      body: `<p>2つのプログラムの動きがいつも同じかどうかを、どんなプログラムについても判定できる方法は存在しません。これは道具の性能の問題ではなく、証明された限界です。</p>
+        <p>繰り返しがなく分岐の数が限られる、といった範囲に絞れば判定できます。残りは、人が理由を説明することになります。</p>`
+    },
+    curve: {
+      claim: "テストを続けてもバグの発見数が増えなくなった。残っているバグは少ない。", ans: false,
+      body: `<p>発見数が頭打ちになる理由は2つあります。バグが減ったか、いまのテストではもう見つけられないかです。</p>
+        <p>グラフの形はどちらも同じです。残りが少ないと言うには、テストにまだ見つける力があることを、C2 カバレッジとミューテーションスコアの高さから検討する必要があります。</p>`,
+      next: [["fake", "always"]]
+    },
+    fake: {
+      claim: "絶対に失敗しないテストを1,000件足すと、バグの発見数はさらに頭打ちに見える。", ans: true,
+      body: `<p>テストの消化件数を横軸に取ると、1,000件進んでも発見数は増えないので、線はきれいに平らになります。</p>
+        <p>品質は何も変わっていません。変わったのはグラフだけです。</p>`,
+      next: [["count", "always"]]
+    },
+    count: {
+      claim: "それなら、テストの件数が業界の中央値を超えていれば、テストは十分だと言える。", ans: false,
+      body: `<p>金融・保険業の新規開発では、結合テストの件数の中央値は 1,000行当たり 81.5件です。ただし、真ん中の半分のプロジェクトだけでも 37.2件から 161.7件まで開いています。</p>
+        <p>中央値は他社の実績であり、合格の線ではありません。しかも件数は、絶対に失敗しないテストでも満たせます。</p>`
+    },
+    density: {
+      claim: "同じ機能で、見つかったバグの数も同じなら、だらだらと長く書いたコードのほうが「バグ密度」は良い数字になる。", ans: true,
+      body: `<table><tr><th>書き方</th><th>行数</th><th>バグ</th><th>1,000行当たり</th></tr>
+        <tr><td>簡潔</td><td>5,000</td><td>10</td><td>2.0件</td></tr>
+        <tr><td>冗長</td><td>10,000</td><td>10</td><td>1.0件</td></tr></table>
+        <p>割る数が行数なので、長く書くだけで密度は半分になります。利用者が出会うバグは、10件のままです。</p>`
+    },
+    clock: {
+      claim: "同じ信号に合わせて動く2つの部品は、設計上ぶつからないと証明できた。それでも実機のテストは必要である。", ans: true,
+      body: `<p>証明が守るのは、前提が成り立っている間だけです。配線の間違い、部品のばらつき、温度による遅れは、どれも前提の側で起こります。</p>
+        <p>実機で試すのは「ぶつからないという理屈」ではなく、「理屈の前提が、この機械で守られているか」です。</p>`,
+      next: [["pure", "always"]]
+    },
+    pure: {
+      claim: "では、外部と一切やり取りしない純粋な計算なら、仕様どおりだという形式証明（航空機ソフトの規格 DO-178C が認める方法）で、単体テストを置き換えられる。", ans: true,
+      body: `<p>形式証明とは、仕様を数式で書き、コードが<strong>すべての入力</strong>でそれを満たすと数学的に示すことです。テストが確かめるのは、選んだ入力だけです。</p>
+        <p>航空機ソフトの規格 DO-178C には、形式手法の補足文書 DO-333 があり、証明でテストの一部を置き換えることを認めています。エアバスは次の手順を「ユニットプルーフ（単体証明）」と呼び、A380、A350、A400M の重要なソフトの一部で、単体テストの代わりに使いました。</p>
+        <ol>
+          <li>関数ごとに、受け取る値の条件（事前条件）と、返す値の条件（事後条件）を論理式で書く。</li>
+          <li>その仕様を満たす関数を書く。</li>
+          <li>仕様と関数を証明の道具に渡し、どの入力でも仕様を満たすことを示す。</li>
+        </ol>
+        <p>「20歳以上」の判定なら、仕様はこう書けます。</p>
+        <pre>事前条件  0 &lt;= age &amp;&amp; age &lt;= 150
+事後条件  result == (age &gt;= 20)</pre>
+        <p>証明が通れば、19 も 20 も、試す値として選ばなくても確かめたことになります。ただし規格は、証明と引き換えに次のことも求めます。</p>
+        <ul>
+          <li>証明に使った前提をすべて挙げ、正しい理由を説明する。</li>
+          <li>どの入力にも、返すべき値が仕様に書かれている。</li>
+          <li>意図しないデータの流れや、仕様にない余分なコードがない。</li>
+          <li>ソースコードで証明したことが、コンパイル後のプログラムでも成り立つ。</li>
+        </ul>
+        <p>実機に載せて動かす統合テストは、証明があっても省けません。</p>`,
+      next: [["spec", "always"]]
+    },
+    spec: {
+      quad: true,
+      claim: "そこまで証明できたプログラムは、利用者の望みどおりに動く。", ans: false,
+      body: `<p>証明できるのは、プログラムが仕様と一致することまでです。仕様が「送料は一律0円」と書き間違えていれば、0円を返すことが完璧に証明されます。</p>
+        <p>仕様が望みと合っているかは、最後まで人が確かめるしかありません。</p>`
+    },
+    oss: {
+      claim: "公開 OSS で利用者が発見したバグは、当時の OSS 側のテストの検出力を強めていれば、事前に防ぐことができた。", ans: true, cond: "ただし、確かめられたのは半分強",
+      body: `<p>4つの OSS で、利用者が報告したバグのうち判定できた 197件を後から調べました。そのうち <strong>111件（56%）</strong>で、直した行を壊しても当時のテストは落ちず、修正後のテストなら落ちるミュータントが見つかりました。</p>
+        <p>そのミュータントを倒せるまでテストを強めていれば、利用者より先に気づく機会がありました。残りの 86件では、この調べ方で手がかりは見つかっていません。</p>`,
+      next: [["latent", "always"]]
+    },
+    latent: {
+      claim: "その111件のバグの多くは、入り込んでから1年以内に見つかっている。", ans: false,
+      body: `<p>111件のうち <strong>99件</strong>が、1年以上潜んでいました。</p>
+        <p>利用者が多いことは、早く見つかることを保証しませんでした。その間ずっと、テストは緑のままでした。</p>`
+    },
+    red: {
+      quad: true,
+      claim: "TDD（テスト駆動開発）のように、テストを一度失敗（赤）にしてから実装を直して、合格（緑）にしたテストは、テストとして検出力が十分あることを示している。", ans: false,
+      body: `<p>TDD では、先にテストを書いて赤になるのを見てから、実装を書いて緑にします。この赤が示すのは、<strong>実装がまだない状態</strong>を見分けられることだけです。</p>
+        <p>「20歳以上なら true」のテストを、30歳の1件だけで書いたとします。実装がなければ赤になり、<code>age &gt; 20</code> と書けば緑になります。20歳を誤って断るバグは残ったままです。<code>return true;</code> と書くだけでも、緑になります。</p>
+        <p>書き間違えた実装まで見分けられるかは、コードを壊して、もう一度赤になるかで確かめます。</p>`,
+      next: [["oracle", "always"]]
+    },
+    oracle: {
+      quad: true,
+      claim: "では、TDD のあとにテストを足して、倒せるミュータントをすべて倒した。ここまで検出力を高めれば、テストの期待値も正しいと言える。", ans: false,
+      body: `<p>ミュータントを倒せて分かるのは、コードの動きがいまと変われば気づける、ということです。いまの動きが正しいかどうかは分かりません。</p>
+        <p>仕様の「20歳以上」を「20歳より上」と誤って解釈し、その解釈で期待値も実装も書いたとします。赤から緑になり、ミュータントもすべて倒せます。それでも、20歳は断られます。</p>
+        <p>検出力の高いテストは、間違った期待値もしっかり守ります。期待値が正しいかは、仕様に戻って確かめるしかありません。</p>`,
+      next: [["record", "always"]]
+    },
+    record: {
+      quad: true,
+      claim: "いまのコードが返した値をそのまま期待値にしたテストは、全部合格しても、仕様どおりだという証拠にならない。", ans: true,
+      body: `<p>そのテストが守るのは「前と同じ動き」です。いまのコードにバグがあれば、そのバグも正解として守ります。</p>
+        <p>書き換えで動きが変わったことに気づく道具としては役に立ちます。正しさの証拠には、コードとは別のところから来た期待値が要ります。</p>`
+    },
+    history: {
+      claim: "コードをわざと壊してテストの力を測る方法は、生成 AI の登場で初めて実用になった考えである。", ans: false,
+      body: `<p>この方法は、1978年の論文ですでに示されています。<code>&gt;</code> を <code>&gt;=</code> に変える、<code>&amp;&amp;</code> を <code>||</code> に変える、といった壊し方は決まった規則で作れるので、AI は要りません。</p>
+        <p>各言語向けの道具も、生成 AI が広まる前から公開されています。</p>`
+    }
+  };
+  const ROOTS = ["c2", "wbfull", "red", "kill", "immortal", "interleave", "curve", "density", "clock", "oss", "history"];
+
+  const THESES = [
+    ["カバレッジ 100% なら、どう作ったテストでも効果は同じだ。", "コードから作ったカバレッジ 100% は、ブラックボックスの代わりにならない。", "コードを見て作ったテストは、コードに書き忘れたことを試せない。", ["whitebox", "wbfull"]],
+    ["すべての条件を通せば、境界も試したことになる。", "C2 100% ですべての条件を通っても、境界の隣接値を通したわけではない。境界条件網羅は弱い。", "「10より大きい」なら、試すべき隣接値は 10 と 11。C2 は、5 と 20 だけでも 100% になる。", ["c2", "age"]],
+    ["倒せないミュータントは、テストの敗北である。", "倒せないミュータントは、コードの性質上不可避的に起こる。", "壊しても動きが変わらない所は、無駄なく書いたコードにもある。残った1件ずつに、倒せない理由を付ければよい。", ["immortal"]],
+    ["バグが出なくなったから、品質が良くなった。", "バグが出なくなったのは、テストが弱いからかもしれない。", "収束のグラフは、バグの枯渇とテストの無力を区別できない。ここで C2 カバレッジと、ミューテーションスコアの高さを検討すべきである。", ["curve"]],
+    ["テストは、多いほど品質が高い。", "失敗できないテストは、何件足しても品質を語らない。", "それでも件数は増え、グラフは平らになり、報告書の見た目は良くなる。", ["count"]],
+    ["バグ密度が低くなってきたことは、バグが収束していることを表している。", "バグ密度は、コードを冗長にして行数を水増しすれば「良く見せる」ことができる。", "同じ10件のバグでも、行数を倍にすれば数字は半分になる。", ["density"]],
+    ["緑のテストは、正しさの証拠である。", "緑のテストは、間違った期待値も忠実に守る。", "期待値がコードから来たなら、テストはバグの番人にもなる。", ["oracle", "record"]],
+    ["証明できたら、もう疑わなくてよい。", "証明が終わっても、前提と仕様は疑い続けるしかない。", "純粋な計算ではテストを減らせる。現実に触れる所と、人の望みを書いた所には残る。", ["clock", "spec"]],
+    ["戦略的には、リリース後にエンドユーザーにバグを踏み抜いてもらって、発覚させることもやむを得ない。", "利用者が見つけたバグの半分以上に、先に気づける手がかりがあった。", "調べた4つの OSS では、その9割近くが1年以上、緑のテストの下に潜んでいた。壊して測る方法は、1978年からあった。", ["oss"]]
+  ];
+
+  const $ = id => document.getElementById(id);
+  const field = $("field"), bar = $("bar"), go = $("go"), see = $("see"), count = $("count"), theses = $("theses");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const smooth = calm ? "auto" : "smooth";
+  let answered, from = null;
+
+  const el = (tag, cls, html) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html !== undefined) n.innerHTML = html;
+    return n;
+  };
+
+  function makeCard(id) {
+    const q = Q[id];
+    const box = el("div", "float");
+    box.dataset.q = id;
+    const card = el("article", "card");
+    const claim = el("h2", "claim", q.claim);
+    claim.id = "claim-" + id;
+    const yn = el("div", "yn");
+    yn.setAttribute("role", "group");
+    yn.setAttribute("aria-labelledby", claim.id);
+    [["YES", true], ["NO", false]].forEach(([label, value]) => {
+      const b = el("button", "", label);
+      b.type = "button";
+      b.addEventListener("click", () => answer(id, value, box, card, yn, b));
+      yn.append(b);
+    });
+    const head = el("div");
+    if (q.quad) head.append(el("p", "quad", "★★★ テスト8象限"));
+    head.append(claim);
+    card.append(head, yn);
+    box.append(card);
+    return box;
+  }
+
+  function answer(id, value, box, card, yn, picked) {
+    if (id in answered) return;
+    const q = Q[id], hit = value === q.ans;
+    answered[id] = hit;
+    box.classList.add("done");
+    if (!hit) card.classList.add("missed");
+    picked.classList.add("picked");
+    yn.querySelectorAll("button").forEach(b => {
+      b.setAttribute("aria-disabled", "true");
+      b.setAttribute("aria-pressed", String(b === picked));
+    });
+    const out = el("div", "reveal", `<p class="verdict" tabindex="-1"><b>答えは ${q.ans ? "YES" : "NO"}${q.cond ? `<small>${q.cond}</small>` : ""}</b><span>${hit ? "見抜きました" : "思い込みでした"}</span></p><div class="detail">${q.body}</div>`);
+    card.append(out);
+    out.querySelector(".verdict").focus({ preventScroll: true });
+
+    const born = (q.next || []).filter(([, when]) => when === "always" || when === (hit ? "hit" : "miss"));
+    born.forEach(([nid], k) => {
+      const branch = el("div", "branch");
+      branch.append(el("div", "thread", k === 0 ? "では、それを踏まえると" : "さらに、もう一つ"));
+      const wrap = el("div", "born");
+      wrap.append(makeCard(nid));
+      branch.append(wrap);
+      box.parentElement.closest(".cluster, .branch").append(branch);
+    });
+    update();
+  }
+
+  const open = () => [...field.querySelectorAll(".float:not(.done)")];
+
+  function update() {
+    const rest = open().length;
+    bar.classList.toggle("ready", rest === 0);
+    count.textContent = rest ? `残り${rest}問` : `${Object.keys(answered).length}問すべてに回答`;
+    go.hidden = rest === 0;
+    see.textContent = rest ? `${THESES.length}のテーゼ` : `${THESES.length}のテーゼを見る`;
+    refreshTheses(rest);
+    if (!rest) theses.hidden = false;
+  }
+
+  function buildTheses() {
+    const list = $("list");
+    list.replaceChildren(...THESES.map(([old, now, why]) => {
+      const li = el("li", "thesis");
+      const mark = el("p", "yours", "あなたの答えにも、この常識がありました。");
+      mark.hidden = true;
+      li.append(el("p", "old", `<b role="img" aria-label="誤り">×</b><span>${old}</span>`), el("p", "new", now), el("p", "why", why), mark);
+      return li;
+    }));
+    if (!calm && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.remove("wait"); io.unobserve(e.target); }
+      }), { threshold: 0.35 });
+      list.querySelectorAll(".thesis").forEach(t => { t.classList.add("wait"); io.observe(t); });
+    }
+  }
+
+  // 答えるたびに、見出しと「あなたの答えにも」の印だけを更新する
+  function refreshTheses(rest) {
+    const all = Object.keys(answered), miss = all.filter(k => !answered[k]);
+    const marks = [...$("list").querySelectorAll(".yours")];
+    marks.forEach((m, i) => { m.hidden = !THESES[i][3].some(k => answered[k] === false); });
+    const marked = marks.some(m => !m.hidden);
+    if (rest) {
+      $("score").textContent = `テストの常識に × を付ける、${THESES.length}のテーゼ。`;
+      $("scoreNote").textContent = `問いはまだ ${rest}問残っています。あなたの答えにもあった常識には、印が付きます。`;
+      return;
+    }
+    $("score").textContent = miss.length
+      ? `${all.length}問のうち、${miss.length}問が思い込みでした。`
+      : `${all.length}問すべてを見抜きました。`;
+    $("scoreNote").textContent = marked
+      ? "ここから先は、テストの常識に、1つずつ × を付けていきます。あなたの答えにもあった常識には、印を付けました。"
+      : miss.length
+      ? "ここから先は、テストの常識に、1つずつ × を付けていきます。"
+      : "それでも、職場ではこの常識が基準になっているかもしれません。1つずつ × を付けていきます。";
+  }
+
+  function nextQuestion() {
+    const next = open();
+    if (!next.length) return field.scrollIntoView({ behavior: smooth, block: "start" });
+    // いま見ている位置より下で最も近い問い。なければ先頭へ戻る
+    const mid = innerHeight * 0.5;
+    const pos = next.map(c => ({ c, t: c.getBoundingClientRect().top })).sort((a, b) => a.t - b.t);
+    const here = document.activeElement && document.activeElement.closest(".float");
+    const target = (pos.find(p => p.t > mid && p.c !== here) || pos.find(p => p.c !== here) || pos[0]).c;
+    target.scrollIntoView({ behavior: smooth, block: "center" });
+    target.querySelector("button").focus({ preventScroll: true });
+  }
+
+  go.addEventListener("click", nextQuestion);
+  see.addEventListener("click", () => {
+    from = scrollY;
+    theses.hidden = false;
+    theses.scrollIntoView({ behavior: smooth, block: "start" });
+    $("turn").focus({ preventScroll: true });
+  });
+  // テーゼを開く前に見ていた所へ戻る
+  document.querySelectorAll(".back").forEach(b => b.addEventListener("click", () => {
+    if (from === null) return nextQuestion();
+    scrollTo({ top: from, behavior: smooth });
+    go.focus({ preventScroll: true });
+  }));
+
+  function start() {
+    answered = {};
+    from = null;
+    buildTheses();
+    field.replaceChildren(...ROOTS.map(id => {
+      const k = el("section", "cluster");
+      const w = el("div");
+      w.append(makeCard(id));
+      k.append(w);
+      return k;
+    }));
+    theses.hidden = true;
+    bar.hidden = false;
+    update();
+  }
+
+  $("again").addEventListener("click", () => { start(); scrollTo({ top: 0, behavior: "auto" }); });
+  // テーゼの所まで来たら、下のバーは隠す
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(es => { bar.hidden = es[es.length - 1].isIntersecting; }).observe(theses);
+  }
+  start();
+})();
+</script>
+</body>
+</html>
