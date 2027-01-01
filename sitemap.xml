@@ -27,6 +27,16 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://humansandbox.github.io/meaning_judgment.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://humansandbox.github.io/who_touches_it.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://humansandbox.github.io/fightthecode/</loc>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
