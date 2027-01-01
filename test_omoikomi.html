@@ -167,6 +167,7 @@
   .old b { flex: none; color: var(--red); font-size: 1.7em; line-height: .94; transition: opacity .4s .2s, scale .4s .2s; }
   .new { margin: 16px 0 0; font-family: var(--mincho); font-weight: 700; font-size: clamp(1.75rem, 4.7vw, 3.5rem); line-height: 1.45; text-wrap: balance; transition: opacity .7s .7s, translate .7s .7s; }
   .why { margin: 18px 0 0; max-width: 40em; color: var(--ink-2); transition: opacity .6s 1.1s; }
+  .why.loud { max-width: none; color: var(--ink); font-size: clamp(1.25rem, 2.5vw, 1.75rem); font-weight: 700; line-height: 1.8; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
   .yours { margin: 14px 0 0; font-weight: 700; color: var(--pink-on-paper); transition: opacity .6s 1.1s; }
   .wait .old b { opacity: 0; scale: 1.8; }
   .wait .new { opacity: 0; translate: 0 22px; }
@@ -414,7 +415,7 @@
     ["カバレッジ 100% なら、どう作ったテストでも効果は同じだ。", "コードから作ったカバレッジ 100% は、ブラックボックスの代わりにならない。", "コードを見て作ったテストは、コードに書き忘れたことを試せない。", ["whitebox", "wbfull"]],
     ["すべての条件を通せば、境界も試したことになる。", "C2 100% ですべての条件を通っても、境界の隣接値を通したわけではない。境界条件網羅は弱い。", "「10より大きい」なら、試すべき隣接値は 10 と 11。C2 は、5 と 20 だけでも 100% になる。", ["c2", "age"]],
     ["倒せないミュータントは、テストの敗北である。", "倒せないミュータントは、コードの性質上不可避的に起こる。", "壊しても動きが変わらない所は、無駄なく書いたコードにもある。残った1件ずつに、倒せない理由を付ければよい。", ["immortal"]],
-    ["バグが出なくなったから、品質が良くなった。", "バグが出なくなったのは、テストが弱いからかもしれない。", "収束のグラフは、バグの枯渇とテストの無力を区別できない。ここで C2 カバレッジと、ミューテーションスコアの高さを検討すべきである。", ["curve"]],
+    ["バグが出なくなったから、品質が良くなった。", "バグが出なくなったのは、テストが弱いからかもしれない。", "収束のグラフは、バグの枯渇とテストの無力を区別できない。ここで C2 カバレッジと、ミューテーションスコアの高さを検討すべきである。", ["curve"], "loud"],
     ["テストは、多いほど品質が高い。", "失敗できないテストは、何件足しても品質を語らない。", "それでも件数は増え、グラフは平らになり、報告書の見た目は良くなる。", ["count"]],
     ["バグ密度が低くなってきたことは、バグが収束していることを表している。", "バグ密度は、コードを冗長にして行数を水増しすれば「良く見せる」ことができる。", "同じ10件のバグでも、行数を倍にすれば数字は半分になる。", ["density"]],
     ["緑のテストは、正しさの証拠である。", "緑のテストは、間違った期待値も忠実に守る。", "期待値がコードから来たなら、テストはバグの番人にもなる。", ["oracle"]],
@@ -520,11 +521,11 @@
 
   function buildTheses() {
     const list = $("list");
-    list.replaceChildren(...THESES.map(([old, now, why]) => {
+    list.replaceChildren(...THESES.map(([old, now, why, , loud]) => {
       const li = el("li", "thesis");
       const mark = el("p", "yours", "あなたの答えにも、この常識がありました。");
       mark.hidden = true;
-      li.append(el("p", "old", `<b role="img" aria-label="誤り">×</b><span>${old}</span>`), el("p", "new", now), el("p", "why", why), mark);
+      li.append(el("p", "old", `<b role="img" aria-label="誤り">×</b><span>${old}</span>`), el("p", "new", now), el("p", loud ? "why loud" : "why", why), mark);
       return li;
     }));
     if (!calm && "IntersectionObserver" in window) {
