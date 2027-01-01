@@ -49,6 +49,8 @@
     letter-spacing: .02em;
   }
   .intro p { margin: 0; max-width: 38em; color: var(--mist); }
+  .intro button { margin-top: 20px; min-height: 46px; padding: 0 20px; border: 2px solid var(--mist); border-radius: 4px; background: transparent; font-weight: 700; }
+  .intro button:hover, .intro button[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
 
   /* ---- カードの領域 ---- */
   .field {
@@ -200,6 +202,7 @@
 <header class="intro">
   <h1>テスト思い込み</h1>
   <p>カードの主張が正しければ YES、誤りなら NO を押してください。どのカードからでも始められます。答えによっては、そこから次の問いが生まれます。</p>
+  <button type="button" id="all" aria-pressed="false">派生問題も全部表示する</button>
 </header>
 
 <main class="field" id="field" aria-label="問いのカード"></main>
@@ -272,7 +275,7 @@
           <li><strong>解釈分裂期待</strong>：2人の解釈が、うまく食い違ってくれるだろうという期待。</li>
           <li><strong>可謬性期待</strong>：解釈が同じでも、人は間違えるものだから、どちらか片方だけが書き間違えてくれるだろうという期待。</li>
         </ul>
-        <p>LLM 時代には、同じ LLM が実装もテストも同じ解釈で書くことが増えます。解釈の誤りは両方にそろって入り、片方だけが間違えることは減ります。このような期待をすること自体が、無意味になってきています。</p>
+        <p>LLM 時代には、同じ LLM が実装もテストも同じ解釈で書くことが増えます。解釈の誤りは両方にそろって入り、片方だけが間違えることは減ります。LLM に対して、実装者とテスト設計者の役を別々にやらせて、NG を出させること自体が意味をなさなくなります。</p>
         <p>片方だけが間違える場合が消えていく様子は、<a href="test_quadrants.html" target="_blank" rel="noopener">テスト8象限</a>の表も参考になります。</p>`
     },
     kill: {
@@ -430,7 +433,7 @@
   const field = $("field"), bar = $("bar"), go = $("go"), see = $("see"), count = $("count"), theses = $("theses");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const smooth = calm ? "auto" : "smooth";
-  let answered, from = null;
+  let answered, from = null, showAll = false;
 
   const el = (tag, cls, html) => {
     const n = document.createElement(tag);
@@ -478,16 +481,36 @@
     card.append(out);
     out.querySelector(".verdict").focus({ preventScroll: true });
 
-    const born = (q.next || []).filter(([, when]) => when === "always" || when === (hit ? "hit" : "miss"));
-    born.forEach(([nid], k) => {
-      const branch = el("div", "branch");
-      branch.append(el("div", "thread", k === 0 ? "では、それを踏まえると" : "さらに、もう一つ"));
-      const wrap = el("div", "born");
-      wrap.append(makeCard(nid));
-      branch.append(wrap);
-      box.parentElement.closest(".cluster, .branch").append(branch);
-    });
+    (q.next || []).filter(([, when]) => when === "always" || when === (hit ? "hit" : "miss"))
+      .forEach(([nid]) => spawn(box, nid, true));
     update();
+  }
+
+  // 派生した問いを置く。earned = 答えて生まれた（false は「全部表示」で先に出したもの）
+  function spawn(box, id, earned) {
+    const shown = field.querySelector(`[data-q="${id}"]`);
+    if (shown) {
+      if (earned) delete shown.closest(".branch").dataset.early;
+      return shown;
+    }
+    const branch = el("div", "branch"), wrap = el("div", earned ? "born" : ""), card = makeCard(id);
+    if (!earned) branch.dataset.early = "1";
+    wrap.append(card);
+    branch.append(el("div", "thread", "では、それを踏まえると"), wrap);
+    box.parentElement.closest(".cluster, .branch").append(branch);
+    return card;
+  }
+
+  // 全部表示: 派生問題を、答える前から並べる。解除すると、まだ生まれていない未回答の問いだけを隠す
+  function applyAll() {
+    $("all").setAttribute("aria-pressed", String(showAll));
+    $("all").textContent = showAll ? "派生問題を隠す" : "派生問題も全部表示する";
+    if (showAll) {
+      const walk = box => (Q[box.dataset.q].next || []).forEach(([id]) => walk(spawn(box, id, false)));
+      ROOTS.forEach(id => walk(field.querySelector(`[data-q="${id}"]`)));
+    } else {
+      field.querySelectorAll(".branch[data-early]").forEach(b => { if (!b.querySelector(".done")) b.remove(); });
+    }
   }
 
   const open = () => [...field.querySelectorAll(".float:not(.done)")];
@@ -552,6 +575,7 @@
     target.querySelector("button").focus({ preventScroll: true });
   }
 
+  $("all").addEventListener("click", () => { showAll = !showAll; applyAll(); update(); });
   go.addEventListener("click", nextQuestion);
   see.addEventListener("click", () => {
     from = scrollY;
@@ -579,6 +603,7 @@
     }));
     theses.hidden = true;
     bar.hidden = false;
+    applyAll();
     update();
   }
 
